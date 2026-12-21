@@ -42,6 +42,7 @@ class Main:Activity() {
  var reconnect:Job?=null
  var fileGuide=""
  
+ @Volatile var unlocked=false
  var timer:Job?=null
  var movie=false
  
@@ -90,12 +91,14 @@ class Main:Activity() {
   list=GridView(this).apply{horizontalSpacing=dp(6);verticalSpacing=dp(4)}
   body.addView(list,LinearLayout.LayoutParams(0,-1,1f))
   nav.addView(button("⚙ "+settingsTitle){settings()})
+  nav.addView(button(parentTitle){parental()})
   for(i in listOf(0,1,2,3,42,4,18,5,6,32,17,33,44,46,47,48,50,52)){
    nav.addView(button(w[i]){
+    if(restricted() && i in listOf(5,17,46,47,48)){parental();return@button}
     when(i){
      4->form(w[i],listOf(w[i])){search=it[0];select(4)}
      18->scope.launch{
-      val groups=withContext(Dispatchers.IO){db.rows("SELECT DISTINCT genre FROM media JOIN sources ON src=sources.id WHERE enabled=1 ORDER BY genre").map{it[0]}}
+      val groups=withContext(Dispatchers.IO){db.rows("SELECT DISTINCT genre FROM media m JOIN sources ON src=sources.id WHERE enabled=1 AND hidden=0 ${limitSql()} ORDER BY genre").map{it[0]}}
       menu(w[i],groups){genre=groups[it];select(18)}
      }
      5->sources()
@@ -133,7 +136,7 @@ class Main:Activity() {
   refresh()
   schedule()
   scope.launch{
-   if(withContext(Dispatchers.IO){db.rows("SELECT id FROM sources LIMIT 1").isEmpty()}) add()
+   if(withContext(Dispatchers.IO){db.rows("SELECT id FROM sources LIMIT 1").isEmpty()}) {if(!restricted())add()}
    else if(prefs.getBoolean("auto",false)) prefs.getString("last",null)?.let{play(it)}
   }
  }
@@ -199,7 +202,7 @@ class Main:Activity() {
    val data=withContext(Dispatchers.IO){db.rows("""SELECT m.id,m.title,genre,fav,src,m.epg,
     (SELECT title FROM guide g WHERE g.src=m.src AND g.epg=m.epg AND beginAt<=$now AND finish>$now LIMIT 1),label,channelNo,
     (SELECT title FROM guide g WHERE g.src=m.src AND g.epg=m.epg AND beginAt>$now ORDER BY beginAt LIMIT 1)
-    FROM media m JOIN sources s ON m.src=s.id WHERE enabled=1 AND hidden=${if(mode==17)1 else 0} AND $filter
+    FROM media m JOIN sources s ON m.src=s.id WHERE enabled=1 AND hidden=${if(mode==17)1 else 0} AND $filter ${limitSql()}
     ORDER BY $order,m.id LIMIT ${size+1} OFFSET ${page*size}""",*args)}
    items=data.take(size)
    val labels=items.mapIndexed{i,row->
@@ -232,10 +235,11 @@ class Main:Activity() {
  }
  fun context(row:Row){
   val id=row[0]
-  menu(row[1],listOf("★ "+w[2],w[7],w[15],if(mode==17)w[9]+" ↩" else w[16],w[37],w[49]+" XMLTV",numberTitle,categoryTitle,numberTitle+" ↺")){
+  menu(row[1],listOf("★ "+w[2],w[7],w[15],if(mode==17)w[9]+" ↩" else w[16],w[37],w[49]+" XMLTV",numberTitle,categoryTitle,numberTitle+" ↺",lockChannel,lockGenre)){
    when(it){
     0->work{db.exec("UPDATE media SET fav=1-fav WHERE id=?",id)}
     1->guide(row)
+    9,10->toggleLock(row,it==10)
     6->form(numberTitle,listOf("1 – 99999")){fields->
      val n=fields[0].toIntOrNull()
      if(n==null || n !in 1..99999)message(w[22])
@@ -247,6 +251,7 @@ class Main:Activity() {
     3->work{db.exec("UPDATE media SET hidden=1-hidden WHERE id=?",id)}
     5->form(w[49],listOf("tvg-id")){work{db.exec("UPDATE media SET epg=?,customEpg=1 WHERE id=?",it[0],id)}}
     4->scope.launch{
+     if(restricted()){message("🔒");return@launch}
      val url=withContext(Dispatchers.IO){db.open(db.rows("SELECT addr FROM media WHERE id=?",id).first()[0])}
      runCatching{startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url),"video/*"),w[37]))}.onFailure{message(w[22])}
     }
@@ -291,6 +296,10 @@ class Main:Activity() {
  override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
   super.onActivityResult(requestCode,resultCode,data)
   val uri=data?.data ?: return
+  if(restricted()){parental{handleFile(requestCode,uri)};return}
+  handleFile(requestCode,uri)
+ }
+ private fun handleFile(requestCode:Int,uri:Uri){
   if(requestCode in 46..47){
    form(w[requestCode]+" · 12+",listOf(w[38])){fields->
     if(fields[0].length<12)message(w[38]+" ≥ 12")
@@ -437,7 +446,7 @@ class Main:Activity() {
    try{
     val info=withContext(Dispatchers.IO){
      val r=db.rows("""SELECT m.addr,agent,ref,movie,pos,tone FROM media m JOIN sources s ON s.id=m.src
-      WHERE m.id=? AND enabled=1 AND hidden=0""",id).first()
+      WHERE m.id=? AND enabled=1 AND hidden=0 ${limitSql()}""",id).first()
      r.take(3).map{db.open(it)}+r.drop(3)
     }
     if(id==current && player!=null && !inArchive && archive==null && player?.playerError==null){full();return@launch}
@@ -516,7 +525,7 @@ class Main:Activity() {
      delay(850)
      val n=digits.toIntOrNull()?:return@launch
      digits=""
-     val id=withContext(Dispatchers.IO){db.rows("SELECT m.id FROM media m JOIN sources s ON m.src=s.id WHERE channelNo=? AND enabled=1 AND hidden=0 ORDER BY m.id LIMIT 1",n.toString()).firstOrNull()?.first()}
+     val id=withContext(Dispatchers.IO){db.rows("SELECT m.id FROM media m JOIN sources s ON m.src=s.id WHERE channelNo=? AND enabled=1 AND hidden=0 ${limitSql()} ORDER BY m.id LIMIT 1",n.toString()).firstOrNull()?.first()}
      val fallback=items.getOrNull(n-1-page*shelfSizes[opt("page")])?.takeIf{it[8].isEmpty()}?.first()
      if(id!=null || fallback!=null)play(id?:fallback!!) else message(w[41])
      refresh()
@@ -541,6 +550,7 @@ class Main:Activity() {
  }
  override fun onStop(){
   super.onStop()
+  if(unlocked && !isChangingConfigurations && !isFinishing)lockNow()
   tune?.cancel()
   digits=""
   playbackJob?.cancel()

@@ -92,3 +92,20 @@ class DeviceTest {
   }
  }
 }
+
+class FilterTest {
+ @Test fun categoryAndAdultFilter(){
+  val ctx=InstrumentationRegistry.getInstrumentation().targetContext
+  val name=java.util.UUID.randomUUID().toString()
+  try{
+   Library(ctx,name).use{db->
+    for(title in listOf("Example","Adult","Sports"))db.load(title,"https://example.invalid/$title","","",direct=true)
+    db.exec("UPDATE media SET genre='Match' WHERE title='Sports'")
+    db.exec("INSERT INTO locks VALUES('group','Match')")
+    assertEquals("Example",db.rows("SELECT m.title FROM media m WHERE 1 $lockedFilter").single().single())
+    db.exec("INSERT INTO locks SELECT 'item',token FROM media WHERE title='Example'")
+    assertTrue(db.rows("SELECT m.title FROM media m WHERE 1 $lockedFilter").isEmpty())
+   }
+  }finally{ctx.deleteDatabase("mundi"+name)}
+ }
+}
