@@ -1,0 +1,63 @@
+# Dependencias directas y herramientas
+
+| Componente | Versión | Licencia y origen |
+| --- | --- | --- |
+| Kotlin, stdlib y plugin Android | 2.0.21 | [Apache 2.0](https://github.com/JetBrains/kotlin/blob/master/license/LICENSE.txt) |
+| kotlinx-coroutines-android | 1.9.0 | [Apache 2.0](https://github.com/Kotlin/kotlinx.coroutines/blob/master/LICENSE.txt) |
+| Media3 exoplayer, exoplayer-hls, exoplayer-dash, exoplayer-rtsp, ui | 1.5.1 | [Apache 2.0](https://github.com/androidx/media/blob/release/LICENSE) |
+| Gson streaming | 2.11.0 | [Apache 2.0](https://github.com/google/gson/blob/main/LICENSE) |
+| JUnit para pruebas | 4.13.2 | [EPL 1.0](https://github.com/junit-team/junit4/blob/main/LICENSE-junit.txt) |
+| AndroidX Test runner y core | 1.6.2 y 1.6.1 | [Apache 2.0](https://github.com/android/android-test) |
+| Gradle y Wrapper | 8.9 | [Apache 2.0](https://github.com/gradle/gradle/blob/v8.9.0/LICENSE) |
+| Android Gradle Plugin | 8.7.3 | [Apache 2.0](https://android.googlesource.com/platform/tools/base/) |
+
+El SDK de Android requiere aceptar los [términos de Google](https://developer.android.com/studio/terms). SQLite, Android Keystore, codecs y vistas son servicios del sistema. El banner usa texto rasterizado con DejaVu Sans Bold. [Licencia de DejaVu](https://dejavu-fonts.github.io/License.html). No se redistribuye la fuente. No se incluye LibVLC.
+
+Para conocer las versiones transitivas resueltas ejecuta `./gradlew :app:dependencies --configuration debugRuntimeClasspath`. Los flujos de CI utilizan actions/checkout, actions/setup-java, gradle/actions/setup-gradle, actions/upload-artifact y reactivecircus/android-emulator-runner. No se incluyen en el APK.
+
+## Inventario resuelto por Gradle en debugRuntimeClasspath
+
+Licencias declaradas en los POM de la compilación.
+
+| Artefacto | Versión | Licencia declarada |
+|---|---|---|
+| androidx.annotation:annotation | 1.6.0 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.annotation:annotation-experimental | 1.3.1 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.annotation:annotation-jvm | 1.6.0 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.arch.core:core-common | 2.1.0 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.arch.core:core-runtime | 2.1.0 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.collection:collection | 1.2.0 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.concurrent:concurrent-futures | 1.0.0 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.core:core | 1.9.0 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.core:core-ktx | 1.9.0 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.customview:customview | 1.0.0 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.customview:customview-poolingcontainer | 1.0.0 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.exifinterface:exifinterface | 1.3.6 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.lifecycle:lifecycle-common | 2.3.1 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.lifecycle:lifecycle-runtime | 2.3.1 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.media:media | 1.7.0 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.media3:media3-common | 1.5.1 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.media3:media3-container | 1.5.1 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.media3:media3-database | 1.5.1 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.media3:media3-datasource | 1.5.1 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.media3:media3-decoder | 1.5.1 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.media3:media3-exoplayer | 1.5.1 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.media3:media3-exoplayer-dash | 1.5.1 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.media3:media3-exoplayer-hls | 1.5.1 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.media3:media3-exoplayer-rtsp | 1.5.1 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.media3:media3-extractor | 1.5.1 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.media3:media3-ui | 1.5.1 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.recyclerview:recyclerview | 1.3.0 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| androidx.versionedparcelable:versionedparcelable | 1.1.1 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| com.google.code.gson:gson | 2.11.0 | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) |
+| com.google.errorprone:error_prone_annotations | 2.27.0 | [Apache 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| com.google.guava:failureaccess | 1.0.2 | [Apache 2.0 de Guava](https://github.com/google/guava/blob/master/COPYING) |
+| com.google.guava:guava | 33.3.1-android | [Apache 2.0 de Guava](https://github.com/google/guava/blob/master/COPYING) |
+| com.google.guava:listenablefuture | 9999.0-empty-to-avoid-conflict-with-guava | [Apache 2.0 de Guava](https://github.com/google/guava/blob/master/COPYING) |
+| org.jetbrains:annotations | 23.0.0 | [The Apache Software License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) |
+| org.jetbrains.kotlin:kotlin-bom | 1.8.0 | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| org.jetbrains.kotlin:kotlin-stdlib | 2.0.21 | [The Apache License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt) |
+| org.jetbrains.kotlinx:kotlinx-coroutines-android | 1.9.0 | [The Apache Software License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) |
+| org.jetbrains.kotlinx:kotlinx-coroutines-bom | 1.9.0 | [The Apache Software License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) |
+| org.jetbrains.kotlinx:kotlinx-coroutines-core | 1.9.0 | [The Apache Software License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) |
+| org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm | 1.9.0 | [The Apache Software License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) |

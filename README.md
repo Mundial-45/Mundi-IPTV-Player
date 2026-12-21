@@ -1,1 +1,60 @@
-# Mundi-IPTV-Player
+# Mundi IPTV Player
+
+![Mundi](app/src/main/res/drawable/banner.png)
+
+**[Descargar APK universal 0.1.5](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.5/app-universal-debug.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.5/app-armeabi-v7a-debug.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.5/app-arm64-v8a-debug.apk)
+
+Reproductor Android para contenido propio o autorizado. Requiere Android 8 o posterior. Versión preliminar, sin listas incluidas, publicidad propia, suscripciones, servidores propios ni grabación. Lee [el estado de las funciones](PROGRESS.md) antes de usarlo con un proveedor.
+
+[Descargas y sumas SHA-256](https://github.com/Mundial-45/Mundi-IPTV-Player/releases) · [Compilaciones](https://github.com/Mundial-45/Mundi-IPTV-Player/actions) · [Dependencias](DEPENDENCIES.md) · [Pruebas TCL](QA.md)
+
+## Instalación en TCL y Android
+
+1. Empieza por el APK universal. Las tres variantes usan el mismo código Kotlin sin bibliotecas nativas propias. Para conocer las ABI del sistema ejecuta `adb shell getprop ro.product.cpu.abilist`.
+2. En Windows, compara `Get-FileHash .\app-universal-debug.apk -Algorithm SHA256` con SHA256SUMS de la misma versión. La suma comprueba la descarga. No garantiza por sí sola el origen.
+3. Puedes copiar el APK a una memoria USB y abrirlo en el televisor con un gestor de archivos. Autoriza temporalmente la instalación desde esa aplicación.
+4. Si el TCL permite depuración por red, habilítala en Opciones de desarrollador solo en una red privada y acepta la huella de tu equipo. Con Android SDK Platform Tools en PATH ejecuta lo siguiente, sustituyendo IP_DEL_TV por la IP del televisor.
+
+```powershell
+adb connect IP_DEL_TV:5555
+adb devices
+adb install -r .\app-universal-debug.apk
+adb shell am start -n com.mundi.iptvplayer/.Main
+adb disconnect IP_DEL_TV:5555
+```
+
+Desactiva la depuración al terminar. Las firmas debug de distintos equipos o ejecuciones pueden cambiar. Si Android indica INSTALL_FAILED_UPDATE_INCOMPATIBLE, conserva la instalación y exporta cada perfil antes de valorar una desinstalación. Desinstalar elimina la base local y su clave. Las primeras versiones sin exportación requieren reconfigurar las fuentes.
+
+## Primer uso
+
+- En **Fuentes** añade una URL de lista M3U, un documento local o una URL directa de emisión. Para HLS con manifiesto maestro usa la opción de canal directo. Las rutas relativas de listas remotas se resuelven respecto a la URL de la lista.
+- Para Xtream escribe la URL base con esquema y puerto, usuario y contraseña. Elige API de directo, API de películas o la lista get.php. Los catálogos se añaden por separado. Importa XMLTV o XMLTV.gz en el menú de cada fuente. El identificador tvg-id debe coincidir con channel en la guía.
+- Selecciona con OK. Mantén pulsada una fila para favoritos, renombrado, ocultación, guía o asociación manual. CH+/CH− recorren la página visible. Atrás abre el catálogo con el vídeo al lado. Menú abre controles durante la reproducción. En móvil usa Atrás y el botón Vídeo.
+- **Audio** aplica un perfil al canal actual. Sin canal activo cambia el perfil predeterminado. Personalizado permite variar diez bandas, balance y compresión. Empieza con Voces claras a volumen bajo. Normal deja intacto el PCM estéreo. La mezcla de seis u ocho canales presupone orden frontal izquierdo, derecho, centro, LFE y envolventes. La salida comprimida directa al receptor puede omitir los efectos.
+- **Perfiles** crea bibliotecas independientes sin control parental. Actualización automática revisa los proveedores activos y sus guías mientras la actividad existe. Los intervalos son 6, 12, 24 o 48 horas.
+- **Exportar** guarda los datos del perfil actual en un documento cifrado. Usa una contraseña exclusiva de 12 caracteres o más. **Restaurar** reemplaza los datos del perfil seleccionado. Prueba primero en un perfil nuevo. Límite de lectura de 12 MiB cifrados. No borres el original sin verificar que puedes restaurar. Los permisos de archivos locales no se transfieren entre dispositivos.
+- Usa HTTPS. HTTP expone el tráfico a la red. Android Keystore protege URL y cabeceras en reposo. Títulos, historial, identificadores y favoritos se guardan en la base privada sin cifrado adicional. Abrir un reproductor externo comparte la URL completa, incluidas posibles credenciales, con el reproductor elegido. No publiques registros que contengan URLs.
+
+## Android Studio en Windows
+
+En **Get from Version Control** pega `https://github.com/Mundial-45/Mundi-IPTV-Player.git`. Elige como destino la carpeta Mundi-IPTV-Player dentro de Adkar APP en tu escritorio. Abre la raíz que contiene settings.gradle.kts. Usa Android Studio Ladybug 2024.2.1 o compatible, Gradle JDK 17, SDK 35, Build Tools 34.0.0 y 35.0.0, Platform Tools. El Wrapper descarga Gradle 8.9. El proyecto fija AGP 8.7.3 y Kotlin 2.0.21. Sincroniza Gradle y elige app en Run.
+
+```powershell
+.\gradlew.bat testDebugUnitTest lintDebug assembleDebug
+.\gradlew.bat -PdeviceTest connectedDebugAndroidTest
+.\gradlew.bat assembleRelease
+```
+
+La segunda orden necesita un dispositivo o un AVD API 26 encendido. Usa un emulador limpio para las pruebas. Encuentra los APK en app/build/outputs/apk. Para enviar modificaciones crea una rama desde main, usa Commit y luego Push desde Android Studio con tu cuenta GitHub. No añadas local.properties, archivos de firma ni datos de proveedores.
+
+La opción Consultar versiones solicita a GitHub las últimas cinco publicaciones, muestra las notas y marca con ✓ la versión instalada si aparece. El botón GitHub abre la página de la versión elegida en un navegador externo.
+
+## Firma y distribución
+
+El flujo Android ejecuta pruebas JVM y compila debug en cada cambio de código en main. Publica versiones preliminares con gh release y sumas SHA-256. El flujo Android 8 se ejecuta por separado y no bloquea la publicación.
+
+Genera una clave permanente en Android Studio mediante Generate Signed Bundle or APK. Conserva una copia privada fuera del repositorio. Configura en Settings → Secrets and variables → Actions los secretos KEYSTORE_BASE64 (archivo JKS en Base64), STORE_PASS, KEY_ALIAS y KEY_PASS. Para compilar localmente define KEYSTORE con la ruta del archivo y las otras tres variables en el entorno. Sin la clave la tarea release local produce un APK sin firmar. Usa siempre la misma clave para actualizaciones. La transición de debug a producción requiere migrar los datos.
+
+## Límites de la reproducción diferida
+
+Si la lista define catchup-source como URL HTTP o HTTPS absoluta, la guía permite pedir programas terminados de las últimas 24 horas. Se admiten las variables {utc}, {start}, {utcend}, {end}, {duration} y {lutc} en segundos. El proveedor decide si permite el acceso. La aplicación no captura emisiones. Tras restaurar una copia, actualiza la lista para recuperar las plantillas. El desplazamiento en directo depende de la ventana publicada por la fuente.
