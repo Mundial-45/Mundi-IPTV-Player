@@ -1,0 +1,388 @@
+package com.mundi.iptvplayer
+
+import android.app.*
+import android.content.*
+import android.graphics.Color
+import android.net.Uri
+import android.os.*
+import android.view.*
+import android.widget.*
+import androidx.media3.common.*
+import androidx.media3.datasource.*
+import androidx.media3.exoplayer.*
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.*
+import kotlinx.coroutines.*
+import java.text.SimpleDateFormat
+import java.util.Date
+
+typealias Row=List<String>
+class Main:Activity() {
+ val w=words
+ val db by lazy{Library(applicationContext).apply{setWriteAheadLoggingEnabled(true)}}
+ val prefs by lazy{getSharedPreferences("ui",0)}
+ val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main)
+ val dsp=Dsp()
+ lateinit var video:PlayerView
+ lateinit var panel:LinearLayout
+ lateinit var list:ListView
+ lateinit var status:TextView
+ var player:ExoPlayer?=null
+ var current=""
+ var previous=""
+ var page=0
+ var mode=0
+ var search=""
+ var genre=""
+ var items=listOf<Row>()
+ var fetching:Job?=null
+ var reconnect:Job?=null
+ var fileGuide=""
+ var position=0L
+ var movie=false
+ var paused=false
+ val mint=Color.rgb(41,227,191)
+ fun dp(n:Int)=(n*resources.displayMetrics.density).toInt()
+ fun box(vertical:Boolean=true)=LinearLayout(this).apply{orientation=if(vertical)1 else 0}
+ fun button(label:String,action:()->Unit)=Button(this).apply{
+  text=label
+  textSize=14f
+  isAllCaps=false
+  setOnClickListener{action()}
+ }
+ fun menu(title:String,options:List<String>,action:(Int)->Unit){
+  AlertDialog.Builder(this).setTitle(title).setItems(options.toTypedArray()){_,i->action(i)}.show()
+ }
+ fun message(t:String)=Toast.makeText(this,t,Toast.LENGTH_SHORT).show()
+ fun work(block:()->Unit){
+  message(w[40])
+  scope.launch {
+   try{withContext(Dispatchers.IO){block()};refresh();message("✓")}
+   catch(e:Exception){message(w[22]+" · "+e.javaClass.simpleName)}
+  }
+ }
+ override fun onCreate(state:Bundle?){
+  super.onCreate(state)
+  window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+  val root=FrameLayout(this)
+  video=PlayerView(this)
+  video.setOnLongClickListener{controls();true}
+  root.addView(video)
+  panel=box()
+  panel.setBackgroundColor(Color.rgb(8,20,39))
+  panel.setPadding(dp(12),dp(10),dp(12),dp(10))
+  root.addView(panel)
+  status=TextView(this).apply{textSize=18f;setTextColor(mint);text="◉   Mundi IPTV Player"}
+  panel.addView(status)
+  val body=box(false)
+  panel.addView(body,LinearLayout.LayoutParams(-1,0,1f))
+  val nav=box()
+  val scroll=ScrollView(this)
+  scroll.addView(nav)
+  body.addView(scroll,LinearLayout.LayoutParams(dp(if(resources.configuration.screenWidthDp<550)110 else 164),-1))
+  list=ListView(this)
+  body.addView(list,LinearLayout.LayoutParams(0,-1,1f))
+  for(i in listOf(0,1,2,3,42,4,18,5,6,32,17,33,44)){
+   nav.addView(button(w[i]){
+    when(i){
+     4->form(w[i],listOf(w[i])){search=it[0];select(4)}
+     18->scope.launch{
+      val groups=withContext(Dispatchers.IO){db.rows("SELECT DISTINCT genre FROM media JOIN sources ON src=sources.id WHERE enabled=1 ORDER BY genre").map{it[0]}}
+      menu(w[i],groups){genre=groups[it];select(18)}
+     }
+     5->sources()
+     6->audio()
+     32->controls()
+     33->{val on=!prefs.getBoolean("auto",false);prefs.edit().putBoolean("auto",on).apply();message(if(on)"✓" else "×")}
+     44->menu(w[i],listOf("14","18","22","26")){prefs.edit().putInt("size",14+4*it).apply();refresh()}
+     else->select(i)
+    }
+   })
+  }
+  list.setOnItemClickListener{_,_,i,_->if(i<items.size) play(items[i][0]) else turn(i)}
+  list.setOnItemLongClickListener{_,_,i,_->if(i<items.size) context(items[i]);true}
+  setContentView(root)
+  refresh()
+  scope.launch{
+   if(withContext(Dispatchers.IO){db.rows("SELECT id FROM sources LIMIT 1").isEmpty()}) add()
+   else if(prefs.getBoolean("auto",false)) prefs.getString("last",null)?.let{play(it)}
+  }
+ }
+ fun select(m:Int){mode=m;page=0;refresh()}
+ fun turn(i:Int){page+=if(i==items.size && page>0)-1 else 1;refresh()}
+ fun refresh(){
+  fetching?.cancel()
+  fetching=scope.launch{
+   val filter=when(mode){
+    0->"movie=0";1->"movie=1";2->"fav=1";3->"seen>0";42->"movie=1 AND pos>0"
+    4->"(m.title LIKE ? OR genre LIKE ? OR EXISTS(SELECT 1 FROM guide g WHERE g.src=m.src AND g.epg=m.epg AND g.title LIKE ?))"
+    18->"genre=?";else->"1"
+   }
+   val args=when(mode){4->Array(3){"%$search%"};18->arrayOf(genre);else->emptyArray()}
+   val now=System.currentTimeMillis()
+   val order=if(mode==3 || mode==42)"seen DESC" else "m.title COLLATE NOCASE"
+   val data=withContext(Dispatchers.IO){db.rows("""SELECT m.id,m.title,genre,fav,src,m.epg,
+    (SELECT title FROM guide g WHERE g.src=m.src AND g.epg=m.epg AND beginAt<=$now AND finish>$now LIMIT 1),label
+    FROM media m JOIN sources s ON m.src=s.id WHERE enabled=1 AND hidden=${if(mode==17)1 else 0} AND $filter
+    ORDER BY $order,m.id LIMIT 101 OFFSET ${page*100}""",*args)}
+   items=data.take(100)
+   val labels=items.map{(if(it[3]=="1")"★  " else "")+it[1]+"\n"+listOf(it[2],it[6],it[7]).filter(String::isNotEmpty).joinToString("  ·  ")}.toMutableList()
+   if(page>0) labels.add("‹ "+w[19])
+   if(data.size>100) labels.add(w[20]+" ›")
+   status.text="◉  Mundi    /    "+w[mode]+"   "+if(labels.isEmpty())w[41] else (page+1).toString()
+   list.adapter=object:ArrayAdapter<String>(this@Main,android.R.layout.simple_list_item_1,labels){
+    override fun getView(i:Int,v:View?,parent:ViewGroup)= (super.getView(i,v,parent) as TextView).apply {
+     isSingleLine=false
+     setPadding(dp(12),dp(10),dp(8),dp(10))
+     textSize=prefs.getInt("size",18).toFloat()
+     setTextColor(Color.WHITE)
+    }
+   }
+   if(items.isNotEmpty())list.requestFocus()
+  }
+ }
+ fun context(row:Row){
+  val id=row[0]
+  menu(row[1],listOf("★ "+w[2],w[7],w[15],if(mode==17)w[9]+" ↩" else w[16],w[37])){
+   when(it){
+    0->work{db.exec("UPDATE media SET fav=1-fav WHERE id=?",id)}
+    1->scope.launch{
+     val programs=withContext(Dispatchers.IO){db.rows("SELECT beginAt,finish,title,details FROM guide WHERE src=? AND epg=? AND finish>? ORDER BY beginAt LIMIT 200",row[4],row[5],System.currentTimeMillis().toString())}
+     val fmt=SimpleDateFormat("EEE dd HH:mm")
+     if(programs.isEmpty())message(w[41]) else menu(row[1],programs.map{fmt.format(Date(it[0].toLong()))+"  "+it[2]}){i->
+      val p=programs[i]
+      val percent=((System.currentTimeMillis()-p[0].toLong())*100/(p[1].toLong()-p[0].toLong()).coerceAtLeast(1)).coerceIn(0,100)
+      AlertDialog.Builder(this@Main).setTitle(p[2]+" · $percent%").setMessage(p[3]).setPositiveButton("OK",null).show()
+     }
+    }
+    2->form(w[15],listOf(w[11])){work{db.exec("UPDATE media SET title=? WHERE id=?",it[0],id)}}
+    3->work{db.exec("UPDATE media SET hidden=1-hidden WHERE id=?",id)}
+    4->scope.launch{
+     val url=withContext(Dispatchers.IO){db.open(db.rows("SELECT addr FROM media WHERE id=?",id).first()[0])}
+     runCatching{startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url),"video/*"),w[37]))}.onFailure{message(w[22])}
+    }
+   }
+  }
+ }
+ fun form(title:String,hints:List<String>,done:(List<String>)->Unit){
+  val b=box()
+  val fields=hints.map{h->EditText(this).apply{
+   hint=h
+   setSingleLine()
+   if(h==w[38] || h=="URL")inputType=129
+   b.addView(this)
+  }}
+  AlertDialog.Builder(this).setTitle(title).setView(ScrollView(this).apply{addView(b)})
+   .setPositiveButton(w[21]){_,_->done(fields.map{it.text.toString().trim()})}.show()
+ }
+ fun pick(id:String=""){
+  fileGuide=id
+  runCatching{startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),1)}.onFailure{message(w[22])}
+ }
+ override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
+  super.onActivityResult(requestCode,resultCode,data)
+  val uri=data?.data ?: return
+  val id=fileGuide
+  work{
+   contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)
+   if(id.isBlank())db.load(w[9],uri.toString(),"","") else db.guide(id,uri.toString())
+  }
+ }
+ fun add(){
+  menu(w[23],listOf("M3U / M3U8 · URL","M3U · "+w[9],w[10]+" · HLS / DASH / RTSP / MP4","Xtream · get.php")){i->
+   if(i==1) pick() else form(w[8],listOf(w[11],"URL","User-Agent","Referer")+if(i==3)listOf(w[39],w[38]) else emptyList()){f->
+    val url=if(i==3) f[1].trimEnd('/')+"/get.php?username="+Uri.encode(f[4])+"&password="+Uri.encode(f[5])+"&type=m3u_plus&output=ts" else f[1]
+    work{db.load(f[0].ifEmpty{"IPTV"},url,f[2],f[3],direct=i==2)}
+   }
+  }
+ }
+ fun sources(){
+  scope.launch{
+   val data=withContext(Dispatchers.IO){db.rows("SELECT id,label,enabled,addr,agent,ref,direct FROM sources")}
+   menu(w[5],listOf("+ "+w[8])+data.map{(if(it[2]=="1")"✓ " else "× ")+it[1]}){index->
+    if(index==0)add() else {
+     val s=data[index-1]
+     val id=s[0]
+     menu(s[1],listOf(w[13],"XMLTV · URL","XMLTV · "+w[9],w[14])+if(s[6]=="0") listOf(w[12]) else emptyList()){
+      when(it){
+       0->work{db.exec("UPDATE sources SET enabled=1-enabled WHERE id=?",id)}
+       1->form("XMLTV",listOf("URL")){work{db.guide(id,it[0])}}
+       2->pick(id)
+       3->AlertDialog.Builder(this@Main).setTitle(w[14]+" "+s[1]+"?").setPositiveButton("OK"){_,_->
+        work{
+         db.exec("DELETE FROM media WHERE src=?",id)
+         db.exec("DELETE FROM guide WHERE src=?",id)
+         db.exec("DELETE FROM sources WHERE id=?",id)
+        }
+       }.show()
+       4->work{db.load(s[1],db.open(s[3]),db.open(s[4]),db.open(s[5]),id)}
+      }
+     }
+    }
+   }
+  }
+ }
+ fun tone(i:Int)=if(i<7)presets[i] else Tone(List(10){prefs.getInt("eq$it",0)},prefs.getInt("ratio",2).toDouble(),prefs.getInt("balance",0))
+ fun audio(){
+  menu("PCM · "+w[6],listOf("Normal")+w.subList(24,31)){i->
+   fun applyTone(){
+    dsp.tone=tone(i)
+    val id=current
+    if(id.isEmpty())prefs.edit().putInt("tone",i).apply()
+    else scope.launch(Dispatchers.IO){db.exec("UPDATE media SET tone=? WHERE id=?",i,id)}
+   }
+   if(i!=7)applyTone() else {
+    val b=box()
+    val sliders=(0..11).map{n->
+     val key=when(n){10->"balance";11->"ratio";else->"eq$n"}
+     val offset=when(n){10->100;11->-1;else->12}
+     val t=TextView(this)
+     b.addView(t)
+     val name=when(n){10->w[31];11->"DRC";else->"${(31.25*(1 shl n)).toInt()} Hz"}
+     val bar=SeekBar(this).apply{
+      max=if(n==11)7 else 2*offset
+      isFocusable=true
+      progress=prefs.getInt(key,if(n==11)2 else 0)+offset
+      t.text="$name    ${progress-offset}"
+      setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
+       override fun onProgressChanged(s:SeekBar,p:Int,user:Boolean){t.text="$name    ${p-offset}"}
+       override fun onStartTrackingTouch(s:SeekBar){}
+       override fun onStopTrackingTouch(s:SeekBar){}
+      })
+      b.addView(this)
+     }
+     val save = {edit:SharedPreferences.Editor->edit.putInt(key,bar.progress-offset)}
+     save
+    }
+    AlertDialog.Builder(this).setView(ScrollView(this).apply{addView(b)}).setPositiveButton(w[21]){_,_->
+     val edit=prefs.edit()
+     sliders.forEach{it(edit)}
+     edit.apply()
+     applyTone()
+    }.show()
+   }
+  }
+ }
+ fun controls(){
+  val p=player ?: return message(w[41])
+  val fmt=p.videoFormat
+  menu("${fmt?.width} × ${fmt?.height} · ${fmt?.frameRate} fps · ${fmt?.codecs} · ${fmt?.bitrate} bps",listOf(w[6],w[34],w[35],w[36],"PiP",w[45],"★ "+w[2],"CH +","CH −")){
+   when(it){
+    0->audio()
+    1->{
+     val tracks=p.currentTracks.groups.flatMap{g->(0 until g.length).filter{g.isTrackSupported(it)}.map{g to it}}
+     menu(w[34],listOf("Auto","CC ×")+tracks.map{(g,n)->val f=g.getTrackFormat(n);listOfNotNull(f.sampleMimeType,f.language,f.label,if(f.height>0)"${f.height}p" else null).joinToString(" ")}){k->
+      val builder=p.trackSelectionParameters.buildUpon()
+      if(k==0)builder.clearOverrides().setTrackTypeDisabled(C.TRACK_TYPE_TEXT,false)
+      else if(k==1)builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT,true)
+      else {
+       val (g,n)=tracks[k-2]
+       builder.setTrackTypeDisabled(g.type,false).setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup,n))
+      }
+      p.trackSelectionParameters=builder.build()
+     }
+    }
+    2->menu(w[35],listOf("0.5","0.75","1","1.25","1.5","2")){p.setPlaybackSpeed(listOf(.5f,.75f,1f,1.25f,1.5f,2f)[it])}
+    3->menu(w[36],listOf("Fit","Fill","Zoom")){video.resizeMode=listOf(0,3,4)[it]}
+    4->runCatching{full();video.hideController();check(enterPictureInPictureMode(PictureInPictureParams.Builder().build()))}.onFailure{message(w[22])}
+    5->if(previous.isNotEmpty())play(previous)
+    6->{val id=current;work{db.exec("UPDATE media SET fav=1-fav WHERE id=?",id)}}
+    7->zap(1)
+    8->zap(-1)
+   }
+  }
+ }
+ fun full(){
+  panel.visibility=View.GONE
+  video.useController=true
+  video.requestFocus()
+ }
+ fun browse(){
+  video.useController=false
+  panel.visibility=View.VISIBLE
+  panel.layoutParams=FrameLayout.LayoutParams((resources.displayMetrics.widthPixels*.62).toInt(),-1)
+  list.requestFocus()
+ }
+ var playbackJob:Job?=null
+ fun play(id:String){
+  playbackJob?.cancel()
+  playbackJob=scope.launch{
+   try{
+    val info=withContext(Dispatchers.IO){
+     val r=db.rows("""SELECT m.addr,agent,ref,movie,pos,tone FROM media m JOIN sources s ON s.id=m.src
+      WHERE m.id=? AND enabled=1 AND hidden=0""",id).first()
+     r.take(3).map{db.open(it)}+r.drop(3)
+    }
+    if(id==current && player!=null){full();return@launch}
+    release()
+    if(current!=id){previous=current;current=id}
+    movie=info[3]=="1"
+    dsp.tone=tone(info[5].toInt().takeIf{it>=0}?:prefs.getInt("tone",0))
+    val http=DefaultHttpDataSource.Factory().setUserAgent(info[1].ifBlank{"Mundi/0.1"})
+    if(info[2].isNotBlank())http.setDefaultRequestProperties(mapOf("Referer" to info[2]))
+    val factory=DefaultMediaSourceFactory(DefaultDataSource.Factory(this@Main,http))
+    val p=ExoPlayer.Builder(this@Main,Render(this@Main,dsp)).setMediaSourceFactory(factory)
+     .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(3000,12000,900,2000).setTargetBufferBytes(16*1024*1024).build()).build()
+    player=p
+    video.player=p
+    full()
+    p.addListener(object:Player.Listener{
+     var attempts=0
+     override fun onPlayerError(error:PlaybackException){
+      if(attempts>=3){message(error.errorCodeName);browse();return}
+      reconnect=scope.launch{delay(1000L shl attempts++);if(player===p)p.prepare()}
+     }
+     override fun onPlaybackStateChanged(state:Int){
+      if(state==Player.STATE_READY){
+       if(!movie)prefs.edit().putString("last",id).apply()
+       scope.launch(Dispatchers.IO){db.exec("UPDATE media SET seen=? WHERE id=?",System.currentTimeMillis(),id)}
+      }
+     }
+    })
+    p.setMediaItem(MediaItem.fromUri(info[0]))
+    if(movie)p.seekTo(info[4].toLong())
+    p.prepare()
+    p.play()
+   }catch(e:Exception){message(w[22]+" · "+e.javaClass.simpleName)}
+  }
+ }
+ fun release(){
+  reconnect?.cancel()
+  val p=player ?: return
+  if(movie){
+   val id=current
+   val pos=if(p.playbackState==Player.STATE_ENDED)0L else p.currentPosition
+   scope.launch(Dispatchers.IO){db.exec("UPDATE media SET pos=? WHERE id=?",pos,id)}
+  }
+  video.player=null
+  p.release()
+  player=null
+ }
+ fun zap(delta:Int){
+  if(items.isEmpty())return
+  val i=(items.indexOfFirst{it[0]==current}+delta+items.size)%items.size
+  play(items[i][0])
+  list.setSelection(i)
+ }
+ override fun onKeyDown(k:Int,e:KeyEvent):Boolean{
+  when(k){
+   KeyEvent.KEYCODE_CHANNEL_UP->zap(1)
+   KeyEvent.KEYCODE_CHANNEL_DOWN->zap(-1)
+   KeyEvent.KEYCODE_LAST_CHANNEL->if(previous.isNotEmpty())play(previous)
+   KeyEvent.KEYCODE_MENU->controls()
+   KeyEvent.KEYCODE_BACK->if(panel.visibility==View.GONE)browse() else return super.onKeyDown(k,e)
+   else->return super.onKeyDown(k,e)
+  }
+  return true
+ }
+ override fun onStop(){
+  super.onStop()
+  playbackJob?.cancel()
+  release()
+ }
+ override fun onStart(){
+  super.onStart()
+  if(current.isNotBlank() && player==null)play(current)
+ }
+ override fun onDestroy(){scope.cancel();super.onDestroy()}
+}

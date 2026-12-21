@@ -1,0 +1,115 @@
+package com.mundi.iptvplayer
+
+import android.content.Context
+import android.database.sqlite.*
+import android.net.Uri
+import android.security.keystore.*
+import android.util.*
+import java.io.*
+import java.net.*
+import java.security.KeyStore
+import java.util.zip.GZIPInputStream
+import javax.crypto.*
+import javax.crypto.spec.GCMParameterSpec
+import org.xmlpull.v1.XmlPullParser
+
+class Library(private val ctx:Context):SQLiteOpenHelper(ctx,"mundi",null,1) {
+ override fun onCreate(db:SQLiteDatabase) {
+  db.execSQL("CREATE TABLE sources(id INTEGER PRIMARY KEY, label TEXT, addr TEXT, agent TEXT, ref TEXT, enabled INTEGER DEFAULT 1,direct INTEGER DEFAULT 0)")
+  db.execSQL("CREATE TABLE media(id INTEGER PRIMARY KEY, src INTEGER, title TEXT, genre TEXT, epg TEXT, addr TEXT, movie INTEGER, fav INTEGER DEFAULT 0, seen INTEGER DEFAULT 0, pos INTEGER DEFAULT 0, tone INTEGER DEFAULT -1, hidden INTEGER DEFAULT 0, token TEXT, UNIQUE(src,token))")
+  db.execSQL("CREATE INDEX channels ON media(src,epg)")
+  db.execSQL("CREATE TABLE guide(src INTEGER, epg TEXT, beginAt INTEGER, finish INTEGER, title TEXT, details TEXT)")
+  db.execSQL("CREATE INDEX programs ON guide(src,epg,finish)")
+ }
+ override fun onUpgrade(db:SQLiteDatabase,old:Int,new:Int)=Unit
+ private val key by lazy {
+  val ks=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
+  ks.getKey("mundi",null) ?: KeyGenerator.getInstance("AES","AndroidKeyStore").apply{
+   init(KeyGenParameterSpec.Builder("mundi",KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+    .setBlockModes("GCM").setEncryptionPaddings("NoPadding").build())
+  }.generateKey()
+ }
+ fun seal(s:String):String=Cipher.getInstance("AES/GCM/NoPadding").run {
+  init(Cipher.ENCRYPT_MODE,key)
+  Base64.encodeToString(iv+doFinal(s.toByteArray()),Base64.NO_WRAP)
+ }
+ fun open(s:String):String=Cipher.getInstance("AES/GCM/NoPadding").run {
+  val data=Base64.decode(s,0)
+  init(Cipher.DECRYPT_MODE,key,GCMParameterSpec(128,data,0,12))
+  String(doFinal(data,12,data.size-12))
+ }
+ fun rows(sql:String,vararg args:String)=readableDatabase.rawQuery(sql,args).use{ c ->
+  buildList {while(c.moveToNext()) add(List(c.columnCount){c.getString(it).orEmpty()})}
+ }
+ fun exec(sql:String,vararg args:Any)=writableDatabase.execSQL(sql,args)
+ private fun stream(url:String,agent:String,ref:String):InputStream {
+  if(url.startsWith("content:")) return requireNotNull(ctx.contentResolver.openInputStream(Uri.parse(url)))
+  require(url.startsWith("https://") || url.startsWith("http://"))
+  val raw=URL(url).openConnection().apply{
+   connectTimeout=12000
+   readTimeout=20000
+   if(agent.isNotBlank()) setRequestProperty("User-Agent",agent)
+   if(ref.isNotBlank()) setRequestProperty("Referer",ref)
+  }.getInputStream()
+  return raw
+ }
+ fun load(label:String,url:String,agent:String,ref:String,id:String="",direct:Boolean=false) {
+  val db=writableDatabase
+  db.beginTransactionNonExclusive()
+  try {
+   if(id.isEmpty()) exec("INSERT INTO sources(label,addr,agent,ref,direct) VALUES(?,?,?,?,?)",label,seal(url),seal(agent),seal(ref),if(direct)1 else 0)
+   val src=id.ifEmpty{rows("SELECT last_insert_rowid()").first()[0]}
+   exec("CREATE TEMP TABLE pending(title,genre,epg,addr,movie,hash TEXT PRIMARY KEY)")
+   val insert=db.compileStatement("INSERT OR IGNORE INTO pending VALUES(?,?,?,?,?,?)")
+   var count=0
+   fun add(e:Entry){
+    val hash=Base64.encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(e.url.toByteArray()),2)
+    listOf(e.title,e.group,e.epg,seal(e.url),if(vod(e.url))"1" else "0",hash).forEachIndexed{i,v->insert.bindString(i+1,v)}
+    insert.executeInsert()
+    count++
+   }
+   insert.use {
+    if(direct) add(Entry(label,"","",url))
+    else stream(url,agent,ref).use{playlist(it.reader(),url,::add)}
+   }
+   require(count>0)
+   exec("INSERT OR IGNORE INTO media(src,title,genre,epg,addr,movie,token) SELECT ?,title,genre,epg,addr,movie,hash FROM pending",src)
+   exec("DELETE FROM media WHERE src=? AND token NOT IN (SELECT hash FROM pending)",src)
+   exec("DROP TABLE pending")
+   db.setTransactionSuccessful()
+  } finally {db.endTransaction()}
+ }
+ fun guide(src:String,url:String) {
+  val db=writableDatabase
+  db.beginTransactionNonExclusive()
+  try {
+   exec("DELETE FROM guide WHERE src=?",src)
+   var count=0
+   stream(url,"","").buffered().use { raw ->
+    raw.mark(2)
+    val gz=raw.read()==31 && raw.read()==139
+    raw.reset()
+    val p=Xml.newPullParser()
+    p.setInput(if(gz) GZIPInputStream(raw) else raw,null)
+    while(p.next()!=XmlPullParser.END_DOCUMENT) {
+     if(p.eventType!=2 || p.name!="programme") continue
+     val channel=p.getAttributeValue(null,"channel") ?: continue
+     val start=runCatching{millis(p.getAttributeValue(null,"start"))}.getOrNull() ?: continue
+     val end=runCatching{millis(p.getAttributeValue(null,"stop"))}.getOrNull() ?: continue
+     var title=""
+     var desc=""
+     while(p.next()!=1 && !(p.eventType==3 && p.name=="programme")) {
+      if(p.eventType==2) when(p.name) {
+       "title"->title=p.nextText()
+       "desc"->desc=p.nextText()
+      }
+     }
+     exec("INSERT INTO guide VALUES(?,?,?,?,?,?)",src,channel,start,end,title,desc)
+     count++
+    }
+   }
+   require(count>0)
+   db.setTransactionSuccessful()
+  } finally {db.endTransaction()}
+ }
+}

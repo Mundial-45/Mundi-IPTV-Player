@@ -1,0 +1,38 @@
+package com.mundi.iptvplayer
+
+import org.junit.Test
+import org.junit.Assert.*
+import kotlin.math.*
+
+class Checks {
+ @Test fun large(){
+  var total=0
+  playlist(buildString{repeat(10000){append("#EXTINF:-1 tvg-id=\"x\" group-title=\"G\",Demo\n$it.ts\n")}}.reader(),"https://example.invalid/list"){
+   assertEquals(Entry("Demo","G","x","https://example.invalid/$total.ts"),it)
+   total++
+  }
+  assertEquals(10000,total)
+ }
+ @Test fun timestamps(){assertEquals(millis("20260201000000 +0000"),millis("20260201020000 +0200"))}
+ @Test fun movies(){assertTrue(vod("https://example.invalid/movie.MKV?sig=z")); assertFalse(vod("https://example.invalid/live.ts"))}
+ @Test fun bypass(){
+  val v=Voice(48000,presets.first())
+  v.frame(1500.0,-2400.0)
+  assertEquals(1500,v.l.toInt())
+  assertEquals(-2400,v.r.toInt())
+ }
+ @Test fun dialogue(){
+  fun energy(hz:Int):Double{
+   val v=Voice(48000,presets[2])
+   return (1..48000).sumOf{
+    v.frame(2000*sin(it*2*PI*hz/48000),0.0)
+    v.l.toDouble().pow(2)
+   }
+  }
+  assertTrue(energy(2000)>energy(125)*3)
+ }
+ @Test fun limiter(){
+  val v=Voice(44100,presets[5])
+  repeat(20000){v.frame(80000.0,-80000.0);assertTrue(v.l>0 && v.r<0)}
+ }
+}
