@@ -26,6 +26,11 @@ class Main:Activity() {
  val prefs by lazy{getSharedPreferences("ui"+profile,0)}
  val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main)
  val dsp=Dsp()
+ lateinit var clockView:TextClock
+ var volumePercent=100
+ var muted=false
+ var pendingZap:Job?=null
+ var pendingId=""
  lateinit var video:PlayerView
  lateinit var panel:LinearLayout
  lateinit var list:GridView
@@ -80,6 +85,13 @@ class Main:Activity() {
   panel.setBackgroundColor(Color.rgb(8,20,39))
   panel.setPadding(dp(12),dp(10),dp(12),dp(10))
   root.addView(panel)
+  clockView=TextClock(this).apply{
+   visibility=View.GONE
+   setTextColor(Color.WHITE)
+   setBackgroundColor(0x99000000.toInt())
+   setPadding(dp(8),dp(3),dp(8),dp(3))
+  }
+  root.addView(clockView,FrameLayout.LayoutParams(-2,-2))
   status=TextView(this).apply{textSize=18f;setTextColor(mint);text="◉   Mundi IPTV Player"}
   panel.addView(status)
   val body=box(false)
@@ -91,6 +103,7 @@ class Main:Activity() {
   list=GridView(this).apply{horizontalSpacing=dp(6);verticalSpacing=dp(4)}
   body.addView(list,LinearLayout.LayoutParams(0,-1,1f))
   nav.addView(button("⚙ "+settingsTitle){settings()})
+  nav.addView(button("▦ "+w[7]){timetable()})
   nav.addView(button(parentTitle){parental()})
   for(i in listOf(0,1,2,3,42,4,18,5,6,32,17,33,44,46,47,48,50,52)){
    nav.addView(button(w[i]){
@@ -195,6 +208,7 @@ class Main:Activity() {
    }
    val args=when(mode){4->Array(3){"%$search%"};18->arrayOf(genre);else->emptyArray()}
    stylePanel()
+   overlay()
    list.numColumns=1+opt("grid")
    val size=shelfSizes[opt("page")]
    val now=guideTime()
@@ -398,7 +412,7 @@ class Main:Activity() {
  fun controls(){
   val p=player ?: return message(w[41])
   val fmt=p.videoFormat
-  menu("${fmt?.width} × ${fmt?.height} · ${fmt?.frameRate} fps · ${fmt?.codecs} · ${fmt?.bitrate} bps",listOf(w[6],w[34],w[35],w[36],"PiP",w[45],"★ "+w[2],"CH +","CH −",settingsTitle)){
+  menu("${fmt?.width} × ${fmt?.height} · ${fmt?.frameRate} fps · ${fmt?.codecs} · ${fmt?.bitrate} bps",listOf(w[6],w[34],w[35],w[36],"PiP",w[45],"★ "+w[2],"CH +","CH −",settingsTitle)+remoteActions.drop(13).filterIndexed{i,_->i!=4}){
    when(it){
     0->audio()
     1->{
@@ -416,12 +430,13 @@ class Main:Activity() {
     }
     2->menu(w[35],listOf("0.5","0.75","1","1.25","1.5","2")){p.setPlaybackSpeed(listOf(.5f,.75f,1f,1.25f,1.5f,2f)[it])}
     3->menu(w[36],listOf("Fit","Fill","Zoom")){video.resizeMode=listOf(0,3,4)[it]}
-    4->runCatching{full();video.hideController();check(enterPictureInPictureMode(PictureInPictureParams.Builder().build()))}.onFailure{message(w[22])}
+    4->playerAction(17)
     5->if(previous.isNotEmpty())play(previous)
     6->{val id=current;work{db.exec("UPDATE media SET fav=1-fav WHERE id=?",id)}}
     7->zap(1)
     8->zap(-1)
     9->settings()
+    else->playerAction(if(it==14)18 else it+3)
    }
   }
  }
@@ -429,6 +444,7 @@ class Main:Activity() {
   panel.visibility=View.GONE
   video.layoutParams=FrameLayout.LayoutParams(-1,-1)
   video.useController=true
+  overlay()
   video.requestFocus()
  }
  fun browse(){
@@ -436,11 +452,14 @@ class Main:Activity() {
   video.layoutParams=FrameLayout.LayoutParams((resources.displayMetrics.widthPixels*(100-panelWidths[opt("width")])/100.0).toInt(),-1,Gravity.END)
   panel.visibility=View.VISIBLE
   panel.layoutParams=FrameLayout.LayoutParams((resources.displayMetrics.widthPixels*panelWidths[opt("width")]/100.0).toInt(),-1)
+  overlay()
   list.requestFocus()
  }
  var playbackJob:Job?=null
  var inArchive=false
  fun play(id:String,archive:String?=null){
+  pendingZap?.cancel()
+  pendingId=""
   playbackJob?.cancel()
   playbackJob=scope.launch{
    try{
@@ -461,7 +480,7 @@ class Main:Activity() {
     val manager=getSystemService(ActivityManager::class.java)
     val ram=ActivityManager.MemoryInfo().also(manager::getMemoryInfo)
     val low=manager.isLowRamDevice || ram.totalMem<=2147483648L
-    val buffer=bufferSeconds[opt("buffer")].takeIf{it>0}?:if(low)8 else 12
+    val buffer=bufferSeconds[if(movie && opt("vodBuffer")!=0)opt("vodBuffer") else opt("buffer")].takeIf{it>0}?:if(low)8 else 12
     val step=seekSteps[opt("step")]*1000L
     val p=ExoPlayer.Builder(this@Main,Render(this@Main,dsp).setEnableDecoderFallback(enabled("fallback")))
      .setSeekBackIncrementMs(step).setSeekForwardIncrementMs(step).setMediaSourceFactory(factory)
@@ -491,6 +510,9 @@ class Main:Activity() {
   }
  }
  fun release(){
+  pendingZap?.cancel()
+  pendingId=""
+  clockView.visibility=View.GONE
   reconnect?.cancel()
   val p=player ?: return
   if(movie){
@@ -505,11 +527,20 @@ class Main:Activity() {
  }
  fun zap(delta:Int){
   if(items.isEmpty())return
-  val active=items.indexOfFirst{it[0]==current}
+  val target=pendingId.ifEmpty{current}
+  val active=items.indexOfFirst{it[0]==target}
   val next=if(active<0)0 else active+if(enabled("reverse"))-delta else delta
   if(!enabled("wrap") && next !in items.indices)return
   val i=(next+items.size)%items.size
-  play(items[i][0])
+  pendingZap?.cancel()
+  pendingId=items[i][0]
+  pendingZap=scope.launch{
+   delay(zapDelays[opt("zapDelay")].toLong())
+   val id=pendingId
+   pendingId=""
+   pendingZap=null
+   play(id)
+  }
   list.setSelection(i)
  }
  var digits=""
@@ -541,7 +572,16 @@ class Main:Activity() {
    KeyEvent.KEYCODE_CHANNEL_DOWN->zap(-1)
    KeyEvent.KEYCODE_LAST_CHANNEL->if(previous.isNotEmpty())play(previous)
    KeyEvent.KEYCODE_MENU->controls()
-   KeyEvent.KEYCODE_BACK->if(panel.visibility==View.GONE)browse() else if(enabled("confirm")){
+   KeyEvent.KEYCODE_BACK->if(panel.visibility==View.GONE){
+    when(opt("backMode")){
+     1->{release();current="";browse()}
+     2->if(packageManager.hasSystemFeature("android.software.picture_in_picture") && !isInPictureInPictureMode){
+      playerAction(17)
+      if(!isInPictureInPictureMode)browse()
+     }else browse()
+     else->browse()
+    }
+   } else if(enabled("confirm")){
     AlertDialog.Builder(this).setTitle(tr("¿Salir de Mundi?|Exit Mundi?|Quitter Mundi ?|خروج؟")).setPositiveButton("OK"){_,_->finish()}.setNegativeButton(android.R.string.cancel,null).show()
    }else return super.onKeyDown(k,e)
    else->return super.onKeyDown(k,e)

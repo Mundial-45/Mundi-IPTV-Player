@@ -1,5 +1,8 @@
 # Mundi IPTV Player 0.1 · preliminar
-- 45 opciones en Ajustes con cuadrícula, preferencias de reproducción, guía y nueve teclas configurables.
+- Guía visual de 1 a 4 horas con filtro de favoritos y acceso por día.
+- Reloj en vídeo, personalización de subtítulos, márgenes y sonido de la vista previa.
+- Intervalo de zapping, búfer VOD separado y nuevas acciones del mando.
+- 58 opciones en Ajustes con cuadrícula, preferencias de reproducción, guía y nueve teclas configurables.
 - PIN local y bloqueo de canales y categorías. Los bloqueos y el PIN deben configurarse de nuevo en otro dispositivo.
 - Exporta los perfiles antes de cambiar de firma debug. El nuevo formato lee las copias anteriores.
 - Plantillas de reproducción diferida, consulta de versiones y búfer reducido en dispositivos de 2 GB o menos.

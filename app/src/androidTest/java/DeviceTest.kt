@@ -82,6 +82,20 @@ class DeviceTest {
      ActivityScenario.launch(Main::class.java).use { scenario->
       instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_LEFT)
       scenario.onActivity{assertTrue(it.panel.isShown);assertNotNull(it.currentFocus)}
+      lateinit var dialog:android.app.AlertDialog
+      scenario.onActivity{dialog=it.timetable()}
+      val deadline=android.os.SystemClock.elapsedRealtime()+5000
+      var found=false
+      while(!found && android.os.SystemClock.elapsedRealtime()<deadline){
+       Thread.sleep(100)
+       scenario.onActivity{
+        val matches=ArrayList<android.view.View>()
+        dialog.window!!.decorView.findViewsWithText(matches,"Demo",android.view.View.FIND_VIEWS_WITH_TEXT)
+        found=matches.isNotEmpty()
+       }
+      }
+      scenario.onActivity{dialog.dismiss()}
+      assertTrue("No channel in timetable",found)
      }
     }finally{
      db.exec("DELETE FROM media WHERE src=?",row[0])

@@ -86,3 +86,18 @@ class OptionsChecks {
   assertEquals(sortOrder(0),sortOrder(-1))
  }
 }
+
+class GuideChecks {
+ @Test fun clipping(){
+  assertEquals(Segment(0,25),segment(0,125,100,200,100))
+  assertEquals(Segment(25,75),segment(125,300,100,200,100))
+  assertNull(segment(200,201,100,200,100))
+  assertNull(segment(1,100,100,200,100))
+  assertNull(segment(150,145,100,200,100))
+ }
+ @Test fun display(){
+  assertEquals("HH:mm",clockPattern(false,false))
+  assertEquals("hh:mm:ss a",clockPattern(true,true))
+  assertEquals(19,remoteActions.size)
+ }
+}

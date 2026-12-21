@@ -56,7 +56,7 @@ fun Main.applyOptions(keys:Set<String>){
  if("history" in keys && !enabled("history"))prefs.edit().remove("last").apply()
  if("width" in keys && player!=null && panel.visibility==View.VISIBLE)browse()
  if("page" in keys || "sort" in keys)page=0
- if(keys.any{it in listOf("buffer","fallback","step")})
+ if(keys.any{it in listOf("buffer","vodBuffer","fallback","step")})
   message(tr("Se aplicará al abrir otra emisión|Applies to the next stream|Au prochain flux|عند البث التالي"))
  if(keys.any{it in listOf("aspect","audioLang","cc","mono","max","speed","keep","hud")})configurePlayer()
  refresh()
@@ -92,7 +92,7 @@ fun Main.remote(k:Int):Boolean{
  val index=remoteCodes.indexOf(k)
  if(index<0)return false
  val p=player
- when(opt("key$index")){
+ when(val action=opt("key$index")){
   0->return false
   1->zap(1)
   2->zap(-1)
@@ -108,6 +108,7 @@ fun Main.remote(k:Int):Boolean{
   9->if(p?.isPlaying==true)p.pause() else p?.play()
   10->{browse();select(0)}
   11->p?.seekTo((p.currentPosition-10000).coerceAtLeast(0))
+  in 13..18->playerAction(action)
   12->p?.seekTo(p.currentPosition+10000)
  }
  return true
