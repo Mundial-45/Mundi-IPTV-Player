@@ -31,7 +31,7 @@ Los porcentajes estiman cobertura del alcance solicitado por área. No represent
 | Arquitectura | 45 % | Un módulo Gradle app con archivos de proveedores, DSP, datos, transferencia e interfaz. Coroutines y SQLite | Separar más lógica de Main, añadir ViewModel, módulos Gradle independientes y diagnóstico exportable |
 | Actualizaciones | 30 % | Consulta manual de 5 versiones mediante API de GitHub, notas y enlace a Releases, sumas publicadas | Falta detección automática, descarga interna y verificación de firmante instalado |
 | Entrega | 80 % | Publicación automatizada de debug y sumas, firma v2 comprobada. Compilación local y en Actions | Falta clave de producción y probar release firmado |
-| QA | 30 % | 17 pruebas JVM y ejecución de instrumentación en API 26, lintDebug con 0 errores y 16 advertencias. APK de instrumentación compilado | Ampliar reproducción, reconexión, recuperación, pruebas de carga sostenida y mando real |
+| QA | 30 % | 21 pruebas JVM y ejecución de instrumentación en API 26, lintDebug con 0 errores y 16 advertencias. APK de instrumentación compilado | Ampliar reproducción, reconexión, recuperación, pruebas de carga sostenida y mando real |
 
 ### Criterios de validación
 
@@ -68,3 +68,12 @@ Los porcentajes estiman cobertura del alcance solicitado por área. No represent
 - Las 17 pruebas JVM pasaron. Los casos añadidos cubren formatos de URL sin extensión con datos ficticios, respuestas HTML y JSON, GZIP, rutas relativas con espacios y manifiesto HLS. La compatibilidad con una estructura de dirección no acredita el acceso a un servidor privado. No se consultaron enlaces privados de usuarios.
 - assembleDebug, assembleDebugAndroidTest y assembleRelease finalizaron correctamente. Lint con 0 errores y 27 advertencias. Verificadas las tres descargas con apksigner y sha256sum. SHA-256 común `1abd0e5bb45ba08e8fb903222d266a3db5b1281e3e2063343dad3f91d353c944`. Firma de depuración diferente a 0.1.7. Sin firma de producción.
 - [Emulador Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/50902021737). Cuatro pruebas aprobadas sin omisiones ni fallos. importAndNavigate carga un canal desde una ruta HTTP local sin extensión y comprueba que mostrar y volver a ocultar el campo conserva todo el texto de una URL ficticia.
+
+## Revisión 0.1.9
+
+- [Compilación 47a5a8d](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/50903285677). La descarga de M3U, XMLTV y Xtream gestiona de forma explícita 301, 302, 303, 307 y 308. Conserva la dirección inicial para la recarga y resuelve las rutas relativas de M3U respecto al destino. No cambia el manejo de red de Media3.
+- Límite de cinco redirecciones, detección de bucles, rechazo de destinos sin dirección válida y de HTTPS a HTTP. Se retiran las cabeceras personalizadas al cambiar de servidor.
+- Pasaron 21 pruebas JVM. Cuatro casos con conexiones simuladas cubren cambio a HTTPS, rutas relativas, consulta, cambio de servidor, límite, bucles y destinos rechazados. El proveedor privado no se consultó. Sin confirmación de su destino real ni prueba física en TCL.
+- assembleDebug, assembleDebugAndroidTest y assembleRelease completados en el entorno remoto. Lint con 0 errores y 27 advertencias. Sin firma de producción.
+- Los tres APK publicados se descargaron y verificaron con sha256sum y apksigner. SHA-256 común `63ba76e6f13c4aff39272fe9b47350be688c3fbdea3f9e6260571dffcf1520f1`. Firma de depuración distinta de 0.1.8.
+- [Emulador Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/50903284001). Cuatro pruebas aprobadas sin omisiones ni fallos. importAndNavigate siguió un HTTP 302 de un servidor local, importó la lista y confirmó la dirección del canal relativa a la carpeta final.

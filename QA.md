@@ -51,3 +51,7 @@ Para probar un error de red, detén únicamente el servidor de pruebas que contr
 ## Importación por URL en 0.1.8
 
 Usar un servidor de pruebas local y rutas ficticias. Verificar en francés y español que el campo URL se oculta inicialmente y el conmutador mantiene el texto intacto. Consultar una ruta sin extensión que devuelva una lista de prueba y comprobar los contadores. Repetir desde Continuar y comprobar que la vista cambia al catálogo correspondiente. Probar respuestas HTML, una lista vacía, errores HTTP y GZIP. Revisar que el formulario conserva los datos y que los mensajes no incluyen el enlace. Una recarga fallida debe conservar el catálogo anterior.
+
+## Redirecciones en 0.1.9
+
+Usar un servidor propio de prueba que devuelva 302 con Location relativo hacia otra carpeta y, en el destino, una lista con rutas relativas. Confirmar que se guarda la dirección del canal resuelta desde esa carpeta. Verificar que la recarga solicita de nuevo la dirección original. Probar también subida de HTTP a HTTPS con certificado válido, destino ausente, bucle, cambio de servidor y rechazo de HTTPS a HTTP. No registrar enlaces de proveedores.

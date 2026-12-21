@@ -2,7 +2,7 @@
 
 ![Mundi](app/src/main/res/drawable/banner.png)
 
-**[Descargar APK universal 0.1.8](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.8/app-universal-debug.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.8/app-armeabi-v7a-debug.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.8/app-arm64-v8a-debug.apk)
+**[Descargar APK universal 0.1.9](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.9/app-universal-debug.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.9/app-armeabi-v7a-debug.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.9/app-arm64-v8a-debug.apk)
 
 [Comparación funcional con OTT Navigator 1.7.6.1](COMPARATIVA.md) · [Guía de ajustes y mando](AJUSTES.md)
 
@@ -18,11 +18,15 @@ Reproductor Android para contenido propio o autorizado. Requiere Android 8 o pos
 4. Deja **Ajustes avanzados** cerrado salvo que necesites indicar User-Agent o Referer. Guarda con **Guardar** o **Enregistrer**.
 5. Tras importar, comprueba los contadores de directo y VOD. **Continuar** o **Reprendre** solo muestra vídeos ya iniciados que tienen una posición guardada.
 
+Desde 0.1.9 puedes conservar el enlace de distribución original si el servidor responde con HTTP 302. Mundi sigue hasta cinco redirecciones HTTP 301, 302, 303, 307 y 308, incluido el paso a HTTPS. Los canales con rutas relativas se resuelven desde la dirección final de la lista. Al actualizar, la aplicación vuelve a solicitar el enlace original. Evita guardar el enlace temporal de destino como proveedor.
+
+Por seguridad, la aplicación rechaza una redirección de HTTPS a HTTP y no reenvía las cabeceras personalizadas a otro servidor. Si el destino devuelve una página de inicio de sesión o una lista vacía, el aviso corresponde a esa respuesta final. No publiques tu enlace ni los datos del proveedor.
+
 Si falla, revisa el aviso dentro del formulario. Si aparece HTTP 401 o 403, comprueba si el proveedor permite el acceso. HTTP 404 indica que no encontró ese recurso. Con HTTP 429 espera antes de repetir. Una página web en lugar de la lista puede indicar que se pegó el enlace del panel del proveedor. Para informar de un error basta comunicar el aviso y el código HTTP. No compartas el enlace privado.
 
-## Pasar a 0.1.8
+## Pasar a 0.1.9
 
-La firma debug de 0.1.8 difiere de 0.1.7. Si tienes una versión anterior, exporta cada perfil y comprueba la copia en otro equipo antes de desinstalar. Para conservar datos con futuras actualizaciones se necesita una firma estable. Los ajustes nuevos adoptan sus valores iniciales cuando la copia no los incluye. El PIN y las reglas locales requieren configuración manual.
+La firma debug de 0.1.9 difiere de 0.1.8. Si tienes una versión anterior, exporta cada perfil y comprueba la copia en otro equipo antes de desinstalar. Para conservar datos con futuras actualizaciones se necesita una firma estable. Los ajustes nuevos adoptan sus valores iniciales cuando la copia no los incluye. El PIN y las reglas locales requieren configuración manual.
 
 ## Actualizar desde 0.1.5
 
