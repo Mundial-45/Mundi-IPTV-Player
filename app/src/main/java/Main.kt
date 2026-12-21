@@ -103,7 +103,17 @@ class Main:Activity() {
       prefs.edit().putInt("hours",listOf(0,6,12,24,48)[it]).apply()
       schedule()
      }
-     52->runCatching{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/Mundial-45/Mundi-IPTV-Player/releases")))}.onFailure{message(w[22])}
+     52->scope.launch{
+      message(w[40])
+      val versions=runCatching{withContext(Dispatchers.IO){releases()}}.getOrElse{message(w[22]);return@launch}
+      val installed=packageManager.getPackageInfo(packageName,0).versionName
+      menu("Mundi $installed",versions.map{it.tag+if(it.tag=="v$installed")" ✓" else ""}){v->
+       val release=versions[v]
+       AlertDialog.Builder(this@Main).setTitle(release.tag).setMessage(release.notes).setPositiveButton("GitHub ↗"){_,_->
+        runCatching{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(release.link)))}.onFailure{message(w[22])}
+       }.show()
+      }
+     }
      46,47->runCatching{
       val intent=if(i==46)Intent(Intent.ACTION_CREATE_DOCUMENT).putExtra(Intent.EXTRA_TITLE,"Mundi.mun") else Intent(Intent.ACTION_OPEN_DOCUMENT)
       startActivityForResult(intent.setType(if(i==46)"application/octet-stream" else "*/*").addCategory(Intent.CATEGORY_OPENABLE),i)
@@ -206,12 +216,20 @@ class Main:Activity() {
    when(it){
     0->work{db.exec("UPDATE media SET fav=1-fav WHERE id=?",id)}
     1->scope.launch{
-     val programs=withContext(Dispatchers.IO){db.rows("SELECT beginAt,finish,title,details FROM guide WHERE src=? AND epg=? AND finish>? ORDER BY beginAt LIMIT 200",row[4],row[5],System.currentTimeMillis().toString())}
+     val template=withContext(Dispatchers.IO){
+      db.rows("SELECT replay FROM media WHERE id=?",id).firstOrNull()?.firstOrNull()?.takeIf{it.isNotBlank()}?.let(db::open)
+     }
+     val programs=withContext(Dispatchers.IO){db.rows("SELECT beginAt,finish,title,details FROM guide WHERE src=? AND epg=? AND finish>? ORDER BY beginAt LIMIT 400",row[4],row[5],(System.currentTimeMillis()-(if(template==null)0L else 86400000L)).toString())}
      val fmt=SimpleDateFormat("EEE dd HH:mm")
      if(programs.isEmpty())message(w[41]) else menu(row[1],programs.map{fmt.format(Date(it[0].toLong()))+"  "+it[2]}){i->
       val p=programs[i]
       val percent=((System.currentTimeMillis()-p[0].toLong())*100/(p[1].toLong()-p[0].toLong()).coerceAtLeast(1)).coerceIn(0,100)
-      AlertDialog.Builder(this@Main).setTitle(p[2]+" · $percent%").setMessage(p[3]).setPositiveButton("OK",null).show()
+      val dialog=AlertDialog.Builder(this@Main).setTitle(p[2]+" · $percent%").setMessage(p[3]).setPositiveButton("OK",null)
+      if(template!=null && p[1].toLong()<=System.currentTimeMillis()){
+       val url=runCatching{replay(template,p[0].toLong(),p[1].toLong(),System.currentTimeMillis())}.getOrNull()
+       if(url!=null)dialog.setNeutralButton("▶ Catch-up"){_,_->play(id,url)}
+      }
+      dialog.show()
      }
     }
     2->form(w[15],listOf(w[11])){work{db.exec("UPDATE media SET title=? WHERE id=?",it[0],id)}}
@@ -380,7 +398,8 @@ class Main:Activity() {
   list.requestFocus()
  }
  var playbackJob:Job?=null
- fun play(id:String){
+ var inArchive=false
+ fun play(id:String,archive:String?=null){
   playbackJob?.cancel()
   playbackJob=scope.launch{
    try{
@@ -389,16 +408,20 @@ class Main:Activity() {
       WHERE m.id=? AND enabled=1 AND hidden=0""",id).first()
      r.take(3).map{db.open(it)}+r.drop(3)
     }
-    if(id==current && player!=null){full();return@launch}
+    if(id==current && player!=null && !inArchive && archive==null && player?.playerError==null){full();return@launch}
     release()
     if(current!=id){previous=current;current=id}
+    inArchive=archive!=null
     movie=info[3]=="1"
     dsp.tone=tone(info[5].toInt().takeIf{it>=0}?:prefs.getInt("tone",0))
     val http=DefaultHttpDataSource.Factory().setUserAgent(info[1].ifBlank{"Mundi/0.1"})
     if(info[2].isNotBlank())http.setDefaultRequestProperties(mapOf("Referer" to info[2]))
     val factory=DefaultMediaSourceFactory(DefaultDataSource.Factory(this@Main,http))
+    val manager=getSystemService(ActivityManager::class.java)
+    val ram=ActivityManager.MemoryInfo().also(manager::getMemoryInfo)
+    val low=manager.isLowRamDevice || ram.totalMem<=2147483648L
     val p=ExoPlayer.Builder(this@Main,Render(this@Main,dsp)).setMediaSourceFactory(factory)
-     .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(3000,12000,900,2000).setTargetBufferBytes(16*1024*1024).build()).build()
+     .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(3000,if(low)8000 else 12000,900,2000).setTargetBufferBytes((if(low)10 else 16)*1024*1024).build()).build()
     player=p
     video.player=p
     full()
@@ -415,7 +438,7 @@ class Main:Activity() {
       }
      }
     })
-    p.setMediaItem(MediaItem.fromUri(info[0]))
+    p.setMediaItem(MediaItem.fromUri(archive?:info[0]))
     if(movie)p.seekTo(info[4].toLong())
     p.prepare()
     p.play()

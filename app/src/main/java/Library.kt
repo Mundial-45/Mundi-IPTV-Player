@@ -13,15 +13,16 @@ import javax.crypto.*
 import javax.crypto.spec.GCMParameterSpec
 import org.xmlpull.v1.XmlPullParser
 
-class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,2) {
+class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,3),java.io.Closeable {
  override fun onCreate(db:SQLiteDatabase) {
   db.execSQL("CREATE TABLE sources(id INTEGER PRIMARY KEY, label TEXT, addr TEXT, agent TEXT, ref TEXT, enabled INTEGER DEFAULT 1,direct INTEGER DEFAULT 0,xml TEXT)")
-  db.execSQL("CREATE TABLE media(id INTEGER PRIMARY KEY, src INTEGER, title TEXT, genre TEXT, epg TEXT, addr TEXT, movie INTEGER, fav INTEGER DEFAULT 0, seen INTEGER DEFAULT 0, pos INTEGER DEFAULT 0, tone INTEGER DEFAULT -1, hidden INTEGER DEFAULT 0, token TEXT, UNIQUE(src,token))")
+  db.execSQL("CREATE TABLE media(id INTEGER PRIMARY KEY, src INTEGER, title TEXT, genre TEXT, epg TEXT, addr TEXT, movie INTEGER, fav INTEGER DEFAULT 0, seen INTEGER DEFAULT 0, pos INTEGER DEFAULT 0, tone INTEGER DEFAULT -1, hidden INTEGER DEFAULT 0, token TEXT, replay TEXT, UNIQUE(src,token))")
   db.execSQL("CREATE INDEX channels ON media(src,epg)")
   db.execSQL("CREATE TABLE guide(src INTEGER, epg TEXT, beginAt INTEGER, finish INTEGER, title TEXT, details TEXT)")
   db.execSQL("CREATE INDEX programs ON guide(src,epg,finish)")
  }
  override fun onUpgrade(db:SQLiteDatabase,old:Int,new:Int){
+  if(old<3)db.execSQL("ALTER TABLE media ADD COLUMN replay TEXT")
   if(old<2)db.execSQL("ALTER TABLE sources ADD COLUMN xml TEXT")
  }
  private val key by lazy {
@@ -61,12 +62,12 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
   try {
    if(id.isEmpty()) exec("INSERT INTO sources(label,addr,agent,ref,direct) VALUES(?,?,?,?,?)",label,seal(url),seal(agent),seal(ref),if(direct)1 else 0)
    val src=id.ifEmpty{rows("SELECT last_insert_rowid()").first()[0]}
-   exec("CREATE TEMP TABLE pending(title,genre,epg,addr,movie,hash TEXT PRIMARY KEY)")
-   val insert=db.compileStatement("INSERT OR IGNORE INTO pending VALUES(?,?,?,?,?,?)")
+   exec("CREATE TEMP TABLE pending(title,genre,epg,addr,movie,hash TEXT PRIMARY KEY,replay TEXT)")
+   val insert=db.compileStatement("INSERT OR IGNORE INTO pending VALUES(?,?,?,?,?,?,?)")
    var count=0
    fun add(e:Entry){
     val hash=Base64.encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(e.url.toByteArray()),2)
-    listOf(e.title,e.group,e.epg,seal(e.url),if(vod(e.url))"1" else "0",hash).forEachIndexed{i,v->insert.bindString(i+1,v)}
+    listOf(e.title,e.group,e.epg,seal(e.url),if(vod(e.url))"1" else "0",hash,if(e.catchup.isBlank())"" else seal(e.catchup)).forEachIndexed{i,v->insert.bindString(i+1,v)}
     insert.executeInsert()
     count++
    }
@@ -79,8 +80,8 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     else stream(url,agent,ref).use{playlist(it.reader(),url,::add)}
    }
    require(count>0)
-   exec("UPDATE media SET epg=(SELECT epg FROM pending WHERE hash=token),genre=(SELECT genre FROM pending WHERE hash=token) WHERE src=? AND token IN (SELECT hash FROM pending)",src)
-   exec("INSERT OR IGNORE INTO media(src,title,genre,epg,addr,movie,token) SELECT ?,title,genre,epg,addr,movie,hash FROM pending",src)
+   exec("UPDATE media SET replay=(SELECT replay FROM pending WHERE hash=token),epg=(SELECT epg FROM pending WHERE hash=token),genre=(SELECT genre FROM pending WHERE hash=token) WHERE src=? AND token IN (SELECT hash FROM pending)",src)
+   exec("INSERT OR IGNORE INTO media(src,title,genre,epg,addr,movie,token,replay) SELECT ?,title,genre,epg,addr,movie,hash,replay FROM pending",src)
    exec("DELETE FROM media WHERE src=? AND token NOT IN (SELECT hash FROM pending)",src)
    exec("DROP TABLE pending")
    db.setTransactionSuccessful()

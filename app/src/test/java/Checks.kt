@@ -61,3 +61,11 @@ class ArchiveChecks {
   assertTrue(runCatching{Archive.read(bytes.inputStream(),password){}}.isFailure)
  }
 }
+
+class ReplayChecks {
+ @Test fun pastOnly(){
+  val url="https://example.invalid/{utc}/{duration}/{utcend}"
+  assertEquals("https://example.invalid/1/5/6",replay(url,1000,6000,7000))
+  assertTrue(runCatching{replay(url,1000,6000,5000)}.isFailure)
+ }
+}
