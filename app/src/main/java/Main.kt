@@ -17,6 +17,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 
 typealias Row=List<String>
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class Main:Activity() {
  val w=words
  val db by lazy{Library(applicationContext).apply{setWriteAheadLoggingEnabled(true)}}
@@ -38,12 +39,12 @@ class Main:Activity() {
  var fetching:Job?=null
  var reconnect:Job?=null
  var fileGuide=""
- var position=0L
+ 
  var movie=false
- var paused=false
+ 
  val mint=Color.rgb(41,227,191)
  fun dp(n:Int)=(n*resources.displayMetrics.density).toInt()
- fun box(vertical:Boolean=true)=LinearLayout(this).apply{orientation=if(vertical)1 else 0}
+ fun box(vertical:Boolean=true)=LinearLayout(this).apply{orientation=if(vertical)LinearLayout.VERTICAL else LinearLayout.HORIZONTAL}
  fun button(label:String,action:()->Unit)=Button(this).apply{
   text=label
   textSize=14f
@@ -66,6 +67,7 @@ class Main:Activity() {
   window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
   val root=FrameLayout(this)
   video=PlayerView(this)
+  video.useController=false
   video.setOnLongClickListener{controls();true}
   root.addView(video)
   panel=box()
@@ -132,6 +134,7 @@ class Main:Activity() {
    status.text="◉  Mundi    /    "+w[mode]+"   "+if(labels.isEmpty())w[41] else (page+1).toString()
    list.adapter=object:ArrayAdapter<String>(this@Main,android.R.layout.simple_list_item_1,labels){
     override fun getView(i:Int,v:View?,parent:ViewGroup)= (super.getView(i,v,parent) as TextView).apply {
+     layoutParams=AbsListView.LayoutParams(-1,-2)
      isSingleLine=false
      setPadding(dp(12),dp(10),dp(8),dp(10))
      textSize=prefs.getInt("size",18).toFloat()
@@ -189,9 +192,10 @@ class Main:Activity() {
   }
  }
  fun add(){
-  menu(w[23],listOf("M3U / M3U8 · URL","M3U · "+w[9],w[10]+" · HLS / DASH / RTSP / MP4","Xtream · get.php")){i->
-   if(i==1) pick() else form(w[8],listOf(w[11],"URL","User-Agent","Referer")+if(i==3)listOf(w[39],w[38]) else emptyList()){f->
-    val url=if(i==3) f[1].trimEnd('/')+"/get.php?username="+Uri.encode(f[4])+"&password="+Uri.encode(f[5])+"&type=m3u_plus&output=ts" else f[1]
+  menu(w[23],listOf("M3U / M3U8 · URL","M3U · "+w[9],w[10]+" · HLS / DASH / RTSP / MP4","Xtream · get.php","Xtream API · "+w[0],"Xtream API · VOD")){i->
+   if(i==1) pick() else form(w[8],listOf(w[11],"URL","User-Agent","Referer")+if(i>=3)listOf(w[39],w[38]) else emptyList()){f->
+    val url=if(i>=4) Xtream(f[1],f[4],f[5]).api+"&catalog="+if(i==4)"live" else "vod"
+    else if(i==3) f[1].trimEnd('/')+"/get.php?username="+Uri.encode(f[4])+"&password="+Uri.encode(f[5])+"&type=m3u_plus&output=ts" else f[1]
     work{db.load(f[0].ifEmpty{"IPTV"},url,f[2],f[3],direct=i==2)}
    }
   }
@@ -294,11 +298,13 @@ class Main:Activity() {
  }
  fun full(){
   panel.visibility=View.GONE
+  video.layoutParams=FrameLayout.LayoutParams(-1,-1)
   video.useController=true
   video.requestFocus()
  }
  fun browse(){
   video.useController=false
+  video.layoutParams=FrameLayout.LayoutParams((resources.displayMetrics.widthPixels*.38).toInt(),-1,Gravity.END)
   panel.visibility=View.VISIBLE
   panel.layoutParams=FrameLayout.LayoutParams((resources.displayMetrics.widthPixels*.62).toInt(),-1)
   list.requestFocus()
@@ -382,7 +388,7 @@ class Main:Activity() {
  }
  override fun onStart(){
   super.onStart()
-  if(current.isNotBlank() && player==null)play(current)
+  if(current.isNotBlank() && player==null && panel.visibility==View.GONE)play(current)
  }
  override fun onDestroy(){scope.cancel();super.onDestroy()}
 }

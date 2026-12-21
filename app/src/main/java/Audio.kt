@@ -8,11 +8,13 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import java.nio.ByteBuffer
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class Render(context:Context,val dsp:Dsp):DefaultRenderersFactory(context) {
  override fun buildAudioSink(context:Context,enableFloatOutput:Boolean,enableAudioTrackPlaybackParams:Boolean)=
   DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(dsp)).build()
 }
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class Dsp:BaseAudioProcessor() {
  @Volatile var tone=presets.first()
  private var voice:Voice?=null

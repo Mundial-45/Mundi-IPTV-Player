@@ -36,3 +36,16 @@ class Checks {
   repeat(20000){v.frame(80000.0,-80000.0);assertTrue(v.l>0 && v.r<0)}
  }
 }
+
+class ApiChecks {
+ @Test fun stream(){
+  val source=Xtream("https://example.invalid","abc +","a&b")
+  assertEquals(source.api,Xtream.parse(source.api+"&catalog=live").api)
+  val result=mutableListOf<Entry>()
+  source.read("live",{url->
+   if(url.endsWith("_categories")) """[{"category_id":3,"category_name":"A"}]""".reader()
+   else """[{"stream_id":"12","category_id":"3","name":"Channel","epg_channel_id":"XYZ","unused":null}]""".reader()
+  },result::add)
+  assertEquals(Entry("Channel","A","XYZ","https://example.invalid/live/abc%20%2B/a%26b/12.ts"),result.single())
+ }
+}

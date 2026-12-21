@@ -5,6 +5,7 @@ android {
  defaultConfig {
   applicationId="com.mundi.iptvplayer"
   minSdk=26
+  testInstrumentationRunner="androidx.test.runner.AndroidJUnitRunner"
   targetSdk=35
   versionCode=System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
   versionName="0.1.$versionCode"
@@ -15,7 +16,7 @@ android {
  }
  kotlinOptions { jvmTarget="17" }
  splits { abi {
-  isEnable=true
+  isEnable= !project.hasProperty("deviceTest")
   reset()
   include("armeabi-v7a","arm64-v8a")
   isUniversalApk=true
@@ -31,8 +32,11 @@ android {
  }
 }
 dependencies {
+ implementation("com.google.code.gson:gson:2.11.0")
  for(module in listOf("exoplayer","exoplayer-hls","exoplayer-dash","exoplayer-rtsp","ui"))
   implementation("androidx.media3:media3-$module:1.5.1")
  implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+ androidTestImplementation("androidx.test:runner:1.6.2")
+ androidTestImplementation("androidx.test:core:1.6.1")
  testImplementation("junit:junit:4.13.2")
 }

@@ -70,6 +70,10 @@ class Library(private val ctx:Context):SQLiteOpenHelper(ctx,"mundi",null,1) {
    }
    insert.use {
     if(direct) add(Entry(label,"","",url))
+    else if("/player_api.php?username=" in url) {
+     val client=Xtream.parse(url)
+     client.read(url.substringAfterLast("&catalog="),{stream(it,agent,ref).reader()},::add)
+    }
     else stream(url,agent,ref).use{playlist(it.reader(),url,::add)}
    }
    require(count>0)
