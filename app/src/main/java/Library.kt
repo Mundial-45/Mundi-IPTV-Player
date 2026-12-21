@@ -13,15 +13,17 @@ import javax.crypto.*
 import javax.crypto.spec.GCMParameterSpec
 import org.xmlpull.v1.XmlPullParser
 
-class Library(private val ctx:Context):SQLiteOpenHelper(ctx,"mundi",null,1) {
+class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,2) {
  override fun onCreate(db:SQLiteDatabase) {
-  db.execSQL("CREATE TABLE sources(id INTEGER PRIMARY KEY, label TEXT, addr TEXT, agent TEXT, ref TEXT, enabled INTEGER DEFAULT 1,direct INTEGER DEFAULT 0)")
+  db.execSQL("CREATE TABLE sources(id INTEGER PRIMARY KEY, label TEXT, addr TEXT, agent TEXT, ref TEXT, enabled INTEGER DEFAULT 1,direct INTEGER DEFAULT 0,xml TEXT)")
   db.execSQL("CREATE TABLE media(id INTEGER PRIMARY KEY, src INTEGER, title TEXT, genre TEXT, epg TEXT, addr TEXT, movie INTEGER, fav INTEGER DEFAULT 0, seen INTEGER DEFAULT 0, pos INTEGER DEFAULT 0, tone INTEGER DEFAULT -1, hidden INTEGER DEFAULT 0, token TEXT, UNIQUE(src,token))")
   db.execSQL("CREATE INDEX channels ON media(src,epg)")
   db.execSQL("CREATE TABLE guide(src INTEGER, epg TEXT, beginAt INTEGER, finish INTEGER, title TEXT, details TEXT)")
   db.execSQL("CREATE INDEX programs ON guide(src,epg,finish)")
  }
- override fun onUpgrade(db:SQLiteDatabase,old:Int,new:Int)=Unit
+ override fun onUpgrade(db:SQLiteDatabase,old:Int,new:Int){
+  if(old<2)db.execSQL("ALTER TABLE sources ADD COLUMN xml TEXT")
+ }
  private val key by lazy {
   val ks=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
   ks.getKey("mundi",null) ?: KeyGenerator.getInstance("AES","AndroidKeyStore").apply{
@@ -77,6 +79,7 @@ class Library(private val ctx:Context):SQLiteOpenHelper(ctx,"mundi",null,1) {
     else stream(url,agent,ref).use{playlist(it.reader(),url,::add)}
    }
    require(count>0)
+   exec("UPDATE media SET epg=(SELECT epg FROM pending WHERE hash=token),genre=(SELECT genre FROM pending WHERE hash=token) WHERE src=? AND token IN (SELECT hash FROM pending)",src)
    exec("INSERT OR IGNORE INTO media(src,title,genre,epg,addr,movie,token) SELECT ?,title,genre,epg,addr,movie,hash FROM pending",src)
    exec("DELETE FROM media WHERE src=? AND token NOT IN (SELECT hash FROM pending)",src)
    exec("DROP TABLE pending")
@@ -113,6 +116,7 @@ class Library(private val ctx:Context):SQLiteOpenHelper(ctx,"mundi",null,1) {
     }
    }
    require(count>0)
+   exec("UPDATE sources SET xml=? WHERE id=?",seal(url),src)
    db.setTransactionSuccessful()
   } finally {db.endTransaction()}
  }

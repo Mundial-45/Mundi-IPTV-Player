@@ -8,7 +8,34 @@ import android.view.KeyEvent
 import java.net.ServerSocket
 import kotlin.concurrent.thread
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class DeviceTest {
+ @Test fun playGeneratedPcm(){
+  val inst=InstrumentationRegistry.getInstrumentation()
+  val file=java.io.File.createTempFile("tone",".wav",inst.targetContext.cacheDir)
+  val buf=java.nio.ByteBuffer.allocate(32044).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+  buf.put("RIFF".toByteArray()).putInt(32036).put("WAVEfmt ".toByteArray()).putInt(16)
+  buf.putShort(1).putShort(1).putInt(16000).putInt(32000).putShort(2).putShort(16)
+  buf.put("data".toByteArray()).putInt(32000)
+  repeat(16000){buf.putShort((2000*kotlin.math.sin(it*0.17)).toInt().toShort())}
+  file.writeBytes(buf.array())
+  val end=java.util.concurrent.CountDownLatch(1)
+  lateinit var player:androidx.media3.exoplayer.ExoPlayer
+  inst.runOnMainSync{
+   val ctx=inst.targetContext
+   player=androidx.media3.exoplayer.ExoPlayer.Builder(ctx,Render(ctx,Dsp().apply{tone=presets[1]})).build()
+   player.addListener(object:androidx.media3.common.Player.Listener{
+    override fun onPlaybackStateChanged(state:Int){if(state==androidx.media3.common.Player.STATE_ENDED)end.countDown()}
+   })
+   player.setMediaItem(androidx.media3.common.MediaItem.fromUri(android.net.Uri.fromFile(file)))
+   player.prepare()
+   player.play()
+  }
+  try{assertTrue(end.await(20,java.util.concurrent.TimeUnit.SECONDS))}finally{
+   inst.runOnMainSync{player.release()}
+   file.delete()
+  }
+ }
  @Test fun importAndNavigate(){
   val instrumentation=InstrumentationRegistry.getInstrumentation()
   val ctx=instrumentation.targetContext

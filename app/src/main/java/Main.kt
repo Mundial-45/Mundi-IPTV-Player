@@ -20,8 +20,10 @@ typealias Row=List<String>
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class Main:Activity() {
  val w=words
- val db by lazy{Library(applicationContext).apply{setWriteAheadLoggingEnabled(true)}}
- val prefs by lazy{getSharedPreferences("ui",0)}
+ val users by lazy{getSharedPreferences("users",0)}
+ val profile by lazy{users.getString("active","").orEmpty()}
+ val db by lazy{Library(applicationContext,profile).apply{setWriteAheadLoggingEnabled(true)}}
+ val prefs by lazy{getSharedPreferences("ui"+profile,0)}
  val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main)
  val dsp=Dsp()
  lateinit var video:PlayerView
@@ -84,7 +86,7 @@ class Main:Activity() {
   body.addView(scroll,LinearLayout.LayoutParams(dp(if(resources.configuration.screenWidthDp<550)110 else 164),-1))
   list=ListView(this)
   body.addView(list,LinearLayout.LayoutParams(0,-1,1f))
-  for(i in listOf(0,1,2,3,42,4,18,5,6,32,17,33,44)){
+  for(i in listOf(0,1,2,3,42,4,18,5,6,32,17,33,44,46,47,48,50,52)){
    nav.addView(button(w[i]){
     when(i){
      4->form(w[i],listOf(w[i])){search=it[0];select(4)}
@@ -96,6 +98,16 @@ class Main:Activity() {
      6->audio()
      32->controls()
      33->{val on=!prefs.getBoolean("auto",false);prefs.edit().putBoolean("auto",on).apply();message(if(on)"✓" else "×")}
+     48->profiles()
+     50->menu(w[50],listOf(w[51],"6 h","12 h","24 h","48 h")){
+      prefs.edit().putInt("hours",listOf(0,6,12,24,48)[it]).apply()
+      schedule()
+     }
+     52->runCatching{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/Mundial-45/Mundi-IPTV-Player/releases")))}.onFailure{message(w[22])}
+     46,47->runCatching{
+      val intent=if(i==46)Intent(Intent.ACTION_CREATE_DOCUMENT).putExtra(Intent.EXTRA_TITLE,"Mundi.mun") else Intent(Intent.ACTION_OPEN_DOCUMENT)
+      startActivityForResult(intent.setType(if(i==46)"application/octet-stream" else "*/*").addCategory(Intent.CATEGORY_OPENABLE),i)
+     }.onFailure{message(w[22])}
      44->menu(w[i],listOf("14","18","22","26")){prefs.edit().putInt("size",14+4*it).apply();refresh()}
      else->select(i)
     }
@@ -105,9 +117,53 @@ class Main:Activity() {
   list.setOnItemLongClickListener{_,_,i,_->if(i<items.size) context(items[i]);true}
   setContentView(root)
   refresh()
+  schedule()
   scope.launch{
    if(withContext(Dispatchers.IO){db.rows("SELECT id FROM sources LIMIT 1").isEmpty()}) add()
    else if(prefs.getBoolean("auto",false)) prefs.getString("last",null)?.let{play(it)}
+  }
+ }
+ fun profiles(){
+  val names=users.all.keys.filter{it.startsWith("id-")}.sorted()
+  val ids=listOf("")+names
+  menu(w[48],ids.map{(if(it==profile)"✓ " else "")+users.getString(it,"Mundi")}+("+ "+w[8])){i->
+   fun switch(id:String){
+    release()
+    users.edit().putString("active",id).apply()
+    recreate()
+   }
+   if(i<ids.size)switch(ids[i])
+   else form(w[48],listOf(w[11])){fields->
+    if(fields[0].isNotBlank()){
+     val id="id-"+java.util.UUID.randomUUID()
+     users.edit().putString(id,fields[0]).apply()
+     switch(id)
+    }
+   }
+  }
+ }
+ var updating:Job?=null
+ fun schedule(){
+  updating?.cancel()
+  val hours=prefs.getInt("hours",0)
+  if(hours==0)return
+  updating=scope.launch{
+   while(isActive){
+    val due=prefs.getLong("sync",0L)+hours*3600000L-System.currentTimeMillis()
+    if(due>0)delay(due)
+    val failures=withContext(Dispatchers.IO){
+     var errors=0
+     for(row in db.rows("SELECT id,label,addr,agent,ref,direct,xml FROM sources WHERE enabled=1")){
+      ensureActive()
+      if(row[5]=="0")runCatching{db.load(row[1],db.open(row[2]),db.open(row[3]),db.open(row[4]),row[0])}.onFailure{errors++}
+      if(row[6].isNotEmpty())runCatching{db.guide(row[0],db.open(row[6]))}.onFailure{errors++}
+     }
+     errors
+    }
+    prefs.edit().putLong("sync",System.currentTimeMillis()).apply()
+    if(failures>0)message(w[22]+" × "+failures)
+    refresh()
+   }
   }
  }
  fun select(m:Int){mode=m;page=0;refresh()}
@@ -146,7 +202,7 @@ class Main:Activity() {
  }
  fun context(row:Row){
   val id=row[0]
-  menu(row[1],listOf("★ "+w[2],w[7],w[15],if(mode==17)w[9]+" ↩" else w[16],w[37])){
+  menu(row[1],listOf("★ "+w[2],w[7],w[15],if(mode==17)w[9]+" ↩" else w[16],w[37],w[49]+" XMLTV")){
    when(it){
     0->work{db.exec("UPDATE media SET fav=1-fav WHERE id=?",id)}
     1->scope.launch{
@@ -160,6 +216,7 @@ class Main:Activity() {
     }
     2->form(w[15],listOf(w[11])){work{db.exec("UPDATE media SET title=? WHERE id=?",it[0],id)}}
     3->work{db.exec("UPDATE media SET hidden=1-hidden WHERE id=?",id)}
+    5->form(w[49],listOf("tvg-id")){work{db.exec("UPDATE media SET epg=? WHERE id=?",it[0],id)}}
     4->scope.launch{
      val url=withContext(Dispatchers.IO){db.open(db.rows("SELECT addr FROM media WHERE id=?",id).first()[0])}
      runCatching{startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url),"video/*"),w[37]))}.onFailure{message(w[22])}
@@ -185,6 +242,19 @@ class Main:Activity() {
  override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
   super.onActivityResult(requestCode,resultCode,data)
   val uri=data?.data ?: return
+  if(requestCode in 46..47){
+   form(w[requestCode]+" · 12+",listOf(w[38])){fields->
+    if(fields[0].length<12)message(w[38]+" ≥ 12")
+    else {
+     if(requestCode==47){release();current="";previous=""}
+     work{
+      if(requestCode==46)requireNotNull(contentResolver.openOutputStream(uri,"wt")).use{db.export(it,fields[0],prefs)}
+      else requireNotNull(contentResolver.openInputStream(uri)).use{db.restore(it,fields[0],prefs)}
+     }
+    }
+   }
+   return
+  }
   val id=fileGuide
   work{
    contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -390,5 +460,10 @@ class Main:Activity() {
   super.onStart()
   if(current.isNotBlank() && player==null && panel.visibility==View.GONE)play(current)
  }
- override fun onDestroy(){scope.cancel();super.onDestroy()}
+ override fun onDestroy(){
+  val job=scope.coroutineContext[Job]!!
+  job.invokeOnCompletion{db.close()}
+  scope.cancel()
+  super.onDestroy()
+ }
 }

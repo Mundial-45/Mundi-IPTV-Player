@@ -49,3 +49,15 @@ class ApiChecks {
   assertEquals(Entry("Channel","A","XYZ","https://example.invalid/live/abc%20%2B/a%26b/12.ts"),result.single())
  }
 }
+
+class ArchiveChecks {
+ @Test fun encrypted(){
+  val out=java.io.ByteArrayOutputStream()
+  val password=java.util.UUID.randomUUID().toString()
+  Archive.write(out,password){it.writeUTF("Demo")}
+  val bytes=out.toByteArray()
+  Archive.read(bytes.inputStream(),password){assertEquals("Demo",it.readUTF())}
+  bytes[bytes.lastIndex]=0x42.toByte().let{(bytes.last().toInt() xor it.toInt()).toByte()}
+  assertTrue(runCatching{Archive.read(bytes.inputStream(),password){}}.isFailure)
+ }
+}
