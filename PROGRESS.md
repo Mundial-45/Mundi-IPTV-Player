@@ -31,7 +31,7 @@ Los porcentajes estiman cobertura del alcance solicitado por área. No represent
 | Arquitectura | 45 % | Un módulo Gradle app con archivos de proveedores, DSP, datos, transferencia e interfaz. Coroutines y SQLite | Separar más lógica de Main, añadir ViewModel, módulos Gradle independientes y diagnóstico exportable |
 | Actualizaciones | 30 % | Consulta manual de 5 versiones mediante API de GitHub, notas y enlace a Releases, sumas publicadas | Falta detección automática, descarga interna y verificación de firmante instalado |
 | Entrega | 80 % | Publicación automatizada de debug y sumas, firma v2 comprobada. Compilación local y en Actions | Falta clave de producción y probar release firmado |
-| QA | 30 % | 13 pruebas JVM y ejecución de instrumentación en API 26, lintDebug con 0 errores y 16 advertencias. APK de instrumentación compilado | Ampliar reproducción, reconexión, recuperación, pruebas de carga sostenida y mando real |
+| QA | 30 % | 17 pruebas JVM y ejecución de instrumentación en API 26, lintDebug con 0 errores y 16 advertencias. APK de instrumentación compilado | Ampliar reproducción, reconexión, recuperación, pruebas de carga sostenida y mando real |
 
 ### Criterios de validación
 
@@ -61,3 +61,10 @@ Los porcentajes estiman cobertura del alcance solicitado por área. No represent
 - 13 pruebas JVM aprobadas, incluidas las de recorte temporal de intervalos y formato de reloj. Lint con 0 errores y 27 advertencias, entre ellas internacionalización y posiciones físicas en RTL. La primera ejecución detectó una dependencia circular entre constantes al inicializar las opciones y se corrigió antes de publicar.
 - Pendiente validar en TCL el foco de celdas cortas, la reproducción real de canales, los idiomas de subtítulos, el comportamiento de PiP, la carga de CPU y la restauración entre versiones.
 - [Emulador API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/50899584461) con 4 pruebas aprobadas, sin errores ni omisiones. La prueba de importación abre la cuadrícula y comprueba la presencia del canal de demostración. También se verificaron la transferencia de preferencias, el filtrado parental por consulta y la reproducción del WAV generado.
+
+## Revisión 0.1.8
+
+- [Compilación 7470a14](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/50902021553). Añadir por URL permite mostrar y ocultar la dirección, conserva el formulario al fallar, incluye mensajes sin URLs y mueve User-Agent y Referer a la sección avanzada. Al guardar abre Directo o VOD. Comprobación pendiente con un proveedor real y en el TCL.
+- Las 17 pruebas JVM pasaron. Los casos añadidos cubren formatos de URL sin extensión con datos ficticios, respuestas HTML y JSON, GZIP, rutas relativas con espacios y manifiesto HLS. La compatibilidad con una estructura de dirección no acredita el acceso a un servidor privado. No se consultaron enlaces privados de usuarios.
+- assembleDebug, assembleDebugAndroidTest y assembleRelease finalizaron correctamente. Lint con 0 errores y 27 advertencias. Verificadas las tres descargas con apksigner y sha256sum. SHA-256 común `1abd0e5bb45ba08e8fb903222d266a3db5b1281e3e2063343dad3f91d353c944`. Firma de depuración diferente a 0.1.7. Sin firma de producción.
+- [Emulador Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/50902021737). Cuatro pruebas aprobadas sin omisiones ni fallos. importAndNavigate carga un canal desde una ruta HTTP local sin extensión y comprueba que mostrar y volver a ocultar el campo conserva todo el texto de una URL ficticia.

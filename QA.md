@@ -47,3 +47,7 @@ Para probar un error de red, detén únicamente el servidor de pruebas que contr
 3. Probar subtítulos de texto, imagen y vídeo con texto incrustado. Verificar qué ajustes respeta cada tipo.
 4. Activar la espera de zapping, pulsar CH varias veces y comprobar que solo se solicita la última emisión. Confirmar que Atrás respeta la selección, también sin soporte de PiP.
 5. Silenciar la vista previa y comprobar que al volver a pantalla completa se respeta el volumen interno. Ajustar el búfer de películas y comprobar el comportamiento de la siguiente apertura.
+
+## Importación por URL en 0.1.8
+
+Usar un servidor de pruebas local y rutas ficticias. Verificar en francés y español que el campo URL se oculta inicialmente y el conmutador mantiene el texto intacto. Consultar una ruta sin extensión que devuelva una lista de prueba y comprobar los contadores. Repetir desde Continuar y comprobar que la vista cambia al catálogo correspondiente. Probar respuestas HTML, una lista vacía, errores HTTP y GZIP. Revisar que el formulario conserva los datos y que los mensajes no incluyen el enlace. Una recarga fallida debe conservar el catálogo anterior.

@@ -2,7 +2,7 @@
 
 ![Mundi](app/src/main/res/drawable/banner.png)
 
-**[Descargar APK universal 0.1.7](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.7/app-universal-debug.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.7/app-armeabi-v7a-debug.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.7/app-arm64-v8a-debug.apk)
+**[Descargar APK universal 0.1.8](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.8/app-universal-debug.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.8/app-armeabi-v7a-debug.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.8/app-arm64-v8a-debug.apk)
 
 [Comparación funcional con OTT Navigator 1.7.6.1](COMPARATIVA.md) · [Guía de ajustes y mando](AJUSTES.md)
 
@@ -10,9 +10,19 @@ Reproductor Android para contenido propio o autorizado. Requiere Android 8 o pos
 
 [Descargas y sumas SHA-256](https://github.com/Mundial-45/Mundi-IPTV-Player/releases) · [Compilaciones](https://github.com/Mundial-45/Mundi-IPTV-Player/actions) · [Dependencias](DEPENDENCIES.md) · [Pruebas TCL](QA.md)
 
-## Pasar a 0.1.7
+## Añadir una lista M3U por URL
 
-La firma debug de 0.1.7 difiere de 0.1.6 y 0.1.5. Si tienes una versión anterior, exporta cada perfil y comprueba la copia en otro equipo antes de desinstalar. Para conservar datos con futuras actualizaciones se necesita una firma estable. Los ajustes nuevos adoptan sus valores iniciales cuando la copia no los incluye. El PIN y las reglas locales requieren configuración manual.
+1. Abre **Fuentes → Añadir → M3U / M3U8 · URL**. En francés, el recorrido es **Sources → Ajouter → M3U / M3U8 · URL**.
+2. Asigna un nombre y pega el enlace completo, incluido el protocolo que proporciona el servicio. No hace falta una extensión de archivo. El enlace puede contener credenciales. Usa HTTPS si lo admite el proveedor.
+3. **Mostrar URL** o **Afficher l’URL** permite revisar el texto. Las marcas que lo ocultan no forman parte del enlace. Ocúltalo antes de enviar capturas.
+4. Deja **Ajustes avanzados** cerrado salvo que necesites indicar User-Agent o Referer. Guarda con **Guardar** o **Enregistrer**.
+5. Tras importar, comprueba los contadores de directo y VOD. **Continuar** o **Reprendre** solo muestra vídeos ya iniciados que tienen una posición guardada.
+
+Si falla, revisa el aviso dentro del formulario. Si aparece HTTP 401 o 403, comprueba si el proveedor permite el acceso. HTTP 404 indica que no encontró ese recurso. Con HTTP 429 espera antes de repetir. Una página web en lugar de la lista puede indicar que se pegó el enlace del panel del proveedor. Para informar de un error basta comunicar el aviso y el código HTTP. No compartas el enlace privado.
+
+## Pasar a 0.1.8
+
+La firma debug de 0.1.8 difiere de 0.1.7. Si tienes una versión anterior, exporta cada perfil y comprueba la copia en otro equipo antes de desinstalar. Para conservar datos con futuras actualizaciones se necesita una firma estable. Los ajustes nuevos adoptan sus valores iniciales cuando la copia no los incluye. El PIN y las reglas locales requieren configuración manual.
 
 ## Actualizar desde 0.1.5
 
