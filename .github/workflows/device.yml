@@ -27,3 +27,6 @@ jobs:
           arch: x86
           target: default
           script: ./gradlew -PdeviceTest connectedDebugAndroidTest
+      - name: Informe de pruebas
+        if: always()
+        run: find app/build/outputs/androidTest-results -name '*.xml' -exec cat {} +

@@ -44,7 +44,7 @@ class DeviceTest {
    val data=listOf("#EXTM3U\n#EXTINF:-1 tvg-id=\"demo\",Demo\n${url}demo.ts\n",
     """<tv><programme channel="demo" start="20260101000000 +0000" stop="20260101010000 +0000"><title>Demo</title></programme></tv>""")
    thread(isDaemon=true){
-    for(body in data)server.accept().use{socket->
+    for(body in data)(try{server.accept()}catch(e:java.net.SocketException){if(server.isClosed) return@thread else throw e}).use{socket->
      val input=socket.getInputStream().bufferedReader()
      while(!input.readLine().isNullOrEmpty())Unit
      socket.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body".toByteArray())
