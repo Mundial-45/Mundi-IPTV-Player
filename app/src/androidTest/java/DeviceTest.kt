@@ -62,20 +62,21 @@ class DeviceTest {
   val ctx=instrumentation.targetContext
   ServerSocket(0,1,java.net.InetAddress.getByName("127.0.0.1")).use{server->
    val url="http://127.0.0.1:${server.localPort}/"
-   val data=listOf("#EXTM3U\n#EXTINF:-1 tvg-id=\"demo\",Demo\n${url}demo.ts\n",
+   val data=listOf("302","#EXTM3U\n#EXTINF:-1 tvg-id=\"demo\",Demo\ndemo.ts\n",
     """<tv><programme channel="demo" start="20260101000000 +0000" stop="20260101010000 +0000"><title>Demo</title></programme></tv>""")
    thread(isDaemon=true){
     for(body in data)(try{server.accept()}catch(e:java.net.SocketException){if(server.isClosed) return@thread else throw e}).use{socket->
      val input=socket.getInputStream().bufferedReader()
      while(!input.readLine().isNullOrEmpty())Unit
-     socket.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body".toByteArray())
+     if(body=="302")socket.getOutputStream().write("HTTP/1.1 302 Found\r\nLocation: /final/list.m3u\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+     else socket.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body".toByteArray())
     }
    }
    Library(ctx).use { db->
     assertEquals(1 to 0,db.load("Demo",url+"m3u/fake-id","",""))
     val row=db.rows("SELECT src,addr FROM media WHERE title='Demo' ORDER BY id DESC LIMIT 1").single()
-    assertNotEquals(url+"demo.ts",row[1])
-    assertEquals(url+"demo.ts",db.open(row[1]))
+    assertNotEquals(url+"final/demo.ts",row[1])
+    assertEquals(url+"final/demo.ts",db.open(row[1]))
     db.guide(row[0],url)
     assertEquals("Demo",db.rows("SELECT title FROM guide WHERE src=?",row[0]).single()[0])
     try{

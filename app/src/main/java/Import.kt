@@ -5,7 +5,7 @@ import java.net.*
 import java.util.zip.GZIPInputStream
 import javax.net.ssl.SSLException
 
-enum class Issue { ADDRESS,SCHEME,EMPTY,HTML,JSON,LOCAL_HLS,HTTP,FORMAT,HEADER,ACCOUNT }
+enum class Issue { REDIRECT,LOOP,DOWNGRADE, ADDRESS,SCHEME,EMPTY,HTML,JSON,LOCAL_HLS,HTTP,FORMAT,HEADER,ACCOUNT }
 class SourceError(val issue:Issue,val status:Int=0):IOException(issue.name)
 
 fun sourceAddress(value:String,direct:Boolean=false):String{
@@ -31,6 +31,9 @@ fun unpack(input:InputStream):InputStream{
 
 fun importReason(error:Exception):String=when(error){
  is SourceError->when(error.issue){
+  Issue.REDIRECT->"HTTP ${error.status} · "+tr("Redirección sin destino válido. Revisa el enlace de la lista.|Missing or invalid redirect address.|Redirection sans adresse valide. Vérifiez le lien de la liste.|عنوان إعادة التوجيه غير صالح")
+  Issue.LOOP->tr("Redirecciones repetidas. Pide un enlace directo al proveedor.|Too many redirects. Ask for a direct link.|Trop de redirections. Demandez un lien direct au fournisseur.|اطلب رابطاً مباشراً من المزود")
+  Issue.DOWNGRADE->tr("El servidor redirige a HTTP sin cifrar. Solicita un enlace HTTPS.|Insecure HTTP redirect. Request an HTTPS link.|Redirection HTTP non sécurisée. Demandez un lien HTTPS.|اطلب رابط HTTPS آمناً")
   Issue.SCHEME->tr("Incluye http:// o https:// al principio de la URL.|Start the URL with http:// or https://.|Commencez l’adresse par http:// ou https://.|ابدأ الرابط بـ http:// أو https://")
   Issue.ADDRESS->tr("Revisa la URL completa, el servidor y el puerto.|Check the full URL, host and port.|Vérifiez l’adresse complète, le serveur et le port.|تحقق من الرابط والخادم والمنفذ")
   Issue.EMPTY->tr("No se encontraron canales. Comprueba que sea un enlace de lista M3U.|No channels found. Check the M3U link.|Aucune chaîne trouvée. Vérifiez le lien M3U.|لم يتم العثور على قنوات. تحقق من رابط M3U")

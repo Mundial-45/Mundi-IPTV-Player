@@ -53,21 +53,10 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
   buildList {while(c.moveToNext()) add(List(c.columnCount){c.getString(it).orEmpty()})}
  }
  fun exec(sql:String,vararg args:Any)=writableDatabase.execSQL(sql,args)
- private fun stream(url:String,agent:String,ref:String):InputStream {
+ private fun stream(url:String,agent:String,ref:String,resolved:(String)->Unit={}):InputStream {
   if(url.startsWith("content:")) return requireNotNull(ctx.contentResolver.openInputStream(Uri.parse(url)))
   if(!url.startsWith("https://") && !url.startsWith("http://"))throw SourceError(Issue.SCHEME)
-  val raw=(URL(url).openConnection() as HttpURLConnection).apply{
-   connectTimeout=12000
-   readTimeout=20000
-   setRequestProperty("User-Agent",agent.ifBlank{"Mundi-IPTV-Player/0.1 (Android)"})
-   if(ref.isNotBlank()) setRequestProperty("Referer",ref)
-  }
-  val status=raw.responseCode
-  if(status !in 200..299){
-   raw.disconnect()
-   throw SourceError(Issue.HTTP,status)
-  }
-  return unpack(raw.inputStream)
+  return download(url,agent,ref,resolved)
  }
  fun load(label:String,url:String,agent:String,ref:String,id:String="",direct:Boolean=false):kotlin.Pair<Int,Int> {
   val db=writableDatabase
@@ -90,9 +79,14 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
      val client=Xtream.parse(url)
      client.read(url.substringAfterLast("&catalog="),{stream(it,agent,ref).reader()},::add)
     }
-    else stream(url,agent,ref).use{playlist(unpack(it).reader(),url){entry->
-     add(if(entry.title=="HLS" && entry.url==url)entry.copy(title=label) else entry)
-    }}
+    else {
+     var base=url
+     stream(url,agent,ref){base=it}.use{input->
+      playlist(unpack(input).reader(),base){entry->
+       add(if(entry.title=="HLS" && entry.url==base)entry.copy(title=label) else entry)
+      }
+     }
+    }
    }
    if(count==0)throw SourceError(Issue.EMPTY)
    exec("UPDATE media SET replay=(SELECT replay FROM pending WHERE hash=token),epg=CASE WHEN customEpg=1 THEN epg ELSE (SELECT epg FROM pending WHERE hash=token) END,genre=CASE WHEN customGenre=1 THEN genre ELSE (SELECT genre FROM pending WHERE hash=token) END WHERE src=? AND token IN (SELECT hash FROM pending)",src)

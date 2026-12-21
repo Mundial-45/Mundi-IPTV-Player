@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- Redirecciones en listas, XMLTV y Xtream, incluido HTTP 302 hacia HTTPS. Las rutas relativas se resuelven desde la dirección final.
 - Importación por URL con mostrar y ocultar, cabeceras opcionales en ajustes avanzados y mensajes de error sin credenciales.
 - Listas GZIP, rutas relativas con espacios y manifiestos HLS. Tras añadir una fuente por URL se abre Directo o VOD.
 - Guía visual de 1 a 4 horas con filtro de favoritos y acceso por día.
