@@ -1,0 +1,43 @@
+name: Android
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew testDebugUnitTest assembleDebug
+      - name: Firma opcional
+        env:
+          STORE: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.STORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: |
+          if [ -n "$STORE" ]; then
+            export KEYSTORE="$RUNNER_TEMP/mundi.jks"
+            echo "$STORE" | base64 -d > "$KEYSTORE"
+            ./gradlew assembleRelease
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mundi
+          path: app/build/outputs/apk/**/*.apk
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir dist
+          cp app/build/outputs/apk/*/*.apk dist/
+          cd dist
+          sha256sum *.apk > SHA256SUMS
+          gh release create "v0.1.$GITHUB_RUN_NUMBER" --target "$GITHUB_SHA" --prerelease --notes-file ../CHANGELOG.md *.apk SHA256SUMS
