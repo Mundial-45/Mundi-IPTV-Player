@@ -72,7 +72,7 @@ class DeviceTest {
     }
    }
    Library(ctx).use { db->
-    db.load("Demo",url,"","")
+    assertEquals(1 to 0,db.load("Demo",url+"m3u/fake-id","",""))
     val row=db.rows("SELECT src,addr FROM media WHERE title='Demo' ORDER BY id DESC LIMIT 1").single()
     assertNotEquals(url+"demo.ts",row[1])
     assertEquals(url+"demo.ts",db.open(row[1]))
@@ -83,7 +83,20 @@ class DeviceTest {
       instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_LEFT)
       scenario.onActivity{assertTrue(it.panel.isShown);assertNotNull(it.currentFocus)}
       lateinit var dialog:android.app.AlertDialog
-      scenario.onActivity{dialog=it.timetable()}
+      scenario.onActivity{
+       val field=android.widget.EditText(it)
+       val toggle=it.urlVisibility(field)
+       val link="https://example.invalid/list?key=a%2Bb"
+       field.setText(link)
+       assertNotNull(field.transformationMethod)
+       toggle.performClick()
+       assertNull(field.transformationMethod)
+       assertEquals(link,field.text.toString())
+       toggle.performClick()
+       assertNotNull(field.transformationMethod)
+       assertEquals(link,field.text.toString())
+       dialog=it.timetable()
+      }
       val deadline=android.os.SystemClock.elapsedRealtime()+5000
       var found=false
       while(!found && android.os.SystemClock.elapsedRealtime()<deadline){

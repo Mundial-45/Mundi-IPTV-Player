@@ -101,3 +101,34 @@ class GuideChecks {
   assertEquals(19,remoteActions.size)
  }
 }
+
+class ImportChecks {
+ @Test fun url(){
+  val plain="http://m3u4u.com/m3u/fictional-example"
+  assertEquals(plain,sourceAddress(plain))
+  val input="example.invalid/get.php?username=a&password=b%2Bc"
+  assertEquals("https://"+input,sourceAddress(" HTTPS://"+input+" "))
+  assertEquals(Issue.SCHEME,assertThrows(SourceError::class.java){sourceAddress(input)}.issue)
+  assertEquals(Issue.ADDRESS,assertThrows(SourceError::class.java){sourceAddress("http://bad host/path")}.issue)
+ }
+ @Test fun badResponse(){
+  val base="https://example.invalid/list"
+  for((body,issue) in listOf("<html>login</html>" to Issue.HTML,"{\"auth\":0}" to Issue.JSON)){
+   assertEquals(issue,assertThrows(SourceError::class.java){playlist(body.reader(),base){fail()}}.issue)
+  }
+  playlist("access denied".reader(),base){fail()}
+ }
+ @Test fun hls(){
+  val entries=mutableListOf<Entry>()
+  val url="https://example.invalid/master.m3u8"
+  playlist("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=200000\nlow.m3u8\n".reader(),url,entries::add)
+  assertEquals(url,entries.single().url)
+ }
+ @Test fun compressedRelative(){
+  val b=java.io.ByteArrayOutputStream()
+  java.util.zip.GZIPOutputStream(b).use{it.write("#EXTM3U\n#EXTINF:-1,Demo\nmy stream.ts".toByteArray())}
+  val rows=mutableListOf<Entry>()
+  playlist(unpack(b.toByteArray().inputStream()).reader(),"https://example.invalid/p/list",rows::add)
+  assertEquals("https://example.invalid/p/my%20stream.ts",rows.single().url)
+ }
+}

@@ -55,16 +55,21 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
  fun exec(sql:String,vararg args:Any)=writableDatabase.execSQL(sql,args)
  private fun stream(url:String,agent:String,ref:String):InputStream {
   if(url.startsWith("content:")) return requireNotNull(ctx.contentResolver.openInputStream(Uri.parse(url)))
-  require(url.startsWith("https://") || url.startsWith("http://"))
-  val raw=URL(url).openConnection().apply{
+  if(!url.startsWith("https://") && !url.startsWith("http://"))throw SourceError(Issue.SCHEME)
+  val raw=(URL(url).openConnection() as HttpURLConnection).apply{
    connectTimeout=12000
    readTimeout=20000
-   if(agent.isNotBlank()) setRequestProperty("User-Agent",agent)
+   setRequestProperty("User-Agent",agent.ifBlank{"Mundi-IPTV-Player/0.1 (Android)"})
    if(ref.isNotBlank()) setRequestProperty("Referer",ref)
-  }.getInputStream()
-  return raw
+  }
+  val status=raw.responseCode
+  if(status !in 200..299){
+   raw.disconnect()
+   throw SourceError(Issue.HTTP,status)
+  }
+  return unpack(raw.inputStream)
  }
- fun load(label:String,url:String,agent:String,ref:String,id:String="",direct:Boolean=false) {
+ fun load(label:String,url:String,agent:String,ref:String,id:String="",direct:Boolean=false):kotlin.Pair<Int,Int> {
   val db=writableDatabase
   db.beginTransactionNonExclusive()
   try {
@@ -85,14 +90,18 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
      val client=Xtream.parse(url)
      client.read(url.substringAfterLast("&catalog="),{stream(it,agent,ref).reader()},::add)
     }
-    else stream(url,agent,ref).use{playlist(it.reader(),url,::add)}
+    else stream(url,agent,ref).use{playlist(unpack(it).reader(),url){entry->
+     add(if(entry.title=="HLS" && entry.url==url)entry.copy(title=label) else entry)
+    }}
    }
-   require(count>0)
+   if(count==0)throw SourceError(Issue.EMPTY)
    exec("UPDATE media SET replay=(SELECT replay FROM pending WHERE hash=token),epg=CASE WHEN customEpg=1 THEN epg ELSE (SELECT epg FROM pending WHERE hash=token) END,genre=CASE WHEN customGenre=1 THEN genre ELSE (SELECT genre FROM pending WHERE hash=token) END WHERE src=? AND token IN (SELECT hash FROM pending)",src)
    exec("INSERT OR IGNORE INTO media(src,title,genre,epg,addr,movie,token,replay) SELECT ?,title,genre,epg,addr,movie,hash,replay FROM pending",src)
    exec("DELETE FROM media WHERE src=? AND token NOT IN (SELECT hash FROM pending)",src)
+   val counts=rows("SELECT count(*),coalesce(sum(movie),0) FROM media WHERE src=?",src).single()
    exec("DROP TABLE pending")
    db.setTransactionSuccessful()
+   return counts[0].toInt() to counts[1].toInt()
   } finally {db.endTransaction()}
  }
  fun guide(src:String,url:String) {

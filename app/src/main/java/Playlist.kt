@@ -9,25 +9,47 @@ data class Entry(val title:String,val group:String,val epg:String,val url:String
 private val attribute=Regex("""([\w-]+)="([^"]*)"""")
 fun playlist(reader:Reader,base:String,accept:(Entry)->Unit) {
  var title=""
+ var listed=false
+ var found=false
+ var hls=false
  var attrs=emptyMap<String,String>()
- reader.buffered().forEachLine { raw ->
+ reader.useLines { lines -> for(raw in lines){
   val line=raw.trim().removePrefix("\uFEFF")
   when {
-   line.startsWith("#EXT-X-") -> error("HLS")
-   line.startsWith("#EXTINF:") -> {
+   line.isBlank()->Unit
+   !found && line.startsWith("<")->throw SourceError(Issue.HTML)
+   !found && (line.startsWith("{") || line.startsWith("["))->throw SourceError(Issue.JSON)
+   line.startsWith("#EXT-X-",true) -> {
+    if(!base.startsWith("http",true))throw SourceError(Issue.LOCAL_HLS)
+    if(found)throw SourceError(Issue.FORMAT)
+    hls=true
+   }
+   line.startsWith("#EXTINF:",true) -> {
+    listed=true
     attrs=attribute.findAll(line).associate{it.groupValues[1] to it.groupValues[2]}
     title=line.substringAfter(',',"").trim()
    }
    line.isNotEmpty() && !line.startsWith('#') -> {
-    val url=if("://" in line) line else URI(base).resolve(line).toString()
-    if(url.substringBefore(':').lowercase() in listOf("https","http","rtsp","udp")) {
+    if(hls){
+     accept(Entry("HLS","","",base))
+     return
+    }
+    val rawUrl=line.replace(" ","%20")
+    val url=when{
+     "://" in rawUrl->rawUrl
+     listed && base.startsWith("http",true)->runCatching{URI(base).resolve(rawUrl).toString()}.getOrNull()
+     else->null
+    }
+    listed=false
+    if(url!=null && !url.any{it.isISOControl()} && url.substringBefore(':').lowercase() in listOf("https","http","rtsp","udp")) {
+     found=true
      accept(Entry(title.ifBlank{attrs["tvg-name"]?:"IPTV"},attrs["group-title"].orEmpty(),attrs["tvg-id"].orEmpty(),url,attrs["catchup-source"].orEmpty()))
     }
     title=""
     attrs=emptyMap()
    }
   }
- }
+ }}
 }
 private val format=DateTimeFormatter.ofPattern("yyyyMMddHHmmss xx")
 fun millis(s:String)=OffsetDateTime.parse(if(s.length==14) "$s +0000" else s,format).toInstant().toEpochMilli()

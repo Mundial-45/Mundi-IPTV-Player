@@ -1,4 +1,6 @@
 # Mundi IPTV Player 0.1 · preliminar
+- Importación por URL con mostrar y ocultar, cabeceras opcionales en ajustes avanzados y mensajes de error sin credenciales.
+- Listas GZIP, rutas relativas con espacios y manifiestos HLS. Tras añadir una fuente por URL se abre Directo o VOD.
 - Guía visual de 1 a 4 horas con filtro de favoritos y acceso por día.
 - Reloj en vídeo, personalización de subtítulos, márgenes y sonido de la vista previa.
 - Intervalo de zapping, búfer VOD separado y nuevas acciones del mando.

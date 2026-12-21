@@ -68,7 +68,7 @@ class Main:Activity() {
   message(w[40])
   scope.launch {
    try{withContext(Dispatchers.IO){block()};refresh();message("✓")}
-   catch(e:Exception){message(w[22]+" · "+e.javaClass.simpleName)}
+   catch(e:Exception){message(if(e is SourceError)importReason(e) else w[22]+" · "+e.javaClass.simpleName)}
   }
  }
  override fun onCreate(state:Bundle?){
@@ -297,8 +297,9 @@ class Main:Activity() {
   val fields=hints.map{h->EditText(this).apply{
    hint=h
    setSingleLine()
-   if(h==w[38] || h=="URL")inputType=129
+   if(h==w[38])inputType=129
    b.addView(this)
+   if(h=="URL")b.addView(urlVisibility(this))
   }}
   AlertDialog.Builder(this).setTitle(title).setView(ScrollView(this).apply{addView(b)})
    .setPositiveButton(w[21]){_,_->done(fields.map{it.text.toString().trim()})}.show()
@@ -335,11 +336,7 @@ class Main:Activity() {
  }
  fun add(){
   menu(w[23],listOf("M3U / M3U8 · URL","M3U · "+w[9],w[10]+" · HLS / DASH / RTSP / MP4","Xtream · get.php","Xtream API · "+w[0],"Xtream API · VOD")){i->
-   if(i==1) pick() else form(w[8],listOf(w[11],"URL","User-Agent","Referer")+if(i>=3)listOf(w[39],w[38]) else emptyList()){f->
-    val url=if(i>=4) Xtream(f[1],f[4],f[5]).api+"&catalog="+if(i==4)"live" else "vod"
-    else if(i==3) f[1].trimEnd('/')+"/get.php?username="+Uri.encode(f[4])+"&password="+Uri.encode(f[5])+"&type=m3u_plus&output=ts" else f[1]
-    work{db.load(f[0].ifEmpty{"IPTV"},url,f[2],f[3],direct=i==2)}
-   }
+   if(i==1)pick() else providerForm(i)
   }
  }
  fun sources(){
