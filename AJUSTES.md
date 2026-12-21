@@ -1,6 +1,6 @@
 # Guía de ajustes de Mundi IPTV Player
 
-Abre **⚙ Ajustes** en la barra lateral o al final del menú de reproducción. Cada sección indica el valor seleccionado. Pulsa OK sobre una opción, elige el valor y vuelve con Atrás. Restablecer sección borra solo las preferencias de ese grupo. Las seis secciones reúnen 45 opciones, contando por separado las nueve teclas configurables. Se trata de un inventario de Mundi. No se ha podido contrastar cada entrada con una edición concreta de OTT Navigator.
+Abre **⚙ Ajustes** en la barra lateral o al final del menú de reproducción. Cada sección indica el valor seleccionado. Pulsa OK sobre una opción, elige el valor y vuelve con Atrás. Restablecer sección borra solo las preferencias de ese grupo. Las seis secciones reúnen 58 opciones, contando por separado las nueve teclas configurables. Se trata de un inventario de Mundi. No se ha podido contrastar cada entrada con una edición concreta de OTT Navigator.
 
 ## Catálogo
 
@@ -71,3 +71,22 @@ El botón **Control parental** está en la barra lateral. Para activarlo, introd
 4. Comprueba en el perfil las entradas que se ocultan. El filtro adicional busca las cadenas adult, xxx y 18+ en nombres de canales y grupos. Puede cometer errores. No es una clasificación por edades ni garantiza que se oculte todo el contenido para adultos.
 
 Las reglas de bloqueo y el PIN son locales. No se trasladan con las copias. Al cambiar de equipo o reinstalar, revisa las reglas antes de dejar el dispositivo a menores. No hay recuperación del PIN mediante servidores.
+
+## Opciones incorporadas en 0.1.7
+
+Las 13 entradas nuevas elevan el total a 58. Los valores del mando son alternativas dentro de las nueve teclas existentes.
+
+| Sección | Ajustes y efecto |
+|---|---|
+| Catálogo | **Espera al cambiar canal** agrupa pulsaciones rápidas de CH antes de abrir la última emisión seleccionada. Entre 0 y 1200 ms. |
+| Imagen | **Reloj en vídeo**, **Mostrar segundos** y **Tamaño del reloj** permiten ocultarlo o situarlo en cualquiera de las cuatro esquinas. Usa el formato de 12 o 24 horas de Guía. |
+| Imagen | **Margen de pantalla** añade espacio en el catálogo y desplaza el reloj hacia el centro para televisores que recortan los bordes. |
+| Imagen | **Estilo**, **tamaño** y **margen inferior de subtítulos** afectan a las pistas de texto de Media3. Los subtítulos de imagen y los que ya forman parte del vídeo tienen limitaciones. |
+| Reproducción | **Búfer VOD** puede sustituir el valor general al abrir una película. Automático hereda el ajuste general. |
+| Reproducción | **Audio en vista previa** permite silenciar el vídeo al volver al catálogo. **Paso de volumen** regula el volumen interno del reproductor en saltos de 1, 2, 5, 10 o 20 puntos sin modificar el televisor. |
+| Reproducción | **Atrás en vídeo** permite consultar el catálogo, detener la emisión o intentar PiP del sistema donde esté disponible. |
+| Guía | **Horas visibles** adapta la cuadrícula a una ventana de 1, 2, 3 o 4 horas. |
+
+Abre **▦ Guía** en la barra lateral. Las flechas horizontales desplazan la ventana horaria. Los botones de 24 horas cambian de día. Ahora devuelve la guía al intervalo actual. La estrella alterna favoritos. Las flechas verticales recorren grupos de ocho canales. Selecciona un nombre para reproducirlo o mantén pulsado para consultar su programación. Selecciona un programa para consultar los detalles. En el diálogo, Directo abre el canal actual y Guía permite localizar la emisión anterior si la fuente la ofrece.
+
+Las acciones añadidas al mando son silencio, subir y bajar volumen, volver al punto predeterminado de la emisión, PiP y cuadrícula horaria. En VOD el punto predeterminado suele ser el inicio.

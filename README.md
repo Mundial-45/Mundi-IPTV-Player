@@ -2,11 +2,17 @@
 
 ![Mundi](app/src/main/res/drawable/banner.png)
 
-**[Descargar APK universal 0.1.6](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.6/app-universal-debug.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.6/app-armeabi-v7a-debug.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.6/app-arm64-v8a-debug.apk)
+**[Descargar APK universal 0.1.7](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.7/app-universal-debug.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.7/app-armeabi-v7a-debug.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.7/app-arm64-v8a-debug.apk)
+
+[Comparación funcional con OTT Navigator 1.7.6.1](COMPARATIVA.md) · [Guía de ajustes y mando](AJUSTES.md)
 
 Reproductor Android para contenido propio o autorizado. Requiere Android 8 o posterior. Versión preliminar, sin listas incluidas, publicidad propia, suscripciones, servidores propios ni grabación. Lee [el estado de las funciones](PROGRESS.md) antes de usarlo con un proveedor.
 
 [Descargas y sumas SHA-256](https://github.com/Mundial-45/Mundi-IPTV-Player/releases) · [Compilaciones](https://github.com/Mundial-45/Mundi-IPTV-Player/actions) · [Dependencias](DEPENDENCIES.md) · [Pruebas TCL](QA.md)
+
+## Pasar a 0.1.7
+
+La firma debug de 0.1.7 difiere de 0.1.6 y 0.1.5. Si tienes una versión anterior, exporta cada perfil y comprueba la copia en otro equipo antes de desinstalar. Para conservar datos con futuras actualizaciones se necesita una firma estable. Los ajustes nuevos adoptan sus valores iniciales cuando la copia no los incluye. El PIN y las reglas locales requieren configuración manual.
 
 ## Actualizar desde 0.1.5
 
@@ -31,7 +37,7 @@ Desactiva la depuración al terminar. Las firmas debug de distintos equipos o ej
 
 ## Primer uso
 
-Consulta la [guía de los 45 ajustes, teclas y control parental](AJUSTES.md). Las copias anteriores se pueden importar. Vuelve a configurar el PIN y los bloqueos en cada instalación.
+Consulta la [guía de los 58 ajustes, teclas y control parental](AJUSTES.md). Las copias anteriores se pueden importar. Vuelve a configurar el PIN y los bloqueos en cada instalación.
 
 - En **Fuentes** añade una URL de lista M3U, un documento local o una URL directa de emisión. Para HLS con manifiesto maestro usa la opción de canal directo. Las rutas relativas de listas remotas se resuelven respecto a la URL de la lista.
 - Para Xtream escribe la URL base con esquema y puerto, usuario y contraseña. Elige API de directo, API de películas o la lista get.php. Los catálogos se añaden por separado. Importa XMLTV o XMLTV.gz en el menú de cada fuente. El identificador tvg-id debe coincidir con channel en la guía.
