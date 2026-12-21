@@ -41,7 +41,7 @@ val options=buildList {
   add(Option(group,key,tr(title),choices,default))
  }
  addOption(0,"grid","Columnas|Columns|Colonnes|الأعمدة",listOf("1","2","3","4","5"))
- addOption(0,"sort","Orden|Sort|Tri|الترتيب",listOf("A → Z","Z → A",words[5],words[18],words[2],words[3],numberTitle,"M3U"))
+ addOption(0,"sort","Orden|Sort|Tri|الترتيب",listOf("A → Z","Z → A",words[5],words[18],words[2],words[3],numberTitle,"M3U"),7)
  addOption(0,"numbers","Numeración|Numbering|Numérotation|الترقيم",toggle,1)
  addOption(0,"groups",words[18],toggle,1)
  addOption(0,"sources",words[5],toggle,1)
@@ -68,6 +68,7 @@ val options=buildList {
  addOption(2,"keep","Pantalla activa|Keep awake|Écran actif|إبقاء الشاشة",toggle,1)
  addOption(2,"sleep","Temporizador|Sleep timer|Minuterie|مؤقت النوم",listOf(off)+sleepTimes.drop(1).map{"$it min"})
  addOption(2,"mono","Solo audio|Audio only|Audio seul|الصوت فقط")
+ addOption(2,"software","Preferir vídeo por software|Prefer software video|Préférer le décodage logiciel|تفضيل فك الفيديو البرمجي")
  addOption(2,"fallback","Decodificador alternativo|Decoder fallback|Décodeur de secours|فك بديل",toggle,1)
  addOption(1,"corner","Reloj en vídeo|Video clock|Horloge vidéo|ساعة الفيديو",corners)
  addOption(1,"seconds","Mostrar segundos|Show seconds|Secondes|الثواني")
@@ -103,6 +104,6 @@ fun sortOrder(index:Int)=when(index){
  4->"fav DESC,m.title COLLATE NOCASE"
  5->"seen DESC"
  6->"channelNo IS NULL,channelNo,m.title COLLATE NOCASE"
- 7->"m.id"
+ 7->"m.src,coalesce(m.ordinal,m.id)"
  else->"m.title COLLATE NOCASE"
 }

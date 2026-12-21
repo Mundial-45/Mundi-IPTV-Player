@@ -1,11 +1,13 @@
 # Mundi IPTV Player 0.1 · preliminar
+- Directo y VOD separados por proveedor y categoría. Orden original M3U por defecto y barra superior con menú ☰.
+- Recuperación de reproducción detenida y opción de priorizar decodificadores de vídeo por software si están disponibles.
 - Redirecciones en listas, XMLTV y Xtream, incluido HTTP 302 hacia HTTPS. Las rutas relativas se resuelven desde la dirección final.
 - Importación por URL con mostrar y ocultar, cabeceras opcionales en ajustes avanzados y mensajes de error sin credenciales.
 - Listas GZIP, rutas relativas con espacios y manifiestos HLS. Tras añadir una fuente por URL se abre Directo o VOD.
 - Guía visual de 1 a 4 horas con filtro de favoritos y acceso por día.
 - Reloj en vídeo, personalización de subtítulos, márgenes y sonido de la vista previa.
 - Intervalo de zapping, búfer VOD separado y nuevas acciones del mando.
-- 58 opciones en Ajustes con cuadrícula, preferencias de reproducción, guía y nueve teclas configurables.
+- 59 opciones en Ajustes con cuadrícula, preferencias de reproducción, guía y nueve teclas configurables.
 - PIN local y bloqueo de canales y categorías. Los bloqueos y el PIN deben configurarse de nuevo en otro dispositivo.
 - Exporta los perfiles antes de cambiar de firma debug. El nuevo formato lee las copias anteriores.
 - Plantillas de reproducción diferida, consulta de versiones y búfer reducido en dispositivos de 2 GB o menos.

@@ -13,17 +13,18 @@ import javax.crypto.*
 import javax.crypto.spec.GCMParameterSpec
 import org.xmlpull.v1.XmlPullParser
 
-class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,5),java.io.Closeable {
+class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,6),java.io.Closeable {
  private val lockTable="CREATE TABLE locks(kind TEXT,value TEXT,PRIMARY KEY(kind,value))"
  override fun onCreate(db:SQLiteDatabase) {
   db.execSQL(lockTable)
   db.execSQL("CREATE TABLE sources(id INTEGER PRIMARY KEY, label TEXT, addr TEXT, agent TEXT, ref TEXT, enabled INTEGER DEFAULT 1,direct INTEGER DEFAULT 0,xml TEXT)")
-  db.execSQL("CREATE TABLE media(id INTEGER PRIMARY KEY, src INTEGER, title TEXT, genre TEXT, epg TEXT, addr TEXT, movie INTEGER, fav INTEGER DEFAULT 0, seen INTEGER DEFAULT 0, pos INTEGER DEFAULT 0, tone INTEGER DEFAULT -1, hidden INTEGER DEFAULT 0, token TEXT, replay TEXT, channelNo INTEGER,customEpg INTEGER DEFAULT 0,customGenre INTEGER DEFAULT 0, UNIQUE(src,token))")
+  db.execSQL("CREATE TABLE media(id INTEGER PRIMARY KEY, src INTEGER, title TEXT, genre TEXT, epg TEXT, addr TEXT, movie INTEGER, fav INTEGER DEFAULT 0, seen INTEGER DEFAULT 0, pos INTEGER DEFAULT 0, tone INTEGER DEFAULT -1, hidden INTEGER DEFAULT 0, token TEXT, ordinal INTEGER, replay TEXT, channelNo INTEGER,customEpg INTEGER DEFAULT 0,customGenre INTEGER DEFAULT 0, UNIQUE(src,token))")
   db.execSQL("CREATE INDEX channels ON media(src,epg)")
   db.execSQL("CREATE TABLE guide(src INTEGER, epg TEXT, beginAt INTEGER, finish INTEGER, title TEXT, details TEXT)")
   db.execSQL("CREATE INDEX programs ON guide(src,epg,finish)")
  }
  override fun onUpgrade(db:SQLiteDatabase,old:Int,new:Int){
+  if(old<6)db.execSQL("ALTER TABLE media ADD COLUMN ordinal INTEGER")
   if(old<5)db.execSQL(lockTable)
   if(old<4){
    db.execSQL("ALTER TABLE media ADD COLUMN channelNo INTEGER")
@@ -89,8 +90,8 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     }
    }
    if(count==0)throw SourceError(Issue.EMPTY)
-   exec("UPDATE media SET replay=(SELECT replay FROM pending WHERE hash=token),epg=CASE WHEN customEpg=1 THEN epg ELSE (SELECT epg FROM pending WHERE hash=token) END,genre=CASE WHEN customGenre=1 THEN genre ELSE (SELECT genre FROM pending WHERE hash=token) END WHERE src=? AND token IN (SELECT hash FROM pending)",src)
-   exec("INSERT OR IGNORE INTO media(src,title,genre,epg,addr,movie,token,replay) SELECT ?,title,genre,epg,addr,movie,hash,replay FROM pending",src)
+   exec("UPDATE media SET ordinal=(SELECT rowid FROM pending WHERE hash=token),replay=(SELECT replay FROM pending WHERE hash=token),epg=CASE WHEN customEpg=1 THEN epg ELSE (SELECT epg FROM pending WHERE hash=token) END,genre=CASE WHEN customGenre=1 THEN genre ELSE (SELECT genre FROM pending WHERE hash=token) END WHERE src=? AND token IN (SELECT hash FROM pending)",src)
+   exec("INSERT OR IGNORE INTO media(src,title,genre,epg,addr,movie,token,replay,ordinal) SELECT ?,title,genre,epg,addr,movie,hash,replay,rowid FROM pending ORDER BY rowid",src)
    exec("DELETE FROM media WHERE src=? AND token NOT IN (SELECT hash FROM pending)",src)
    val counts=rows("SELECT count(*),coalesce(sum(movie),0) FROM media WHERE src=?",src).single()
    exec("DROP TABLE pending")

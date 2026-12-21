@@ -132,3 +132,35 @@ class ImportChecks {
   assertEquals("https://example.invalid/p/my%20stream.ts",rows.single().url)
  }
 }
+
+class CatalogChecks {
+ @Test fun keepsProviderOrderAndGroupNames(){
+  val rows=mutableListOf<Entry>()
+  playlist("""#EXTM3U
+#EXTINF:-1 GROUP-TITLE = "Z, ES",Zeta
+https://example.invalid/z
+#EXTINF:-1,Alpha
+#EXTGRP:Noticias
+https://example.invalid/a
+#EXTINF:-1 group-title='Z, ES',Beta
+https://example.invalid/b""".reader(),"https://example.invalid/list",rows::add)
+  assertEquals(listOf("Zeta","Alpha","Beta"),rows.map{it.title})
+  assertEquals(listOf("Z, ES","Noticias","Z, ES"),rows.map{it.group})
+  assertEquals(7,choice("sort",null))
+ }
+ @Test fun detectsStalledFrames(){
+  val check=FrameWatch()
+  repeat(10){assertFalse(check.tick(true,false,true,it))}
+  repeat(4){assertFalse(check.tick(true,false,true,9))}
+  assertTrue(check.tick(true,false,true,9))
+  repeat(15){assertFalse(check.tick(false,false,true,9))}
+  repeat(15){assertFalse(check.tick(true,false,false,9))}
+  repeat(9){assertFalse(check.tick(true,true,true,9))}
+  assertTrue(check.tick(true,true,true,9))
+ }
+ @Test fun streamFormat(){
+  assertTrue(hlsHint("https://example.invalid/live?output=m3u8"))
+  assertTrue(hlsHint("https://example.invalid/ch.M3U8?x=5"))
+  assertFalse(hlsHint("https://example.invalid/ch.ts"))
+ }
+}

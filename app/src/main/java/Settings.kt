@@ -56,7 +56,7 @@ fun Main.applyOptions(keys:Set<String>){
  if("history" in keys && !enabled("history"))prefs.edit().remove("last").apply()
  if("width" in keys && player!=null && panel.visibility==View.VISIBLE)browse()
  if("page" in keys || "sort" in keys)page=0
- if(keys.any{it in listOf("buffer","vodBuffer","fallback","step")})
+ if(keys.any{it in listOf("buffer","vodBuffer","software","fallback","step")})
   message(tr("Se aplicará al abrir otra emisión|Applies to the next stream|Au prochain flux|عند البث التالي"))
  if(keys.any{it in listOf("aspect","audioLang","cc","mono","max","speed","keep","hud")})configurePlayer()
  refresh()

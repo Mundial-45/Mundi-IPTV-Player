@@ -26,7 +26,7 @@ fun Library.export(output:OutputStream,password:String,prefs:SharedPreferences){
    }
   }
   // Appendix after original tables. Backups without it retain their old defaults.
-  out.writeByte(1)
+  out.writeByte(2)
   val extra=options.filter{it.key!="sleep"}
   out.writeInt(extra.size)
   extra.forEach{
@@ -42,6 +42,14 @@ fun Library.export(output:OutputStream,password:String,prefs:SharedPreferences){
     out.writeBoolean(c.getInt(2)==1)
     out.writeBoolean(c.getInt(3)==1)
     out.writeUTF(c.getString(4).orEmpty().let{if(it.isEmpty())"" else open(it)})
+   }
+   out.writeBoolean(false)
+  }
+  readableDatabase.rawQuery("SELECT id,ordinal FROM media WHERE ordinal IS NOT NULL",null).use{c->
+   while(c.moveToNext()){
+    out.writeBoolean(true)
+    out.writeLong(c.getLong(0))
+    out.writeLong(c.getLong(1))
    }
    out.writeBoolean(false)
   }
@@ -70,7 +78,7 @@ fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
    }
    val extension=data.read()
    if(extension!=-1){
-    require(extension==1)
+    require(extension in 1..2)
     val count=data.readInt()
     require(count in 0..500)
     repeat(count){
@@ -87,6 +95,10 @@ fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
      val genre=if(data.readBoolean())1 else 0
      val template=data.readUTF()
      exec("UPDATE media SET channelNo=nullif(?,0),customEpg=?,customGenre=?,replay=? WHERE id=?",n,epg,genre,if(template.isEmpty())"" else seal(template),id)
+    }
+    if(extension==2)while(data.readBoolean()){
+     val id=data.readLong()
+     exec("UPDATE media SET ordinal=? WHERE id=?",data.readLong(),id)
     }
     require(data.read()==-1)
    }

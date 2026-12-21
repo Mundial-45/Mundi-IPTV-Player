@@ -6,9 +6,18 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 
 data class Entry(val title:String,val group:String,val epg:String,val url:String,val catchup:String="")
-private val attribute=Regex("""([\w-]+)="([^"]*)"""")
+private val attribute=Regex("""([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s,]+))""")
+private fun separator(line:String):Int{
+ var quote:Char?=null
+ line.forEachIndexed{i,c->
+  if(quote==null && c==',')return i
+  if(quote==c)quote=null else if(quote==null && (c=='"' || c=='\''))quote=c
+ }
+ return line.length
+}
 fun playlist(reader:Reader,base:String,accept:(Entry)->Unit) {
  var title=""
+ var group=""
  var listed=false
  var found=false
  var hls=false
@@ -24,10 +33,12 @@ fun playlist(reader:Reader,base:String,accept:(Entry)->Unit) {
     if(found)throw SourceError(Issue.FORMAT)
     hls=true
    }
+   line.startsWith("#EXTGRP:",true)->group=line.substringAfter(':').trim()
    line.startsWith("#EXTINF:",true) -> {
     listed=true
-    attrs=attribute.findAll(line).associate{it.groupValues[1] to it.groupValues[2]}
-    title=line.substringAfter(',',"").trim()
+    val pos=separator(line)
+    attrs=attribute.findAll(line.take(pos)).associate{it.groupValues[1].lowercase() to it.groupValues.drop(2).firstOrNull{v->v.isNotEmpty()}.orEmpty().trim()}
+    title=line.drop(pos).drop(1).trim()
    }
    line.isNotEmpty() && !line.startsWith('#') -> {
     if(hls){
@@ -43,9 +54,10 @@ fun playlist(reader:Reader,base:String,accept:(Entry)->Unit) {
     listed=false
     if(url!=null && !url.any{it.isISOControl()} && url.substringBefore(':').lowercase() in listOf("https","http","rtsp","udp")) {
      found=true
-     accept(Entry(title.ifBlank{attrs["tvg-name"]?:"IPTV"},attrs["group-title"].orEmpty(),attrs["tvg-id"].orEmpty(),url,attrs["catchup-source"].orEmpty()))
+     accept(Entry(title.ifBlank{attrs["tvg-name"]?:"IPTV"},attrs["group-title"].orEmpty().ifBlank{group},attrs["tvg-id"].orEmpty(),url,attrs["catchup-source"].orEmpty()))
     }
     title=""
+    group=""
     attrs=emptyMap()
    }
   }
