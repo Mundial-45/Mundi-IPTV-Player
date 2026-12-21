@@ -30,3 +30,12 @@ adb shell dumpsys meminfo com.mundi.iptvplayer
 | Sesión larga | Medir PSS al inicio, a los 15 minutos y tras dos horas de zapping | Registrar tendencia de memoria, bloqueos y cierre por el sistema |
 
 Para probar un error de red, detén únicamente el servidor de pruebas que controles. Evita publicar volcados completos de logcat. Los errores de bibliotecas multimedia pueden incluir direcciones de emisión y credenciales.
+
+## Casos añadidos para 0.1.6
+
+1. Cambiar columnas, orden, tamaño de página y fuente con una lista grande. Probar foco y pulsación prolongada en primera y última fila.
+2. Asignar un número a un canal, renombrar su categoría y vincularlo a una EPG. Actualizar con la misma URL de emisión y verificar persistencia.
+3. Probar CH+/− en ambos sentidos, extremos sin bucle y con bucle. Comprobar qué teclas de color transmite el mando TCL.
+4. Seleccionar una resolución preferida y probar pistas con más de un idioma. Validar Solo audio y la recuperación de la imagen al desactivarlo.
+5. Con fuentes de prueba, configurar un PIN y bloquear canal y categoría. Comprobar que no aparecen por búsqueda, historial, favoritos ni acceso numérico. Salir y volver a entrar. Probar el bloqueo de un minuto tras cinco intentos fallidos.
+6. Comprobar la restauración de una copia de 0.1.5 en otro dispositivo. Nunca desinstalar una versión con datos importantes sin comprobar la copia.

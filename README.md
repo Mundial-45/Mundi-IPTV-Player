@@ -2,11 +2,15 @@
 
 ![Mundi](app/src/main/res/drawable/banner.png)
 
-**[Descargar APK universal 0.1.5](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.5/app-universal-debug.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.5/app-armeabi-v7a-debug.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.5/app-arm64-v8a-debug.apk)
+**[Descargar APK universal 0.1.6](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.6/app-universal-debug.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.6/app-armeabi-v7a-debug.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.6/app-arm64-v8a-debug.apk)
 
 Reproductor Android para contenido propio o autorizado. Requiere Android 8 o posterior. Versión preliminar, sin listas incluidas, publicidad propia, suscripciones, servidores propios ni grabación. Lee [el estado de las funciones](PROGRESS.md) antes de usarlo con un proveedor.
 
 [Descargas y sumas SHA-256](https://github.com/Mundial-45/Mundi-IPTV-Player/releases) · [Compilaciones](https://github.com/Mundial-45/Mundi-IPTV-Player/actions) · [Dependencias](DEPENDENCIES.md) · [Pruebas TCL](QA.md)
+
+## Actualizar desde 0.1.5
+
+Los certificados de las descargas debug de 0.1.5 y 0.1.6 son diferentes. Android rechazará instalar una encima de otra. Exporta cada perfil con su contraseña y guarda las copias fuera de los datos de la aplicación. Comprueba que se pueden leer en otro dispositivo antes de eliminar la instalación anterior. Una vez instalada la 0.1.6, crea los perfiles de destino y restaura cada copia por separado. La restauración sustituye los datos del perfil activo. Conserva las copias hasta comprobar listas, favoritos y ajustes.
 
 ## Instalación en TCL y Android
 
@@ -27,11 +31,13 @@ Desactiva la depuración al terminar. Las firmas debug de distintos equipos o ej
 
 ## Primer uso
 
+Consulta la [guía de los 45 ajustes, teclas y control parental](AJUSTES.md). Las copias anteriores se pueden importar. Vuelve a configurar el PIN y los bloqueos en cada instalación.
+
 - En **Fuentes** añade una URL de lista M3U, un documento local o una URL directa de emisión. Para HLS con manifiesto maestro usa la opción de canal directo. Las rutas relativas de listas remotas se resuelven respecto a la URL de la lista.
 - Para Xtream escribe la URL base con esquema y puerto, usuario y contraseña. Elige API de directo, API de películas o la lista get.php. Los catálogos se añaden por separado. Importa XMLTV o XMLTV.gz en el menú de cada fuente. El identificador tvg-id debe coincidir con channel en la guía.
 - Selecciona con OK. Mantén pulsada una fila para favoritos, renombrado, ocultación, guía o asociación manual. CH+/CH− recorren la página visible. Atrás abre el catálogo con el vídeo al lado. Menú abre controles durante la reproducción. En móvil usa Atrás y el botón Vídeo.
 - **Audio** aplica un perfil al canal actual. Sin canal activo cambia el perfil predeterminado. Personalizado permite variar diez bandas, balance y compresión. Empieza con Voces claras a volumen bajo. Normal deja intacto el PCM estéreo. La mezcla de seis u ocho canales presupone orden frontal izquierdo, derecho, centro, LFE y envolventes. La salida comprimida directa al receptor puede omitir los efectos.
-- **Perfiles** crea bibliotecas independientes sin control parental. Actualización automática revisa los proveedores activos y sus guías mientras la actividad existe. Los intervalos son 6, 12, 24 o 48 horas.
+- **Perfiles** crea bibliotecas independientes con un PIN opcional común al dispositivo. Actualización automática revisa los proveedores activos y sus guías mientras la actividad existe. Los intervalos son 6, 12, 24 o 48 horas.
 - **Exportar** guarda los datos del perfil actual en un documento cifrado. Usa una contraseña exclusiva de 12 caracteres o más. **Restaurar** reemplaza los datos del perfil seleccionado. Prueba primero en un perfil nuevo. Límite de lectura de 12 MiB cifrados. No borres el original sin verificar que puedes restaurar. Los permisos de archivos locales no se transfieren entre dispositivos.
 - Usa HTTPS. HTTP expone el tráfico a la red. Android Keystore protege URL y cabeceras en reposo. Títulos, historial, identificadores y favoritos se guardan en la base privada sin cifrado adicional. Abrir un reproductor externo comparte la URL completa, incluidas posibles credenciales, con el reproductor elegido. No publiques registros que contengan URLs.
 
@@ -57,4 +63,4 @@ Genera una clave permanente en Android Studio mediante Generate Signed Bundle or
 
 ## Límites de la reproducción diferida
 
-Si la lista define catchup-source como URL HTTP o HTTPS absoluta, la guía permite pedir programas terminados de las últimas 24 horas. Se admiten las variables {utc}, {start}, {utcend}, {end}, {duration} y {lutc} en segundos. El proveedor decide si permite el acceso. La aplicación no captura emisiones. Tras restaurar una copia, actualiza la lista para recuperar las plantillas. El desplazamiento en directo depende de la ventana publicada por la fuente.
+Si la lista define catchup-source como URL HTTP o HTTPS absoluta, la guía permite pedir programas terminados de las últimas 24 horas o hasta 14 días según Ajustes. Se admiten las variables {utc}, {start}, {utcend}, {end}, {duration} y {lutc} en segundos. El proveedor decide si permite el acceso. La aplicación no captura emisiones. Tras restaurar una copia, actualiza la lista para recuperar las plantillas. El desplazamiento en directo depende de la ventana publicada por la fuente.
