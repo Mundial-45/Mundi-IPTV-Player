@@ -69,3 +69,20 @@ class ReplayChecks {
   assertTrue(runCatching{replay(url,1000,6000,5000)}.isFailure)
  }
 }
+
+class OptionsChecks {
+ @Test fun optionsAreValid(){
+  assertEquals(options.size,byKey.size)
+  options.forEach{option->
+   assertTrue(option.default in option.choices.indices)
+   assertEquals(option.default,choice(option.key,-1))
+   assertEquals(option.default,choice(option.key,Int.MAX_VALUE))
+   assertTrue(option.group in sections.indices)
+  }
+  assertEquals(0,corrections[byKey.getValue("shift").default])
+ }
+ @Test fun sortSelection(){
+  assertEquals(8,byKey.getValue("sort").choices.indices.map(::sortOrder).distinct().size)
+  assertEquals(sortOrder(0),sortOrder(-1))
+ }
+}

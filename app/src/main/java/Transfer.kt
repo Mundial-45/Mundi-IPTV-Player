@@ -25,6 +25,26 @@ fun Library.export(output:OutputStream,password:String,prefs:SharedPreferences){
     out.writeBoolean(false)
    }
   }
+  // Appendix after original tables. Backups without it retain their old defaults.
+  out.writeByte(1)
+  val extra=options.filter{it.key!="sleep"}
+  out.writeInt(extra.size)
+  extra.forEach{
+   out.writeUTF(it.key)
+   out.writeInt(choice(it.key,prefs.getInt("opt."+it.key,-1)))
+  }
+  out.writeInt(prefs.getInt("hours",0))
+  readableDatabase.rawQuery("SELECT id,channelNo,customEpg,customGenre,replay FROM media WHERE channelNo IS NOT NULL OR customEpg=1 OR customGenre=1 OR length(replay)>0",null).use{c->
+   while(c.moveToNext()){
+    out.writeBoolean(true)
+    out.writeLong(c.getLong(0))
+    out.writeInt(c.getInt(1))
+    out.writeBoolean(c.getInt(2)==1)
+    out.writeBoolean(c.getInt(3)==1)
+    out.writeUTF(c.getString(4).orEmpty().let{if(it.isEmpty())"" else open(it)})
+   }
+   out.writeBoolean(false)
+  }
  }
 }
 fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
@@ -48,7 +68,28 @@ fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
      }
     }
    }
-   require(data.read()==-1)
+   val extension=data.read()
+   if(extension!=-1){
+    require(extension==1)
+    val count=data.readInt()
+    require(count in 0..500)
+    repeat(count){
+     val key=data.readUTF()
+     val value=data.readInt()
+     if(key in byKey && key!="sleep")edit.putInt("opt.$key",choice(key,value))
+    }
+    val hours=data.readInt()
+    if(hours in listOf(0,6,12,24,48))edit.putInt("hours",hours)
+    while(data.readBoolean()){
+     val id=data.readLong()
+     val n=data.readInt()
+     val epg=if(data.readBoolean())1 else 0
+     val genre=if(data.readBoolean())1 else 0
+     val template=data.readUTF()
+     exec("UPDATE media SET channelNo=nullif(?,0),customEpg=?,customGenre=?,replay=? WHERE id=?",n,epg,genre,if(template.isEmpty())"" else seal(template),id)
+    }
+    require(data.read()==-1)
+   }
    db.setTransactionSuccessful()
   } finally {db.endTransaction()}
   edit.apply()

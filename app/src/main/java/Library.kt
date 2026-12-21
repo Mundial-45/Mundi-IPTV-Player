@@ -13,15 +13,20 @@ import javax.crypto.*
 import javax.crypto.spec.GCMParameterSpec
 import org.xmlpull.v1.XmlPullParser
 
-class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,3),java.io.Closeable {
+class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,4),java.io.Closeable {
  override fun onCreate(db:SQLiteDatabase) {
   db.execSQL("CREATE TABLE sources(id INTEGER PRIMARY KEY, label TEXT, addr TEXT, agent TEXT, ref TEXT, enabled INTEGER DEFAULT 1,direct INTEGER DEFAULT 0,xml TEXT)")
-  db.execSQL("CREATE TABLE media(id INTEGER PRIMARY KEY, src INTEGER, title TEXT, genre TEXT, epg TEXT, addr TEXT, movie INTEGER, fav INTEGER DEFAULT 0, seen INTEGER DEFAULT 0, pos INTEGER DEFAULT 0, tone INTEGER DEFAULT -1, hidden INTEGER DEFAULT 0, token TEXT, replay TEXT, UNIQUE(src,token))")
+  db.execSQL("CREATE TABLE media(id INTEGER PRIMARY KEY, src INTEGER, title TEXT, genre TEXT, epg TEXT, addr TEXT, movie INTEGER, fav INTEGER DEFAULT 0, seen INTEGER DEFAULT 0, pos INTEGER DEFAULT 0, tone INTEGER DEFAULT -1, hidden INTEGER DEFAULT 0, token TEXT, replay TEXT, channelNo INTEGER,customEpg INTEGER DEFAULT 0,customGenre INTEGER DEFAULT 0, UNIQUE(src,token))")
   db.execSQL("CREATE INDEX channels ON media(src,epg)")
   db.execSQL("CREATE TABLE guide(src INTEGER, epg TEXT, beginAt INTEGER, finish INTEGER, title TEXT, details TEXT)")
   db.execSQL("CREATE INDEX programs ON guide(src,epg,finish)")
  }
  override fun onUpgrade(db:SQLiteDatabase,old:Int,new:Int){
+  if(old<4){
+   db.execSQL("ALTER TABLE media ADD COLUMN channelNo INTEGER")
+   db.execSQL("ALTER TABLE media ADD COLUMN customEpg INTEGER DEFAULT 0")
+   db.execSQL("ALTER TABLE media ADD COLUMN customGenre INTEGER DEFAULT 0")
+  }
   if(old<3)db.execSQL("ALTER TABLE media ADD COLUMN replay TEXT")
   if(old<2)db.execSQL("ALTER TABLE sources ADD COLUMN xml TEXT")
  }
@@ -80,7 +85,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     else stream(url,agent,ref).use{playlist(it.reader(),url,::add)}
    }
    require(count>0)
-   exec("UPDATE media SET replay=(SELECT replay FROM pending WHERE hash=token),epg=(SELECT epg FROM pending WHERE hash=token),genre=(SELECT genre FROM pending WHERE hash=token) WHERE src=? AND token IN (SELECT hash FROM pending)",src)
+   exec("UPDATE media SET replay=(SELECT replay FROM pending WHERE hash=token),epg=CASE WHEN customEpg=1 THEN epg ELSE (SELECT epg FROM pending WHERE hash=token) END,genre=CASE WHEN customGenre=1 THEN genre ELSE (SELECT genre FROM pending WHERE hash=token) END WHERE src=? AND token IN (SELECT hash FROM pending)",src)
    exec("INSERT OR IGNORE INTO media(src,title,genre,epg,addr,movie,token,replay) SELECT ?,title,genre,epg,addr,movie,hash,replay FROM pending",src)
    exec("DELETE FROM media WHERE src=? AND token NOT IN (SELECT hash FROM pending)",src)
    exec("DROP TABLE pending")

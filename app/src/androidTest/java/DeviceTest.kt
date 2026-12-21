@@ -36,6 +36,27 @@ class DeviceTest {
    file.delete()
   }
  }
+ @Test fun transferOptions(){
+  val ctx=InstrumentationRegistry.getInstrumentation().targetContext
+  val name=java.util.UUID.randomUUID().toString()
+  val prefs=ctx.getSharedPreferences(name,0)
+  val pass=java.util.UUID.randomUUID().toString()
+  try{
+   Library(ctx,name).use{db->
+    db.load("Example","https://example.invalid/stream.ts","","",direct=true)
+    db.exec("UPDATE media SET channelNo=27,customGenre=1")
+    prefs.edit().putInt("opt.grid",2).putInt("opt.sleep",1).apply()
+    val out=java.io.ByteArrayOutputStream()
+    db.export(out,pass,prefs)
+    prefs.edit().clear().apply()
+    db.exec("DELETE FROM media")
+    db.restore(out.toByteArray().inputStream(),pass,prefs)
+    assertEquals("27",db.rows("SELECT channelNo FROM media").single().single())
+    assertEquals(2,prefs.getInt("opt.grid",0))
+    assertFalse(prefs.contains("opt.sleep"))
+   }
+  }finally{ctx.deleteDatabase("mundi"+name);ctx.deleteSharedPreferences(name)}
+ }
  @Test fun importAndNavigate(){
   val instrumentation=InstrumentationRegistry.getInstrumentation()
   val ctx=instrumentation.targetContext
