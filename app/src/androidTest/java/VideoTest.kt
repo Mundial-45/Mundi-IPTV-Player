@@ -368,7 +368,7 @@ class VideoTest {
           val root=a.liveWindow?.window?.decorView
           val title=root?.findViewWithTag<android.widget.TextView>("epg-now")
           val desc=root?.findViewWithTag<android.widget.TextView>("epg-description")
-          list?.count==2 && (a.alternative?:a.player)===instance && position(a)>before+100 &&
+          list?.count==2 && (list.selectedView as? android.widget.LinearLayout)?.let{(it.getChildAt(1) as android.widget.TextView).text=="Demo 1"}==true && (a.alternative?:a.player)===instance && position(a)>before+100 &&
            title?.text=="Demo 1" && desc?.text=="Mundi · HLS / AAC" &&
            (0..3).all{root?.findViewWithTag<android.view.View>("epg-next-$it")?.visibility==android.view.View.VISIBLE}
          }

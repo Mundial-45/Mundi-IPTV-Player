@@ -38,7 +38,7 @@ fun Main.livePanel(){
  split.addView(guide.view,LinearLayout.LayoutParams(0,-1,if(narrow).56f else .61f))
  dialog.setContentView(split)
  dialog.window?.apply{
-  setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+  setBackgroundDrawable(ColorDrawable(0xff081321.toInt()))
   clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
   setLayout(-1,-1)
  }
@@ -47,16 +47,30 @@ fun Main.livePanel(){
  var all=emptyList<Shelf>()
  var group:Shelf?=null
  var choosing=false
- fun rows(labels:List<String>,selected:Int,action:(Int)->Unit){
+ fun rows(labels:List<String>,selected:Int,entries:List<Row> = emptyList(),action:(Int)->Unit){
   channels.onItemSelectedListener=null
   channels.onItemLongClickListener=null
   channels.adapter=object:ArrayAdapter<String>(this,android.R.layout.simple_list_item_1,labels){
    override fun getView(i:Int,recycled:View?,parent:ViewGroup):View{
-    val cell=super.getView(i,recycled,parent) as TextView
-    cell.setTextColor(Color.WHITE)
-    cell.textSize=prefs.getInt("size",16).toFloat()
-    cell.setSingleLine(false)
-    cell.maxLines=2
+    val cell=(recycled as? LinearLayout)?:box().apply{
+     gravity=Gravity.CENTER_VERTICAL
+     setPadding(dp(10),dp(4),dp(8),dp(4))
+     repeat(2){addView(TextView(this@livePanel).apply{
+      ellipsize=android.text.TextUtils.TruncateAt.END
+      includeFontPadding=false
+     },-1,-2)}
+    }
+    val name=cell.getChildAt(0) as TextView
+    val program=cell.getChildAt(1) as TextView
+    name.text=labels[i]
+    name.maxLines=if(entries.isEmpty())2 else 1
+    program.maxLines=1
+    program.text=entries.getOrNull(i)?.get(6)?.ifBlank{tr("Sin programación|No guide data|Programme indisponible|لا توجد بيانات")}
+    program.visibility=if(entries.isEmpty())View.GONE else View.VISIBLE
+    program.setTextColor(0xffd0e6ff.toInt())
+    program.textSize=prefs.getInt("size",16)*.82f
+    name.setTextColor(Color.WHITE)
+    name.textSize=prefs.getInt("size",16).toFloat()
     cell.minHeight=dp(48)
     cell.background=card(i==selected)
     if(i!=selected)cell.background.setTintList(android.content.res.ColorStateList(
@@ -79,7 +93,10 @@ fun Main.livePanel(){
     val chosen=next?:all.firstOrNull{it.source==playing?.get(0) && it.category==playing.get(1)}
      ?:all.firstOrNull{it.source==playing?.get(0)}?:all.firstOrNull()
     val order=sortOrder(opt("sort"))
-    val entries=if(chosen==null)emptyList() else db.rows("""SELECT m.id,m.title,m.channelNo,m.fav,m.src,m.epg FROM media m JOIN sources s ON m.src=s.id
+    val now=guideTime()
+    val entries=if(chosen==null)emptyList() else db.rows("""SELECT m.id,m.title,m.channelNo,m.fav,m.src,m.epg,
+     (SELECT g.title FROM guide g WHERE g.src=m.src AND g.epg=m.epg AND g.epg<>'' AND g.beginAt<=$now AND g.finish>$now ORDER BY g.beginAt DESC LIMIT 1)
+     FROM media m JOIN sources s ON m.src=s.id
      WHERE m.src=? AND (s.flatList=1 OR m.genre=?) AND m.movie=0 AND m.hidden=0 AND s.enabled=1 ${limitSql()}
      ORDER BY CASE WHEN s.alphabetic=1 THEN m.title END COLLATE NOCASE,$order,m.id""",chosen.source,chosen.category)
     chosen to entries
@@ -89,7 +106,7 @@ fun Main.livePanel(){
    val entries=data.second
    title.text=group?.let{w[0]+" · "+it.name}?:w[41]
    val active=entries.indexOfFirst{it[0]==current}.coerceAtLeast(0)
-   rows(entries.mapIndexed{i,r->(if(r[3]=="1")"★ " else "")+r[2].ifBlank{(i+1).toString()}+"   "+r[1]},active){i->
+   rows(entries.mapIndexed{i,r->(if(r[3]=="1")"★ " else "")+r[2].ifBlank{(i+1).toString()}+"   "+r[1]},active,entries){i->
     val id=entries[i][0]
     dialog.dismiss()
     if(id!=current){
