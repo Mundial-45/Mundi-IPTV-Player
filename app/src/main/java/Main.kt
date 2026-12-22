@@ -395,21 +395,26 @@ class Main:Activity() {
    val fold=if(enabled("unique"))"GROUP BY m.title COLLATE NOCASE HAVING m.id=min(m.id)" else ""
    val upcoming=1+opt("upcoming")
    val localIp=if(enabled("showIp"))withContext(Dispatchers.IO){localAddress()} else ""
-   val data=withContext(Dispatchers.IO){db.rows("""SELECT m.id,m.title,genre,fav,src,m.epg,
-    (SELECT title FROM guide g WHERE g.src=m.src AND g.epg=m.epg AND beginAt<=$now AND finish>$now LIMIT 1),label,channelNo,
-    (SELECT group_concat(title,' → ') FROM (SELECT title FROM guide g WHERE g.src=m.src AND g.epg=m.epg AND beginAt>$now ORDER BY beginAt LIMIT $upcoming))
-    FROM media m JOIN sources s ON m.src=s.id WHERE enabled=1 AND hidden=${if(mode==17)1 else 0} AND $filter ${limitSql()}
+   val data=withContext(Dispatchers.IO){db.rows("""SELECT m.id,m.title,genre,fav,m.src,m.epg,
+    activeGuide.title,label,channelNo,
+    (SELECT group_concat(title,' → ') FROM (SELECT title FROM guide g WHERE g.src=m.src AND g.epg=m.epg AND beginAt>$now ORDER BY beginAt LIMIT $upcoming)),activeGuide.beginAt,activeGuide.finish
+    FROM media m JOIN sources s ON m.src=s.id LEFT JOIN guide activeGuide ON activeGuide.rowid=(
+     SELECT h.rowid FROM guide h WHERE h.src=m.src AND h.epg=m.epg AND h.epg<>'' AND h.beginAt<=$now AND h.finish>$now ORDER BY h.beginAt DESC LIMIT 1)
+    WHERE enabled=1 AND hidden=${if(mode==17)1 else 0} AND $filter ${limitSql()}
     $fold ORDER BY $order,m.id LIMIT ${size+1} OFFSET ${page*size}""",*args)}
    val itemsBefore=items
    items=data.take(size)
    val compact=cols==1 && (cards in 2..3 || (cards==0 && enabled("compact")))
    val byPosition=enabled("position") || (mode==2 && enabled("favNumbers"))
    val affix=prefs.getString("renameAffix","").orEmpty()
+   val timeFormat=java.text.SimpleDateFormat(if(opt("clock")==0)"HH:mm" else "hh:mm a",java.util.Locale.getDefault())
+   val shift=corrections[opt("shift")]*60000L
    val labels=items.mapIndexed{i,row->
     val num=if(enabled("numbers"))row[8].takeUnless{byPosition}.orEmpty().ifEmpty{(page*size+i+1).toString()}+"   " else ""
     val extra=buildList{
      if(shelf==null && enabled("groups"))add(row[2])
-     if(enabled("now"))add(row[6].ifBlank{if(enabled("missing"))"— XMLTV" else ""})
+     val range=if(mode==0 && row[10].isNotBlank())timeFormat.format(java.util.Date(row[10].toLong()+shift))+" – "+timeFormat.format(java.util.Date(row[11].toLong()+shift))+"   " else ""
+     if(enabled("now"))add(range+row[6].ifBlank{if(enabled("missing"))"— XMLTV" else ""})
      if(enabled("next") && row[9].isNotEmpty())add("→ "+row[9])
      if(shelf==null && enabled("sources"))add(row[7])
     }.filter(String::isNotEmpty)
@@ -445,6 +450,17 @@ class Main:Activity() {
      setPadding(dp(12),pad,dp(8),pad)
      textSize=prefs.getInt("size",if(compact)15 else 18).toFloat()
      paintCell(this,i<items.size && items[i][0]==current)
+     val entry=items.getOrNull(i)
+     val begin=entry?.get(10)?.toLongOrNull()
+     val end=entry?.get(11)?.toLongOrNull()
+     foreground=if(mode==0 && enabled("now") && begin!=null && end!=null && end>begin){
+      val bar=android.graphics.drawable.ClipDrawable(android.graphics.drawable.ColorDrawable(mint),Gravity.START,android.graphics.drawable.ClipDrawable.HORIZONTAL)
+      android.graphics.drawable.LayerDrawable(arrayOf(bar)).apply{
+       setLayerHeight(0,dp(2))
+       setLayerGravity(0,Gravity.BOTTOM or Gravity.FILL_HORIZONTAL)
+       level=((now-begin)*10000/(end-begin)).toInt().coerceIn(0,10000)
+      }
+     }else null
     }
    }
    if(items.isNotEmpty() && panel.isShown){
@@ -661,6 +677,7 @@ class Main:Activity() {
   video.requestFocus()
  }
  fun browse(){
+  historyDown=false
   clearBanner()
   video.useController=false
   panel.visibility=View.VISIBLE
@@ -892,8 +909,15 @@ class Main:Activity() {
    }else if(player===p)monitor(p,id,archive,attempt,software)
   }
  }
+ var historyDown=false
+ var bannerView:View?=null
  var bannerJob:Job?=null
- fun clearBanner(){bannerJob?.cancel();bannerJob=null}
+ fun clearBanner(){
+  bannerJob?.cancel()
+  bannerJob=null
+  bannerView?.let{(it.parent as? ViewGroup)?.removeView(it)}
+  bannerView=null
+ }
  fun release(){
   clearBanner()
   liveWindow?.dismiss()

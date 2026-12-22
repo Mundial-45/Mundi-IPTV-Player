@@ -8,14 +8,16 @@ import android.widget.*
 import kotlinx.coroutines.*
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-fun Main.livePanel(){
+fun Main.livePanel(history:Boolean=false){
  if(liveWindow?.isShowing==true)return
+ historyDown=history
  clearBanner()
  val reader=(alternative as? ReaderDialog)?.engine?:activeReader
  val dialog=Dialog(this,android.R.style.Theme_Material_NoActionBar)
  val narrow=resources.configuration.screenWidthDp<550
  val guide=LiveGuide(this)
  val sheet=box().apply{
+  if(history)tag="recent-channels"
   setBackgroundColor(0xff081321.toInt())
   setPadding(dp(8),dp(10),dp(8),dp(8))
  }
@@ -30,6 +32,7 @@ fun Main.livePanel(){
  header.addView(tab("×"){dialog.dismiss()}.apply{contentDescription=getString(android.R.string.cancel)},dp(52),dp(48))
  header.addView(title,LinearLayout.LayoutParams(0,-1,1f))
  val groups=tab(w[18]){}
+ if(history)groups.visibility=View.GONE
  if(narrow)sheet.addView(groups,LinearLayout.LayoutParams(-1,dp(44))) else header.addView(groups)
  sheet.addView(header)
  val channels=ListView(this).apply{dividerHeight=dp(1);tag="live-list"}
@@ -60,6 +63,9 @@ fun Main.livePanel(){
       ellipsize=android.text.TextUtils.TruncateAt.END
       includeFontPadding=false
      },-1,-2)}
+     addView(ProgressBar(this@livePanel,null,android.R.attr.progressBarStyleHorizontal).apply{
+      progressTintList=android.content.res.ColorStateList.valueOf(mint)
+     },-1,dp(6))
     }
     val name=cell.getChildAt(0) as TextView
     val program=cell.getChildAt(1) as TextView
@@ -67,6 +73,18 @@ fun Main.livePanel(){
     name.maxLines=if(entries.isEmpty())2 else 1
     program.maxLines=1
     program.text=entries.getOrNull(i)?.get(6)?.ifBlank{tr("Sin programación|No guide data|Programme indisponible|لا توجد بيانات")}
+    val progress=cell.getChildAt(2) as ProgressBar
+    val entry=entries.getOrNull(i)
+    val begin=entry?.get(7)?.toLongOrNull()
+    val finish=entry?.get(8)?.toLongOrNull()
+    progress.visibility=View.GONE
+    if(begin!=null && finish!=null && finish>begin){
+     val shift=corrections[opt("shift")]*60000L
+     val fmt=java.text.SimpleDateFormat(if(opt("clock")==0)"HH:mm" else "hh:mm a",java.util.Locale.getDefault())
+     program.text=fmt.format(java.util.Date(begin+shift))+" – "+fmt.format(java.util.Date(finish+shift))+"   "+program.text
+     progress.visibility=View.VISIBLE
+     progress.progress=((guideTime()-begin)*100/(finish-begin)).toInt().coerceIn(0,100)
+    }
     program.visibility=if(entries.isEmpty())View.GONE else View.VISIBLE
     program.setTextColor(0xffd0e6ff.toInt())
     program.textSize=prefs.getInt("size",16)*.82f
@@ -95,17 +113,20 @@ fun Main.livePanel(){
      ?:all.firstOrNull{it.source==playing?.get(0)}?:all.firstOrNull()
     val order=sortOrder(opt("sort"))
     val now=guideTime()
-    val entries=if(chosen==null)emptyList() else db.rows("""SELECT m.id,m.title,m.channelNo,m.fav,m.src,m.epg,
-     (SELECT g.title FROM guide g WHERE g.src=m.src AND g.epg=m.epg AND g.epg<>'' AND g.beginAt<=$now AND g.finish>$now ORDER BY g.beginAt DESC LIMIT 1)
-     FROM media m JOIN sources s ON m.src=s.id
-     WHERE m.src=? AND (s.flatList=1 OR m.genre=?) AND m.movie=0 AND m.hidden=0 AND s.enabled=1 ${limitSql()}
-     ORDER BY CASE WHEN s.alphabetic=1 THEN m.title END COLLATE NOCASE,$order,m.id""",chosen.source,chosen.category)
+    val filter=if(history)"m.seen>0" else "m.src=? AND (s.flatList=1 OR m.genre=?)"
+    val sort=if(history)"m.seen DESC,m.id DESC LIMIT 50" else "CASE WHEN s.alphabetic=1 THEN m.title END COLLATE NOCASE,$order,m.id"
+    val args=if(history || chosen==null)emptyArray() else arrayOf(chosen.source,chosen.category)
+    val entries=if(chosen==null)emptyList() else db.rows("""SELECT m.id,m.title,m.channelNo,m.fav,m.src,m.epg,g.title,g.beginAt,g.finish,m.genre
+     FROM media m JOIN sources s ON m.src=s.id LEFT JOIN guide g ON g.rowid=(
+     SELECT h.rowid FROM guide h WHERE h.src=m.src AND h.epg=m.epg AND h.epg<>'' AND h.beginAt<=$now AND h.finish>$now ORDER BY h.beginAt DESC LIMIT 1)
+     WHERE $filter AND m.movie=0 AND m.hidden=0 AND s.enabled=1 ${limitSql()}
+     ORDER BY $sort""",*args)
     chosen to entries
    }
    if(!dialog.isShowing)return@launch
    group=data.first
    val entries=data.second
-   title.text=group?.let{w[0]+" · "+it.name}?:w[41]
+   title.text=if(history)w[3]+if(entries.isEmpty())" · "+w[41] else "" else group?.let{w[0]+" · "+it.name}?:w[41]
    val active=entries.indexOfFirst{it[0]==current}.coerceAtLeast(0)
    rows(entries.mapIndexed{i,r->(if(r[3]=="1")"★ " else "")+r[2].ifBlank{(i+1).toString()}+"   "+r[1]},active,entries){i->
     val id=entries[i][0]
@@ -115,8 +136,8 @@ fun Main.livePanel(){
      channelBanner(parent,id)
     }else{
      mode=0
-     selectedShelf=group
-     page=i/shelfSizes[opt("page")]
+     selectedShelf=if(history)all.firstOrNull{it.source==entries[i][4] && it.category==entries[i][9]} else group
+     page=if(history)0 else i/shelfSizes[opt("page")]
      refresh()
      play(id,forcedEngine=reader)
     }
@@ -139,7 +160,14 @@ fun Main.livePanel(){
   }
  }
  dialog.setOnKeyListener{_,code,event->
-  if(code==KeyEvent.KEYCODE_BACK && choosing){
+  if(history && event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0 && code!=KeyEvent.KEYCODE_DPAD_DOWN && buttonIndex(code)!=9)historyDown=false
+  if(history && code in listOf(KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT,KeyEvent.KEYCODE_CHANNEL_UP,KeyEvent.KEYCODE_CHANNEL_DOWN)){
+   if(event.action==KeyEvent.ACTION_UP && !event.isCanceled){
+    dialog.dismiss()
+    zap(if(code==KeyEvent.KEYCODE_DPAD_LEFT || code==KeyEvent.KEYCODE_CHANNEL_DOWN)-1 else 1,reader)
+   }
+   true
+  }else if(code==KeyEvent.KEYCODE_BACK && choosing){
    if(event.action==KeyEvent.ACTION_UP)load(group)
    true
   }else if(code==KeyEvent.KEYCODE_DPAD_LEFT && channels.hasFocus()){

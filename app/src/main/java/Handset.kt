@@ -35,7 +35,9 @@ class Handset(private val main:Main,private val dialog:ReaderDialog?=null){
   if(!active() || !(dialog?.window?.decorView?.hasWindowFocus()?:main.hasWindowFocus()))return@Runnable
   fired=true
   val action=main.opt("key"+(shortNames.size+heldKeys.indexOf(buttonIndex(event.keyCode))))
-  if(buttonIndex(event.keyCode)==9 && action==5){
+  if(buttonIndex(event.keyCode)==13 && action==20){
+   main.livePanel(true)
+  }else if(buttonIndex(event.keyCode)==9 && action==5){
    main.clearBanner()
    if(dialog!=null)dialog.toggleBar() else main.controls()
   }else send(action)
@@ -48,6 +50,7 @@ class Handset(private val main:Main,private val dialog:ReaderDialog?=null){
  fun handle(e:KeyEvent,pass:(KeyEvent)->Boolean):Boolean{
   val i=buttonIndex(e.keyCode)
   if(!active())return false
+  if(e.action==ACTION_DOWN && e.repeatCount==0 && i!=13)main.historyDown=false
   if(e.keyCode in KEYCODE_A..KEYCODE_Z && e.hasNoModifiers()){
    val letter=main.opt("letter"+('A'+(e.keyCode-KEYCODE_A)))
    if(letter==0)return false
@@ -55,7 +58,7 @@ class Handset(private val main:Main,private val dialog:ReaderDialog?=null){
    return true
   }
   if(i<0)return false
-  val action=main.opt("key$i")
+  val action=if(i==13 && main.historyDown)20 else main.opt("key$i")
   val longIndex=heldKeys.indexOf(i)
   val wait=longIndex>=0 && main.opt("key"+(shortNames.size+longIndex))!=0
   if(!wait && action==0)return false
@@ -76,7 +79,7 @@ class Handset(private val main:Main,private val dialog:ReaderDialog?=null){
    if(!e.isCanceled && !fired){
     if(e.eventTime-first.eventTime>=timeout)hold.run()
     else if(action==0){pass(first);pass(e)}
-    else send(action)
+    else if(i==13 && main.historyDown)main.livePanel(true) else send(action)
    }
    cancel()
   }

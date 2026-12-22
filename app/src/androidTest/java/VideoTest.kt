@@ -369,6 +369,21 @@ class VideoTest {
            scenario.onActivity{assertFalse(it.panel.isShown || it.liveWindow?.isShowing==true)}
           }
           scenario.onActivity{it.panel.viewTreeObserver.removeOnPreDrawListener(observer)}
+          if(engine==0){
+           scenario.onActivity{a->
+            val t=android.os.SystemClock.uptimeMillis()
+            for(kind in 0..1)a.dispatchKeyEvent(android.view.KeyEvent(t,t+kind*2000,kind,20,0))
+           }
+           fun recent(a:Main)=a.liveWindow?.window?.decorView?.findViewWithTag<android.view.View>("recent-channels")!=null &&
+            a.liveWindow?.window?.decorView?.findViewWithTag<android.widget.ListView>("live-list")?.selectedView!=null
+           awaitState("held down history"){recent(it)}
+           key(23)
+           awaitState("return from history"){it.hasWindowFocus() && it.liveWindow==null}
+           key(20)
+           awaitState("short down history"){recent(it)}
+           key(4)
+           awaitState("back cancels history"){it.liveWindow==null && !it.historyDown && it.hasWindowFocus()}
+          }
           if(engine==2){
            awaitState("VLC banner"){banner(it)!=null}
            scenario.onActivity{a->
@@ -397,7 +412,7 @@ class VideoTest {
           val root=a.liveWindow?.window?.decorView
           val title=root?.findViewWithTag<android.widget.TextView>("epg-now")
           val desc=root?.findViewWithTag<android.widget.TextView>("epg-description")
-          list?.count==2 && (list.selectedView as? android.widget.LinearLayout)?.let{(it.getChildAt(1) as android.widget.TextView).text=="Demo 1"}==true && (a.alternative?:a.player)===instance && position(a)>before+100 &&
+          list?.count==2 && (list.selectedView as? android.widget.LinearLayout)?.let{(it.getChildAt(1) as android.widget.TextView).text.endsWith("Demo 1") && it.getChildAt(2).isShown}==true && (a.alternative?:a.player)===instance && position(a)>before+100 &&
            title?.text=="Demo 1" && desc?.text=="Mundi · HLS / AAC" &&
            (0..3).all{root?.findViewWithTag<android.view.View>("epg-next-$it")?.visibility==android.view.View.VISIBLE}
          }

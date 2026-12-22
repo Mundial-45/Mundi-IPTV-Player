@@ -66,7 +66,7 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
   }
   val stamp=TextView(host).apply{textSize=15*scale;setTextColor(host.mint)}
   val name=TextView(host).apply{textSize=16*scale;setTextColor(Color.WHITE)}
-  row.addView(stamp,if(narrow)-1 else host.dp(78),-2)
+  row.addView(stamp,if(narrow)-1 else host.dp(140),-2)
   row.addView(name,if(narrow)LinearLayout.LayoutParams(-1,-2) else LinearLayout.LayoutParams(0,-2,1f))
   Triple(row,stamp,name)
  }
@@ -103,7 +103,7 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
     upcoming.forEachIndexed{i,(row,stamp,name)->
      val event=schedule.next.getOrNull(i)
      row.visibility=if(event==null)View.GONE else View.VISIBLE
-     if(event!=null){stamp.text=clock(event[0]);name.text=event[2]}
+     if(event!=null){stamp.text=clock(event[0])+" – "+clock(event[1]);name.text=event[2]}
     }
     val boundary=listOfNotNull(current?.get(1)?.toLong(),schedule.next.firstOrNull()?.get(0)?.toLong()).minOrNull()
     delay(((boundary?:now+30000)-now).coerceIn(1000L,30000L))

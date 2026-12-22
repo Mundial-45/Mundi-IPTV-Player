@@ -49,6 +49,7 @@ fun Main.channelBanner(parent:FrameLayout,id:String){
   }
   data.second.next.firstOrNull()?.let{sheet.addView(line(event(it),14,0xffc7d7ec.toInt()))}
   parent.addView(sheet,FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM).apply{setMargins(dp(10),0,dp(10),dp(12))})
-  try{delay(3000)}finally{parent.removeView(sheet)}
+  bannerView=sheet
+  try{delay(3000)}finally{parent.removeView(sheet);if(bannerView===sheet)bannerView=null}
  }
 }
