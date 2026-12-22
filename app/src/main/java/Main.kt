@@ -679,8 +679,8 @@ class Main:Activity() {
   panel.visibility=View.INVISIBLE
   alternative?.let{
    alternative=null
-   (it as? ReaderDialog)?.beforeSwitch?.invoke()
-   it.dismiss()
+   val reader=it as? ReaderDialog
+   if(reader?.engine==2)reader.beforeSwitch() else it.dismiss()
   }
  }
  fun play(id:String,archive:String?=null,attempt:Int=0,preferSoftware:Boolean=false,resumeAt:Long?=null,forcedEngine:Int?=null){

@@ -315,7 +315,7 @@ class VideoTest {
            0,FAST,CLASSIC,ADAPTIVE->a.activeReader==engine && a.panel.visibility==android.view.View.GONE && a.player?.isPlaying==true &&
             (engine!=CLASSIC || (a.decoderName.contains("ffmpeg",true) && (a.player?.audioDecoderCounters?.renderedOutputBufferCount?:0)>0))
            1->a.alternative?.window?.decorView?.findViewWithTag<android.widget.VideoView>("native-playback")?.isPlaying==true
-           else->a.vlcPlayer?.isPlaying==true
+           else->a.vlcPlayer?.let{it.isPlaying && it.time>0}==true
           }
          }
         }

@@ -45,13 +45,22 @@ fun Main.vlcPlayback(id:String){
    val p=reader
    val lib=core
    p?.setEventListener(null)
-   p?.detachViews()
+   // Keep the window alive until the native video output has stopped.
+   dialog.setOnDismissListener(null)
+   dialog.setCancelable(false)
    if(isMovie && position>0){
     val saved=if(finished)0L else position
     scope.launch(Dispatchers.IO){db.exec("UPDATE media SET pos=? WHERE id=?",saved,id)}
    }
    if(p!=null || lib!=null)vlcClosing=scope.launch(Dispatchers.IO+NonCancellable){
-    try{p?.stop()}finally{p?.release();lib?.release()}
+    try{p?.stop()}finally{
+     withContext(Dispatchers.Main.immediate){
+      p?.detachViews()
+      if(dialog.isShowing)dialog.dismiss()
+     }
+     p?.release()
+     lib?.release()
+    }
    }
   }
   try{
