@@ -2,7 +2,9 @@
 
 ![Mundi](app/src/main/res/drawable/banner.png)
 
-**[Descargar APK universal 0.1.17](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.17/app-universal-release.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.17/app-armeabi-v7a-release.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.17/app-arm64-v8a-release.apk)
+**[Descargar APK universal 0.1.20](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.20/app-universal-release.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.20/app-armeabi-v7a-release.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.20/app-arm64-v8a-release.apk)
+
+[Configurar el mando](AJUSTES.md#mando) · [Capturas del mando en Android 8](docs/screenshots/v0.1.20/README.md)
 
 [Editar una fuente y elegir un lector por proveedor](docs/PROVEEDORES.md)
 
@@ -59,7 +61,7 @@ Desactiva la depuración al terminar. Las firmas debug de distintos equipos o ej
 
 ## Primer uso
 
-Consulta la [guía de los 112 ajustes, teclas y control parental](AJUSTES.md). Las copias anteriores se pueden importar. Vuelve a configurar el PIN y los bloqueos en cada instalación.
+Consulta la [guía de ajustes, teclas y control parental](AJUSTES.md). Las copias anteriores se pueden importar. Vuelve a configurar el PIN y los bloqueos en cada instalación.
 
 - En **Fuentes** añade una URL de lista M3U, un documento local o una URL directa de emisión. Para HLS con manifiesto maestro usa la opción de canal directo. Las rutas relativas de listas remotas se resuelven respecto a la URL de la lista.
 - Para Xtream escribe la URL base con esquema y puerto, usuario y contraseña. Elige API de directo, API de películas o la lista get.php. Los catálogos se añaden por separado. Importa XMLTV o XMLTV.gz en el menú de cada fuente. El identificador tvg-id debe coincidir con channel en la guía.

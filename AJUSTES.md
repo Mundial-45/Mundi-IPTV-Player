@@ -1,6 +1,6 @@
 # Guía de ajustes de Mundi IPTV Player
 
-Abre **Ajustes** desde la barra o el menú del vídeo. Pulsa OK para seleccionar un valor o cambiar un interruptor. Atrás sube un nivel. El árbol reúne 112 preferencias indexadas, contando por separado las nueve teclas del mando. Consulta [las pantallas comparadas](docs/ott-navigator-references/MOVIL.md) y [los tres lectores internos](docs/LECTORES.md). Los apartados siguientes describen las funciones por tema.
+Abre **Ajustes** desde la barra o el menú del vídeo. Pulsa OK para seleccionar un valor o cambiar un interruptor. Atrás sube un nivel. El árbol reúne las preferencias de cada perfil, incluidas las asignaciones del mando. Consulta [las pantallas comparadas](docs/ott-navigator-references/MOVIL.md) y [los tres lectores internos](docs/LECTORES.md). Los apartados siguientes describen las funciones por tema.
 
 ## Catálogo
 
@@ -57,7 +57,28 @@ Mantén pulsada una fila para asignar un número del 1 al 99999, borrar la asign
 
 ## Mando
 
-Cada una de las teclas CH+, CH−, Menú, retroceso, avance, rojo, verde, amarillo y azul admite una asignación independiente. Puedes volver al comportamiento automático, cambiar de canal, regresar al anterior, abrir Audio, Vídeo, Favoritos, Guía, Ajustes o Directo, alternar pausa y reproducción o saltar diez segundos. La asignación depende de que el dispositivo envíe esa tecla a la aplicación. La barra lateral permite restablecer las asignaciones si reasignas Menú.
+En **Ajustes → Reproductor → Mando** (francés **Réglages → Lecteur → Télécommande**), selecciona la tecla y después la acción. La segunda línea muestra la asignación. La marca verde indica la opción actual. Hay 23 entradas para pulsaciones cortas y seis para largas. Los cambios se guardan por perfil y se incluyen en la exportación cifrada.
+
+| Tecla | Pulsación corta de fábrica | Pulsación larga de fábrica |
+|---|---|---|
+| OK o Intro | Menú | Programa actual |
+| Izquierda | Canal anterior de la lista | Retroceder 20 segundos |
+| Derecha | Canal siguiente | Diagnóstico de emisión |
+| Arriba | Directo | Buscar canales o programas |
+| Abajo | Cuadrícula de la guía | Historial |
+| Menú | Menú | Menú |
+| Rojo, verde, amarillo, azul | Controles y programa, cuadrícula, buscar, pausa | — |
+| Volumen − y +, silencio | Volumen interno, silencio | — |
+| Buscar, borrar | Voz, último canal | — |
+| CH+, CH−, página arriba y abajo | Siguiente, anterior, anterior, siguiente | — |
+| Play/Pausa | Pausar o continuar | — |
+| Atrás, rebobinar y avanzar | Comportamiento habitual | — |
+
+Activa **0–9 · Dejar al sistema** para desactivar la sintonización numérica. **Restablecer mando** solicita confirmación y borra únicamente las asignaciones y esta opción del perfil activo. INFO sigue abriendo la rueda de acciones.
+
+Las 50 opciones se aplican en Media3 a pantalla completa. El catálogo y los diálogos conservan sus propios controles. VLC y Android usan sus propios menús. El televisor puede reservar teclas. La búsqueda por voz abre el reconocedor instalado, que puede procesar la voz en línea. El brillo afecta a la ventana si la pantalla lo permite. Los controles de volumen modifican el reproductor. PiP requiere soporte del sistema.
+
+El desplazamiento requiere una fuente que permita buscar. Volver al principio usa el inicio del VOD o del archivo, o la hora XMLTV si está dentro de la ventana del directo. El archivo reciente muestra hasta 100 programas terminados del canal con plantilla de reproducción. Recién empezados consulta los últimos diez minutos. Otra fuente busca títulos iguales en los proveedores activos. Ambos selectores muestran hasta 200 resultados y aplican los filtros parentales.
 
 ## Privacidad y control parental
 
@@ -74,7 +95,7 @@ Las reglas de bloqueo y el PIN son locales. No se trasladan con las copias. Al c
 
 ## Opciones incorporadas en 0.1.7
 
-Esta ampliación introdujo 13 entradas. Los valores del mando son alternativas dentro de las nueve teclas existentes.
+En esta versión se introdujeron 13 entradas. Desde la 0.1.20, consulta la sección [Mando](#mando) para ver las asignaciones actuales.
 
 | Sección | Ajustes y efecto |
 |---|---|

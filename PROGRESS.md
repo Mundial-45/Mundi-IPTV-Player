@@ -129,3 +129,15 @@ Las cinco pruebas de instrumentación pasaron en cada emulador Android 8 x86. Lo
 | Automatización de firma | Parcial | El flujo omite publicación sin secretos y rechaza certificados distintos | La integración no obtuvo acceso a los secretos de Actions (HTTP 403) |
 
 [Guía de firma y actualización](docs/FIRMA.md). Los usuarios de la edición debug anterior deben exportar sus datos antes de cambiar a la versión release.
+
+## 0.1.20 · Mando configurable
+
+| Función | Avance estimado | Comprobación | Pendiente |
+|---|---|---|---|
+| Asignación por perfil | 85 % | Pruebas JVM de índices, valores iniciales, opciones y acceso desde la raíz | Mando físico TCL y transferencia entre dispositivos reales |
+| Acciones de reproducción | 70 % | 50 opciones incluidas, con 23 teclas cortas y 6 largas en Media3 | Validación individual, controles de VLC y Android, múltiples imágenes, modo estudio y efectos de vídeo |
+| Distribución Android 8 | 90 % | Compilación, API mínima 26 y certificado estable en las tres variantes | Verificar equipos ARM reales con memoria limitada |
+
+No hay grabación. La lista de comprobaciones completa sigue abierta.
+
+La [instrumentación en API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51073413924) verificó pausa con azul, OK corto, silencio con OK largo y transferencia cifrada de preferencias. La [actualización de 17 a 20](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51073577067) conservó la identidad de instalación en Android 8 x86. [Capturas de las tres configuraciones](docs/screenshots/v0.1.20/README.md).

@@ -100,3 +100,17 @@ Se verificaron los tres APK publicados con apksigner, aapt y SHA256SUMS. Tienen 
 [Publicación verificada](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51059407911). Las tres descargas superaron la comprobación de SHA256SUMS y apksigner. La huella del certificado coincide con ci/signing.sha256 en las tres arquitecturas y en una compilación de prueba independiente con versionCode 18.
 
 [Prueba en Android 8 x86](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51059903115). Se instaló y abrió la release universal 17, se configuró la operación de sistema VIBRATE en ignore y se instaló la compilación 18 con adb install -r. El sistema registró el cambio de versionCode 17 a 18 sin cambiar userId ni firstInstallTime. Se conservó VIBRATE y la actividad se abrió nuevamente. No se usaron listas privadas ni se probó una migración de datos del proveedor. La compilación de prueba 18 no es una versión publicada. La 0.1.16 de depuración tiene un certificado diferente.
+
+## 0.1.20 · Mando configurable
+
+La revisión f2fe0ac pasó 32 pruebas JVM. Lint debug registró 0 errores y 38 advertencias. [Compilación en GitHub](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51073414027). Los tres APK locales superaron la comprobación de paquete, versión, certificado y API mínima.
+
+Prueba pendiente en TCL con un perfil temporal. Asignar pausa a OK y silencio a OK largo, cerrar y abrir Mundi y verificar los dos gestos. Mantener pulsado hasta oír el cambio y comprobar al soltar que el vídeo sigue avanzando. Navegar por el catálogo con las flechas y entrar en el menú con INFO. Alternar el paso de 0–9 al sistema y restaurar el mando. Verificar que se mantienen el lector, el canal favorito y el proveedor. Repetir con las teclas de color que entregue el televisor.
+
+[Actualización firmada en Android 8 x86](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51073577067). Se instaló la versión 17 universal, se abrió y se cambió VIBRATE a ignore. La instalación con adb install -r de la 20 universal conservó userId, firstInstallTime y VIBRATE. La aplicación volvió a abrirse. El APK de destino se comprobó por SHA-256 antes de instalar. No se usaron proveedores privados.
+
+En el primer recorrido de [Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51072134799), la fuente del sistema carecía de dos símbolos de color. La revisión f2fe0ac usa nombres traducidos en las cuatro teclas. La prueba de transferencia exporta e importa todos los valores de mando en un perfil temporal. Se ejercita el botón azul y se asignan temporalmente pausa y silencio a OK en VideoTest. Se inyectan marcas de tiempo de 10 y 2000 ms. No se mide la latencia de un mando físico.
+
+[Verificación final de f2fe0ac en Android 8 x86](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51073413924). Pasaron 5 pruebas en cada AVD, sin errores ni omisiones. También pasaron los tres recorridos de VideoTest con capturas en 720p, 1080p y móvil vertical. Se inspeccionaron [nueve capturas del mando](docs/screenshots/v0.1.20/README.md) y se comprobó la legibilidad de los cuatro nombres de color.
+
+[Publicación 0.1.20](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51074532747). Se descargaron las tres variantes de GitHub Releases. Sus SHA-256 coincidieron con el manifiesto local y apksigner verificó el certificado estable en las tres.

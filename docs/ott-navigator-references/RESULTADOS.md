@@ -77,7 +77,7 @@ Cada fila sigue abierta. Los códigos R apuntan a referencias relacionadas, algu
 | 63 | Voces claras | — | [audio 720](../screenshots/720x1280-1/audio.jpg) · [audio 1080](../screenshots/1080x1920-1/audio.jpg) · [audio móvil](../screenshots/720x1280-0/audio.jpg) | Filtros y compresión, sin separación de voces |
 | 64 | Modo nocturno | — | [audio 720](../screenshots/720x1280-1/audio.jpg) · [audio 1080](../screenshots/1080x1920-1/audio.jpg) · [audio móvil](../screenshots/720x1280-0/audio.jpg) | Falta escucha comparativa |
 | 65 | Perfiles audio | — | [audio 720](../screenshots/720x1280-1/audio.jpg) · [audio 1080](../screenshots/1080x1920-1/audio.jpg) · [audio móvil](../screenshots/720x1280-0/audio.jpg) | Falta verificar cambios por canal |
-| 66 | Configuración mando | R2, [M21](MOVIL.md) | [section4 720](../screenshots/720x1280-1/section4.jpg) · [section4 1080](../screenshots/1080x1920-1/section4.jpg) · [section4 móvil](../screenshots/720x1280-0/section4.jpg) | Falta probar teclas físicas configurables |
+| 66 | Configuración mando | R2, [M21](MOVIL.md) y capturas del usuario | [Teclas y acciones en las tres resoluciones](../screenshots/v0.1.20/README.md) | Se inyectaron pulsaciones cortas y largas en API 26. Pendiente el mando físico, la revisión de todas las acciones y la paridad entre lectores |
 | 67 | Pulsación larga | — | — | Falta pulsación larga sostenida en mando |
 | 68 | Control parental | R2, [M27](MOVIL.md), [M28](MOVIL.md) | — | Filtros de categoría probados, falta flujo PIN |
 | 69 | Perfiles usuario | — | [profiles 720](../screenshots/720x1280-1/profiles.jpg) · [profiles 1080](../screenshots/1080x1920-1/profiles.jpg) · [profiles móvil](../screenshots/720x1280-0/profiles.jpg) | Falta probar aislamiento completo |
