@@ -1,6 +1,6 @@
 # Guía de ajustes de Mundi IPTV Player
 
-Abre **⚙ Ajustes** en la barra lateral o al final del menú de reproducción. Cada sección indica el valor seleccionado. Pulsa OK sobre una opción, elige el valor y vuelve con Atrás. Restablecer sección borra solo las preferencias de ese grupo. Las seis secciones reúnen 58 opciones, contando por separado las nueve teclas configurables. Se trata de un inventario de Mundi. No se ha podido contrastar cada entrada con una edición concreta de OTT Navigator.
+Abre **⚙ Ajustes** en la barra lateral o al final del menú de reproducción. Cada sección indica el valor seleccionado. Pulsa OK sobre una opción, elige el valor y vuelve con Atrás. Restablecer sección borra solo las preferencias de ese grupo. Las seis secciones reúnen 60 opciones, contando por separado las nueve teclas configurables. Se trata de un inventario de Mundi. No se ha podido contrastar cada entrada con una edición concreta de OTT Navigator.
 
 ## Catálogo
 
@@ -74,7 +74,7 @@ Las reglas de bloqueo y el PIN son locales. No se trasladan con las copias. Al c
 
 ## Opciones incorporadas en 0.1.7
 
-Las 13 entradas nuevas elevan el total a 58. Los valores del mando son alternativas dentro de las nueve teclas existentes.
+Esta ampliación introdujo 13 entradas. Los valores del mando son alternativas dentro de las nueve teclas existentes.
 
 | Sección | Ajustes y efecto |
 |---|---|
@@ -90,3 +90,11 @@ Las 13 entradas nuevas elevan el total a 58. Los valores del mando son alternati
 Abre **▦ Guía** en la barra lateral. Las flechas horizontales desplazan la ventana horaria. Los botones de 24 horas cambian de día. Ahora devuelve la guía al intervalo actual. La estrella alterna favoritos. Las flechas verticales recorren grupos de ocho canales. Selecciona un nombre para reproducirlo o mantén pulsado para consultar su programación. Selecciona un programa para consultar los detalles. En el diálogo, Directo abre el canal actual y Guía permite localizar la emisión anterior si la fuente la ofrece.
 
 Las acciones añadidas al mando son silencio, subir y bajar volumen, volver al punto predeterminado de la emisión, PiP y cuadrícula horaria. En VOD el punto predeterminado suele ser el inicio.
+
+## Reproducción y diagnóstico en 0.1.12
+
+- **Audio compatible sin efectos** abre la siguiente emisión con el motor de audio estándar, sin el ecualizador de Mundi. Los reintentos también omiten el DSP. Para probarlo de nuevo en el mismo canal, cambia de canal y vuelve.
+- **Preferir vídeo por software** prioriza los decodificadores disponibles en Android para el formato solicitado. Puede aumentar mucho el uso de CPU. Desactívalo si la imagen pierde fluidez.
+- **INFO** durante la reproducción abre la rueda. Arriba y abajo cambian de canal, el centro pausa o reanuda. **MENU** abre las opciones de reproducción con la asignación predeterminada. Atrás cierra el panel.
+- **Ajustes → Diagnóstico** permite copiar dimensiones, API, arquitectura y, durante la reproducción, formatos, contadores y búfer. Dos mediciones separadas por unos segundos permiten distinguir una imagen detenida de un flujo que sigue entregando fotogramas. Los contadores de audio no miden volumen audible.
+- Mantén pulsado el canal y elige **Reproducir con Android** o **Lire avec Android**. Usa VideoView y los códecs del sistema. Este modo carece del procesador de voz de Mundi y de sus controles de pistas. Atrás cierra el visor.

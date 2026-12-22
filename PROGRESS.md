@@ -77,3 +77,17 @@ Los porcentajes estiman cobertura del alcance solicitado por área. No represent
 - assembleDebug, assembleDebugAndroidTest y assembleRelease completados en el entorno remoto. Lint con 0 errores y 27 advertencias. Sin firma de producción.
 - Los tres APK publicados se descargaron y verificaron con sha256sum y apksigner. SHA-256 común `63ba76e6f13c4aff39272fe9b47350be688c3fbdea3f9e6260571dffcf1520f1`. Firma de depuración distinta de 0.1.8.
 - [Emulador Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/50903284001). Cuatro pruebas aprobadas sin omisiones ni fallos. importAndNavigate siguió un HTTP 302 de un servidor local, importó la lista y confirmó la dirección del canal relativa a la carpeta final.
+
+## Revisión 0.1.12
+
+[Capturas](docs/screenshots/README.md) · [Auditoría por pantalla](docs/ott-navigator-references/RESULTADOS.md) · [Fuentes](docs/ott-navigator-references/FUENTES.md) · [APK](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/tag/v0.1.12)
+
+| Área | Estimación funcional | Prueba | Pendiente en Android 8 |
+|---|---|---|---|
+| Catálogo y orden | 70 % | SQLite y M3U con dos grupos reordenados en API 26 | Repetir con miles de entradas en TCL |
+| Ajustes y navegación | 60 % | 60 preferencias, pruebas JVM de opciones y prueba de foco en API 26 | Verificar persistencia y teclas en cada pantalla |
+| Reproducción | 65 % | HLS generado con vídeo y audio, control de avance Media3 y VideoView en API 26 x86 | Reproducir el bloqueo concreto en móvil y probar códecs ARM |
+| Diagnóstico | 35 % | Compilación y lint | Probar copia y diagnóstico durante caídas |
+| Aceptación visual | 0 % cerrado | 80 filas revisadas, 96 capturas propias, referencias parciales | Faltan versión confirmada de OTT y validación individual completa |
+
+Los porcentajes funcionales son estimaciones, no resultados del checklist. Mantener el respaldo pre-checklist. Quedan fuera las grabaciones. Continúan pendientes Stalker autorizado, mosaico, catálogo jerárquico de series, gestión de caché, logotipos y las limitaciones señaladas en las filas anteriores.
