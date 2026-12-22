@@ -94,3 +94,9 @@ La revisión 60828a3 compila en debug y en release sin firma de producción. Lin
 [Android 8 en dos AVD x86](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51048417872). Cada emulador superó las cinco pruebas instrumentadas sin errores ni omisiones. Se verificó la restauración de lector, lista plana, cabecera y quinta URL XMLTV, así como la carga de dos guías y el desplazamiento de 30 minutos. Las tres repeticiones adicionales de VideoTest terminaron correctamente. Se verificaron las dimensiones de 177 capturas y se inspeccionaron los menús de fuente en las tres configuraciones. Queda por probar el cambio de lector de una lista privada en un dispositivo ARM real.
 
 Se verificaron los tres APK publicados con apksigner, aapt y SHA256SUMS. Tienen versión 0.1.16 y minSdk 26. La clave de depuración cambió respecto a 0.1.15.
+
+## 0.1.17 · Actualización sin desinstalar
+
+[Publicación verificada](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51059407911). Las tres descargas superaron la comprobación de SHA256SUMS y apksigner. La huella del certificado coincide con ci/signing.sha256 en las tres arquitecturas y en una compilación de prueba independiente con versionCode 18.
+
+[Prueba en Android 8 x86](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51059903115). Se instaló y abrió la release universal 17, se configuró la operación de sistema VIBRATE en ignore y se instaló la compilación 18 con adb install -r. El sistema registró el cambio de versionCode 17 a 18 sin cambiar userId ni firstInstallTime. Se conservó VIBRATE y la actividad se abrió nuevamente. No se usaron listas privadas ni se probó una migración de datos del proveedor. La compilación de prueba 18 no es una versión publicada. La 0.1.16 de depuración tiene un certificado diferente.

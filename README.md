@@ -2,7 +2,7 @@
 
 ![Mundi](app/src/main/res/drawable/banner.png)
 
-**[Descargar APK universal 0.1.16](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.16/app-universal-debug.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.16/app-armeabi-v7a-debug.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.16/app-arm64-v8a-debug.apk)
+**[Descargar APK universal 0.1.17](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.17/app-universal-release.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.17/app-armeabi-v7a-release.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.17/app-arm64-v8a-release.apk)
 
 [Editar una fuente y elegir un lector por proveedor](docs/PROVEEDORES.md)
 
@@ -34,25 +34,23 @@ Por seguridad, la aplicación rechaza una redirección de HTTPS a HTTP y no reen
 
 Si falla, revisa el aviso dentro del formulario. Si aparece HTTP 401 o 403, comprueba si el proveedor permite el acceso. HTTP 404 indica que no encontró ese recurso. Con HTTP 429 espera antes de repetir. Una página web en lugar de la lista puede indicar que se pegó el enlace del panel del proveedor. Para informar de un error basta comunicar el aviso y el código HTTP. No compartas el enlace privado.
 
-## Pasar a 0.1.16
+## Pasar a la firma permanente de 0.1.17
 
-La firma de depuración de 0.1.16 difiere de 0.1.15. Si tienes una versión anterior, exporta cada perfil y comprueba la copia en otro equipo antes de desinstalar. Para conservar datos con futuras actualizaciones se necesita una firma estable. Los ajustes nuevos adoptan sus valores iniciales cuando la copia no los incluye. El PIN y las reglas locales requieren configuración manual.
+Si tienes una versión debug anterior, exporta cada perfil a un archivo externo y comprueba la copia antes de quitar la aplicación. Android exige una última desinstalación al cambiar de certificado en el mismo paquete. Instala el APK release, vuelve a crear los perfiles, restaura las copias y configura de nuevo el PIN y las reglas locales. Si aún no tienes Mundi, instala directamente la edición release.
 
-## Actualizar desde 0.1.5
-
-Los certificados de las descargas debug de 0.1.5 y 0.1.6 son diferentes. Android rechazará instalar una encima de otra. Exporta cada perfil con su contraseña y guarda las copias fuera de los datos de la aplicación. Comprueba que se pueden leer en otro dispositivo antes de eliminar la instalación anterior. Una vez instalada la 0.1.6, crea los perfiles de destino y restaura cada copia por separado. La restauración sustituye los datos del perfil activo. Conserva las copias hasta comprobar listas, favoritos y ajustes.
+Desde 0.1.17, instala las siguientes versiones release encima de la anterior. Android verifica el certificado y conserva los datos en una actualización normal. No instales una edición debug encima ni desinstales para saltarte un error de firma.
 
 ## Instalación en TCL y Android
 
 1. Empieza por el APK universal. Las tres variantes usan el mismo código Kotlin sin bibliotecas nativas propias. Para conocer las ABI del sistema ejecuta `adb shell getprop ro.product.cpu.abilist`.
-2. En Windows, compara `Get-FileHash .\app-universal-debug.apk -Algorithm SHA256` con SHA256SUMS de la misma versión. La suma comprueba la descarga. No garantiza por sí sola el origen.
+2. En Windows, compara `Get-FileHash .\app-universal-release.apk -Algorithm SHA256` con SHA256SUMS de la misma versión. La suma comprueba la descarga. No garantiza por sí sola el origen.
 3. Puedes copiar el APK a una memoria USB y abrirlo en el televisor con un gestor de archivos. Autoriza temporalmente la instalación desde esa aplicación.
 4. Si el TCL permite depuración por red, habilítala en Opciones de desarrollador solo en una red privada y acepta la huella de tu equipo. Con Android SDK Platform Tools en PATH ejecuta lo siguiente, sustituyendo IP_DEL_TV por la IP del televisor.
 
 ```powershell
 adb connect IP_DEL_TV:5555
 adb devices
-adb install -r .\app-universal-debug.apk
+adb install -r .\app-universal-release.apk
 adb shell am start -n com.mundi.iptvplayer/.Main
 adb disconnect IP_DEL_TV:5555
 ```
@@ -87,9 +85,7 @@ La opción Consultar versiones solicita a GitHub las últimas cinco publicacione
 
 ## Firma y distribución
 
-El flujo Android ejecuta pruebas JVM y compila debug en cada cambio de código en main. Publica versiones preliminares con gh release y sumas SHA-256. El flujo Android 8 se ejecuta por separado y no bloquea la publicación.
-
-Genera una clave permanente en Android Studio mediante Generate Signed Bundle or APK. Conserva una copia privada fuera del repositorio. Configura en Settings → Secrets and variables → Actions los secretos KEYSTORE_BASE64 (archivo JKS en Base64), STORE_PASS, KEY_ALIAS y KEY_PASS. Para compilar localmente define KEYSTORE con la ruta del archivo y las otras tres variables en el entorno. Sin la clave la tarea release local produce un APK sin firmar. Usa siempre la misma clave para actualizaciones. La transición de debug a producción requiere migrar los datos.
+Las versiones oficiales usan la [firma permanente](docs/FIRMA.md). El flujo Android valida el certificado antes de publicar y omite la publicación automática si faltan secretos. No generes una nueva clave para actualizar una instalación existente.
 
 ## Límites de la reproducción diferida
 

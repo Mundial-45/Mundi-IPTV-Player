@@ -120,3 +120,12 @@ Las dos ejecuciones de Android 8 x86 pasaron las cinco pruebas de instrumentaci�
 [Guía de configuración y limitaciones](docs/PROVEEDORES.md). Se mantiene una reproducción activa y no hay grabaciones.
 
 Las cinco pruebas de instrumentación pasaron en cada emulador Android 8 x86. Los tres recorridos adicionales generaron [177 capturas](docs/screenshots/v0.1.16/README.md). [Resultados y limitaciones](QA.md).
+
+## 0.1.17 · Firma estable
+
+| Área | Estado | Evidencia | Pendiente |
+|---|---|---|---|
+| Firma de distribución | Implementada y verificada | Tres variantes release, certificado idéntico en dos compilaciones y validación de descargas | Custodiar la clave y su copia fuera del repositorio |
+| Automatización de firma | Parcial | El flujo omite publicación sin secretos y rechaza certificados distintos | La integración no obtuvo acceso a los secretos de Actions (HTTP 403) |
+
+[Guía de firma y actualización](docs/FIRMA.md). Los usuarios de la edición debug anterior deben exportar sus datos antes de cambiar a la versión release.
