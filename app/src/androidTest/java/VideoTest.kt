@@ -65,21 +65,9 @@ class VideoTest {
         val bytes=it.readBytes()
         if(bytes.isEmpty())return@use null
         android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size)
-       } ?: run{
-        // API 26 headless emulators can reject full display capture. Copy the focused window.
-        var bitmap:android.graphics.Bitmap?=null
-        scenario.onActivity{activity->
-         val global=Class.forName("android.view.WindowManagerGlobal")
-         val manager=global.getMethod("getInstance").invoke(null)
-         val views=global.getDeclaredField("mViews").apply{isAccessible=true}.get(manager) as List<*>
-         val decor=views.filterIsInstance<android.view.View>().lastOrNull{it.hasWindowFocus()}?:activity.window.decorView
-         val result=android.graphics.Bitmap.createBitmap(decor.width,decor.height,android.graphics.Bitmap.Config.ARGB_8888)
-         decor.draw(android.graphics.Canvas(result))
-         bitmap=result
-         java.io.File(ctx.filesDir,"views").apply{mkdirs()}.resolve("$name.txt").writeText("View.draw")
-        }
-        checkNotNull(bitmap)
-       }
+       } ?: error("No display capture")
+       val size=InstrumentationRegistry.getArguments().getString("size")
+       check("${minOf(img.width,img.height)}x${maxOf(img.width,img.height)}"==size){"${img.width}x${img.height} expected $size"}
        val dir=java.io.File(ctx.filesDir,"screens").apply{mkdirs()}
        java.io.File(dir,"$name.jpg").outputStream().use{img.compress(android.graphics.Bitmap.CompressFormat.JPEG,90,it)}
        img.recycle()
@@ -109,6 +97,11 @@ class VideoTest {
        scenario.onActivity{it.navigate(4)}
        snap("search")
        key(4)
+       Thread.sleep(400)
+       var focused=false
+       scenario.onActivity{focused=it.hasWindowFocus()}
+       if(!focused)key(4)
+       Thread.sleep(300)
        scenario.onActivity{it.profiles()}
        snap("profiles")
        key(4)
@@ -143,11 +136,21 @@ class VideoTest {
        scenario.onActivity{it.providerForm(4)}
        snap("xtream")
        key(4)
+       Thread.sleep(400)
+       var focused=false
+       scenario.onActivity{focused=it.hasWindowFocus()}
+       if(!focused)key(4)
+       Thread.sleep(300)
        scenario.onActivity{it.add()}
        snap("add")
        key(23)
        snap("url")
        key(4)
+       Thread.sleep(400)
+       var focused=false
+       scenario.onActivity{focused=it.hasWindowFocus()}
+       if(!focused)key(4)
+       Thread.sleep(300)
       }
       scenario.onActivity{it.play(row[0])}
       var audio=0
