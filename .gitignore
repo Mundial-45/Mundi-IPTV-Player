@@ -6,3 +6,9 @@ local.properties
 *.jks
 *.keystore
 *.apk
+
+*.p12
+*.pfx
+*.pass
+*.pem
+*.key

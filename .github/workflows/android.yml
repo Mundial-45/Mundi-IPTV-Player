@@ -17,28 +17,31 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew testDebugUnitTest assembleDebug
-      - name: Firma opcional
+      - name: Compilar con la identidad permanente
+        id: sign
         env:
           STORE: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASS: ${{ secrets.STORE_PASS }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.KEY_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'mundi' }}
+          KEY_PASS: ${{ secrets.KEY_PASS || secrets.STORE_PASS }}
         run: |
-          if [ -n "$STORE" ]; then
-            export KEYSTORE="$RUNNER_TEMP/mundi.jks"
-            echo "$STORE" | base64 -d > "$KEYSTORE"
-            ./gradlew assembleRelease
+          set -euo pipefail
+          if [[ -z "$STORE" || -z "$STORE_PASS" ]]; then
+            echo "::warning::Falta la clave estable. Se omite la publicación para evitar firmas incompatibles."
+            exit 0
           fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Mundi
-          path: app/build/outputs/apk/**/*.apk
-      - name: Publicar
+          umask 077
+          export KEYSTORE="$RUNNER_TEMP/mundi.p12"
+          trap 'rm -f "$KEYSTORE"' EXIT
+          printf '%s' "$STORE" | base64 -d > "$KEYSTORE"
+          unset STORE
+          ./gradlew --no-daemon assembleRelease
+          bash ci/check-signature.sh "$GITHUB_RUN_NUMBER"
+          echo "verified=true" >> "$GITHUB_OUTPUT"
+      - name: Publicar solo APK con la firma verificada
+        if: steps.sign.outputs.verified == 'true' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir dist
-          cp app/build/outputs/apk/*/*.apk dist/
-          cd dist
-          sha256sum *.apk > SHA256SUMS
-          gh release create "v0.1.$GITHUB_RUN_NUMBER" --target "$GITHUB_SHA" --prerelease --notes-file ../CHANGELOG.md *.apk SHA256SUMS
+          cd app/build/outputs/apk/release
+          gh release create "v0.1.$GITHUB_RUN_NUMBER" --target "$GITHUB_SHA" --notes-file "$GITHUB_WORKSPACE/CHANGELOG.md" app-{universal,arm64-v8a,armeabi-v7a}-release.apk SHA256SUMS

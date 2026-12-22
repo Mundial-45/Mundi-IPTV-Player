@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- Firma estable desde 0.1.17. Antes de quitar una versión debug, exporta y verifica tus perfiles. Las siguientes versiones release con la misma firma se instalan encima.
 - Editar y configurar proveedores, lector independiente, cinco fuentes de guía XMLTV, cabeceras de importación y orden por proveedor.
 - Entrada RTMP en enlaces directos y listas, módulo Media3 RTMP.
 - Tres lectores internos. Selección global o por canal de Media3, Android y LibVLC 3.6.5.
