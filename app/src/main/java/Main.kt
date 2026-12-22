@@ -69,18 +69,32 @@ class Main:Activity() {
  }
  fun menu(title:String,options:List<String>,selected:Int=0,back:(()->Unit)?=null,action:(Int)->Unit){
   val dialog=Dialog(this,android.R.style.Theme_Material_NoActionBar)
+  val mobile=resources.configuration.screenWidthDp<600
   val sheet=box().apply{
    setBackgroundColor(Color.rgb(13,28,48))
    setPadding(dp(10),dp(10),dp(10),dp(10))
   }
-  sheet.addView(TextView(this).apply{
+  val header=box(false).apply{gravity=Gravity.CENTER_VERTICAL}
+  sheet.addView(header)
+  header.addView(tab(if(resources.configuration.layoutDirection==View.LAYOUT_DIRECTION_RTL)"→" else "←"){dialog.cancel()}.apply{
+   contentDescription=getString(android.R.string.cancel)
+   layoutParams=LinearLayout.LayoutParams(dp(48),dp(48))
+   setPadding(0,0,0,0)
+  })
+  header.addView(TextView(this).apply{
    text=title
    setTextColor(mint)
    textSize=19f
    maxLines=3
    setPadding(dp(12),dp(8),dp(8),dp(16))
    accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE
-  })
+  },LinearLayout.LayoutParams(0,-2,1f))
+  if(title==settingsTitle || title in sections){
+   header.addView(tab(w[4]){dialog.dismiss();searchSettings()}.apply{
+    setPadding(dp(8),0,dp(8),0)
+    layoutParams=LinearLayout.LayoutParams(-2,dp(48))
+   })
+  }
   val choices=ListView(this).apply{
    divider=null
    dividerHeight=dp(3)
@@ -96,16 +110,16 @@ class Main:Activity() {
    }
    setOnItemClickListener{_,_,i,_->dialog.dismiss();action(i)}
   }
-  sheet.addView(choices,LinearLayout.LayoutParams(-1,0,1f))
+  sheet.addView(choices,LinearLayout.LayoutParams(-1,if(mobile)-2 else 0,1f))
   dialog.setContentView(sheet)
   dialog.setCanceledOnTouchOutside(true)
   dialog.setOnCancelListener{back?.invoke()}
   dialog.window?.apply{
-   setGravity(Gravity.END)
+   setGravity(if(mobile)Gravity.CENTER else Gravity.END)
    setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
    setDimAmount(.32f)
    addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-   setLayout(minOf(dp(420),resources.displayMetrics.widthPixels),-1)
+   setLayout(minOf(dp(420),resources.displayMetrics.widthPixels-if(mobile)dp(32) else 0),if(mobile)-2 else -1)
   }
   dialog.show()
   choices.requestFocus()
@@ -291,6 +305,7 @@ class Main:Activity() {
     ORDER BY $order,m.id LIMIT ${size+1} OFFSET ${page*size}""",*args)}
    val itemsBefore=items
    items=data.take(size)
+   val compact=enabled("compact") && opt("grid")==0
    val labels=items.mapIndexed{i,row->
     val num=if(enabled("numbers"))row[8].ifEmpty{(page*size+i+1).toString()}+"   " else ""
     val extra=buildList{
@@ -310,14 +325,25 @@ class Main:Activity() {
    status.text="◉  Mundi   /   "+w[mode]+"   ·   "+if(labels.isEmpty())w[41] else
     (shelf?.name?.plus("   ") ?: "")+if(page>0 || data.size>size)"  "+(page+1) else ""
    val focusId=itemsBefore.getOrNull(list.selectedItemPosition)?.firstOrNull()?:current
+   list.verticalSpacing=dp(if(compact)1 else 5)
    list.adapter=object:ArrayAdapter<String>(this@Main,android.R.layout.simple_list_item_1,labels){
     override fun getView(i:Int,v:View?,parent:ViewGroup)= (super.getView(i,v,parent) as TextView).apply {
      layoutParams=AbsListView.LayoutParams(-1,-2)
      isSingleLine=false
      if(opt("grid")>0){setLines(4);ellipsize=android.text.TextUtils.TruncateAt.END}else{minLines=1;maxLines=8}
-     val pad=dp(listOf(3,10,17)[opt("density")])
+     val pad=dp(if(compact)3 else listOf(3,10,17)[opt("density")])
+     minHeight=dp(48)
+     if(compact){
+      maxLines=2
+      ellipsize=android.text.TextUtils.TruncateAt.END
+      val line=labels[i]
+      val start=line.indexOf('\n')+1
+      text=android.text.SpannableString(line).apply{
+       if(start>0)setSpan(android.text.style.RelativeSizeSpan(.8f),start,length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+      }
+     }
      setPadding(dp(12),pad,dp(8),pad)
-     textSize=prefs.getInt("size",18).toFloat()
+     textSize=prefs.getInt("size",if(compact)15 else 18).toFloat()
      paintCell(this,i<items.size && items[i][0]==current)
     }
    }

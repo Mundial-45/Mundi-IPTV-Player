@@ -71,6 +71,12 @@ class ReplayChecks {
 }
 
 class OptionsChecks {
+ @Test fun findPreference(){
+  val compact=byKey.getValue("compact")
+  assertTrue(compact in matchingSettings("  "+compact.title.uppercase()+"  "))
+  assertTrue(matchingSettings(" ").isEmpty())
+  assertTrue(matchingSettings("XXX0000").isEmpty())
+ }
  @Test fun optionsAreValid(){
   assertEquals(options.size,byKey.size)
   options.forEach{option->

@@ -49,6 +49,7 @@ val options=buildList {
  addOption(0,"start","Inicio|Start screen|Accueil|البداية",listOf(words[0],words[1],words[2],words[3],words[42]))
  addOption(0,"wrap","Zapping circular|Wrap zapping|Zapping en boucle|التنقل الدائري",toggle,1)
  addOption(0,"reverse","Invertir CH +/−|Reverse CH +/−|Inverser CH +/−|عكس القنوات")
+ addOption(0,"compact","Lista compacta|Compact list|Liste compacte|قائمة مضغوطة",toggle,1)
  addOption(1,"theme","Tema|Theme|Thème|المظهر",listOf("🌙","⬛","☀","🌊"))
  addOption(1,"accent","Color|Color|Couleur|اللون",listOf("🟢","🔵","🟡","🟣","🟠"))
  addOption(1,"width","Ancho de menú|Menu width|Largeur du menu|عرض القائمة",panelWidths.map{"$it%"},2)
@@ -107,4 +108,13 @@ fun sortOrder(index:Int)=when(index){
  6->"channelNo IS NULL,channelNo,m.title COLLATE NOCASE"
  7->"m.src,coalesce(m.ordinal,m.id)"
  else->"m.title COLLATE NOCASE"
+}
+
+fun matchingSettings(query:String):List<Option>{
+ val words=query.trim().split(Regex("\\s+")).filter{it.isNotBlank()}
+ if(words.isEmpty())return emptyList()
+ return options.filter{option->
+  val label=sections[option.group]+" "+option.title
+  words.all{label.contains(it,ignoreCase=true)}
+ }
 }

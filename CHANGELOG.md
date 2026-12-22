@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- Paneles móviles centrados, flecha para volver, búsqueda de ajustes y vista compacta con información secundaria.
 - Rueda de acciones con INFO y diagnóstico local copiable sin URL. Accesos de fuentes, perfiles y copias desde Ajustes.
 - Navegación lateral en pantallas anchas y panel de ajustes con retorno al nivel anterior.
 - Reproductor Android alternativo con pulsación prolongada, audio compatible sin DSP y vista previa sobre el catálogo en vertical.

@@ -97,7 +97,19 @@ class VideoTest {
        key(23)
        snap("program")
        key(4)
-       scenario.onActivity{it.timetable()}
+       lateinit var grid:android.app.AlertDialog
+       scenario.onActivity{grid=it.timetable()}
+       var hasChannel=false
+       val deadline=android.os.SystemClock.elapsedRealtime()+5000
+       while(!hasChannel && android.os.SystemClock.elapsedRealtime()<deadline){
+        Thread.sleep(100)
+        scenario.onActivity{
+         val views=ArrayList<android.view.View>()
+         grid.window!!.decorView.findViewsWithText(views,"Zeta",android.view.View.FIND_VIEWS_WITH_TEXT)
+         hasChannel=views.isNotEmpty()
+        }
+       }
+       assertTrue("EPG channel missing",hasChannel)
        snap("grid")
        key(4)
        scenario.onActivity{it.select(3)}

@@ -121,3 +121,16 @@ fun Main.remote(k:Int):Boolean{
  }
  return true
 }
+
+fun Main.searchSettings(){
+ form(settingsTitle,listOf(w[4])){input->
+  val matches=matchingSettings(input.first())
+  if(matches.isEmpty()){
+   message(w[41])
+   settings()
+  }else menu(w[4],matches.map{sections[it.group]+"  ›  "+it.title},back={settings()}){index->
+   val entry=matches[index]
+   section(entry.group,options.filter{it.group==entry.group}.indexOf(entry))
+  }
+ }
+}
