@@ -218,3 +218,18 @@ class PreferenceChecks{
   assertTrue(runCatching{LimitedPlaylist(bytes.inputStream(),2).readBytes()}.isFailure)
  }
 }
+
+class ProviderChecks{
+ @Test fun readerPrecedence(){
+  assertEquals(2,resolveReader(2,1,0,1))
+  assertEquals(1,resolveReader(null,1,2,0))
+  assertEquals(2,resolveReader(null,-1,2,0))
+  assertEquals(0,resolveReader(null,-1,-1,0))
+ }
+ @Test fun headers(){
+  assertEquals(mapOf("X-A" to "one:two","X-B" to "three"),customHeaders("X-A: one:two\nX-B: three"))
+  for(value in listOf("Host: bad","Accept","Connection: close","X-A: a\nx-a: b","a: \u0000b")){
+   assertThrows(IllegalArgumentException::class.java){customHeaders(value)}
+  }
+ }
+}

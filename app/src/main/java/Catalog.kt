@@ -12,9 +12,9 @@ data class Shelf(val source:String,val category:String,val provider:String,val c
 }
 
 fun Library.shelves(movie:Boolean,guard:String):List<Shelf> =
- rows("""SELECT m.src,m.genre,s.label,count(*) FROM media m JOIN sources s ON m.src=s.id
+ rows("""SELECT m.src,CASE WHEN s.flatList=1 THEN '' ELSE m.genre END,s.label,count(*) FROM media m JOIN sources s ON m.src=s.id
    WHERE s.enabled=1 AND m.hidden=0 AND m.movie=? $guard
-   GROUP BY m.src,m.genre ORDER BY m.src,min(coalesce(m.ordinal,m.id))""",if(movie)"1" else "0")
+   GROUP BY m.src,2 ORDER BY m.src,min(coalesce(m.ordinal,m.id))""",if(movie)"1" else "0")
  .map{Shelf(it[0],it[1],it[2],it[3].toInt())}
 
 fun Main.card(active:Boolean=false,light:Boolean=false):StateListDrawable{

@@ -33,9 +33,11 @@ class RedirectChecks {
  }
  @Test fun differentHostDropsHeaders(){
   val trace=mutableListOf<Reply>()
-  download("https://a.invalid/demo","custom","private"){url->
+  download("https://a.invalid/demo","custom","private",attributes=mapOf("X-Test" to "value")){url->
    (if(trace.isEmpty())Reply(url,301,"//b.invalid/demo") else Reply(url,200,null)).also{trace.add(it)}
   }.close()
+  assertEquals("value",trace.first().getRequestProperty("X-Test"))
+  assertNull(trace.last().getRequestProperty("X-Test"))
   assertNull(trace.last().getRequestProperty("Referer"))
   assertNotEquals("custom",trace.last().getRequestProperty("User-Agent"))
  }

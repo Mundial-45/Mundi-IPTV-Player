@@ -26,7 +26,7 @@ fun Library.export(output:OutputStream,password:String,prefs:SharedPreferences){
    }
   }
   // Appendix after original tables. Backups without it retain their old defaults.
-  out.writeByte(2)
+  out.writeByte(3)
   val extra=options.filter{it.key!="sleep"}
   out.writeInt(extra.size)
   extra.forEach{
@@ -53,6 +53,12 @@ fun Library.export(output:OutputStream,password:String,prefs:SharedPreferences){
    }
    out.writeBoolean(false)
   }
+  for(row in rows("SELECT id,$sourceFields FROM sources")){
+   out.writeBoolean(true)
+   out.writeLong(row.first().toLong())
+   row.drop(1).forEachIndexed{i,v->out.writeUTF(if(i>=sourceDefaults.size && v.isNotEmpty())open(v) else v)}
+  }
+  out.writeBoolean(false)
  }
 }
 fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
@@ -78,7 +84,7 @@ fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
    }
    val extension=data.read()
    if(extension!=-1){
-    require(extension in 1..2)
+    require(extension in 1..3)
     val count=data.readInt()
     require(count in 0..500)
     repeat(count){
@@ -96,9 +102,18 @@ fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
      val template=data.readUTF()
      exec("UPDATE media SET channelNo=nullif(?,0),customEpg=?,customGenre=?,replay=? WHERE id=?",n,epg,genre,if(template.isEmpty())"" else seal(template),id)
     }
-    if(extension==2)while(data.readBoolean()){
+    if(extension>=2)while(data.readBoolean()){
      val id=data.readLong()
      exec("UPDATE media SET ordinal=? WHERE id=?",data.readLong(),id)
+    }
+    if(extension>=3)while(data.readBoolean()){
+     val id=data.readLong()
+     for(key in sourceDefaults.keys)exec("UPDATE sources SET $key=? WHERE id=?",data.readUTF().toInt(),id)
+     for(key in sourceSecrets){
+      val value=data.readUTF()
+      if(key=="attributes")customHeaders(value)
+      if(value.isNotEmpty())exec("UPDATE sources SET $key=? WHERE id=?",seal(value),id)
+     }
     }
     require(data.read()==-1)
    }

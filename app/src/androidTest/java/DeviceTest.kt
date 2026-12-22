@@ -45,6 +45,8 @@ class DeviceTest {
    Library(ctx,name).use{db->
     db.load("Example","https://example.invalid/stream.ts","","",direct=true)
     db.exec("UPDATE media SET channelNo=27,customGenre=1")
+    db.exec("UPDATE sources SET reader=2,flatList=1,attributes=?,xml5=?",db.seal("X-Test: demo"),db.seal("https://example.invalid/guide"))
+
     options.forEach{option->prefs.edit().putInt("opt."+option.key,option.choices.lastIndex).apply()}
     prefs.edit().putInt("opt.grid",2).putInt("opt.sleep",1).apply()
     val out=java.io.ByteArrayOutputStream()
@@ -52,6 +54,10 @@ class DeviceTest {
     prefs.edit().clear().apply()
     db.exec("DELETE FROM media")
     db.restore(out.toByteArray().inputStream(),pass,prefs)
+    val source=db.rows("SELECT id,reader,flatList FROM sources").single()
+    assertEquals(listOf("2","1"),source.drop(1))
+    assertEquals("X-Test: demo",db.secret(source[0],"attributes"))
+    assertEquals("https://example.invalid/guide",db.secret(source[0],"xml5"))
     assertEquals("27",db.rows("SELECT channelNo FROM media").single().single())
     assertEquals(2,prefs.getInt("opt.grid",0))
     assertFalse(prefs.contains("opt.sleep"))
@@ -69,7 +75,7 @@ class DeviceTest {
    val data=listOf("302","#EXTM3U\n#EXTINF:-1 tvg-id=\"demo\",Demo\ndemo.ts\n",
     """<tv><programme channel="demo" start="20260101000000 +0000" stop="20260101010000 +0000"><title>Demo</title></programme></tv>""")
    thread(isDaemon=true){
-    for(body in data)(try{server.accept()}catch(e:java.net.SocketException){if(server.isClosed) return@thread else throw e}).use{socket->
+    for(body in data+listOf(data.last(),data.last().replace("Demo","Extra").replace("demo","extra")))(try{server.accept()}catch(e:java.net.SocketException){if(server.isClosed) return@thread else throw e}).use{socket->
      val input=socket.getInputStream().bufferedReader()
      while(!input.readLine().isNullOrEmpty())Unit
      if(body=="302")socket.getOutputStream().write("HTTP/1.1 302 Found\r\nLocation: /final/list.m3u\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
@@ -82,7 +88,13 @@ class DeviceTest {
     assertNotEquals(url+"final/demo.ts",row[1])
     assertEquals(url+"final/demo.ts",db.open(row[1]))
     db.guide(row[0],url)
-    assertEquals("Demo",db.rows("SELECT title FROM guide WHERE src=?",row[0]).single()[0])
+    db.guide(row[0],url+"two",2)
+    assertEquals(2,db.rows("SELECT title FROM guide WHERE src=?",row[0]).size)
+    val time=db.rows("SELECT min(beginAt) FROM guide WHERE src=?",row[0]).single()[0].toLong()
+    db.timeOffset(row[0],30)
+    assertEquals(time+1800000,db.rows("SELECT min(beginAt) FROM guide WHERE src=?",row[0]).single()[0].toLong())
+    db.timeOffset(row[0],0)
+    assertEquals("Demo",db.rows("SELECT title FROM guide WHERE src=? AND epg='demo'",row[0]).single()[0])
     try{
      ActivityScenario.launch(Main::class.java).use { scenario->
       instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_LEFT)

@@ -15,7 +15,7 @@ val engineTitle=tr("Lector interno|Internal player|Lecteur interne|المشغل 
 
 val vlcLabel=tr("Reproducir con VLC|Play with VLC|Lire avec VLC|تشغيل بواسطة VLC")
 fun Main.chooseEngine(id:String){
- val selected=prefs.getInt("reader.$id",opt("engine")).coerceIn(0,2)
+ val selected=if(enabled("rememberEngine"))prefs.getInt("reader.$id",3).coerceIn(0,3) else 3
  menu(engineTitle,engines+auto,selected){i->
   val edit=prefs.edit()
   if(i==3 || !enabled("rememberEngine"))edit.remove("reader.$id") else edit.putInt("reader.$id",i)

@@ -13,18 +13,20 @@ import javax.crypto.*
 import javax.crypto.spec.GCMParameterSpec
 import org.xmlpull.v1.XmlPullParser
 
-class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,6),java.io.Closeable {
+class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,7),java.io.Closeable {
  private val prefs by lazy{ctx.getSharedPreferences("ui"+profile,0)}
  private val lockTable="CREATE TABLE locks(kind TEXT,value TEXT,PRIMARY KEY(kind,value))"
  override fun onCreate(db:SQLiteDatabase) {
   db.execSQL(lockTable)
   db.execSQL("CREATE TABLE sources(id INTEGER PRIMARY KEY, label TEXT, addr TEXT, agent TEXT, ref TEXT, enabled INTEGER DEFAULT 1,direct INTEGER DEFAULT 0,xml TEXT)")
+  addProperties(db)
   db.execSQL("CREATE TABLE media(id INTEGER PRIMARY KEY, src INTEGER, title TEXT, genre TEXT, epg TEXT, addr TEXT, movie INTEGER, fav INTEGER DEFAULT 0, seen INTEGER DEFAULT 0, pos INTEGER DEFAULT 0, tone INTEGER DEFAULT -1, hidden INTEGER DEFAULT 0, token TEXT, ordinal INTEGER, replay TEXT, channelNo INTEGER,customEpg INTEGER DEFAULT 0,customGenre INTEGER DEFAULT 0, UNIQUE(src,token))")
   db.execSQL("CREATE INDEX channels ON media(src,epg)")
   db.execSQL("CREATE TABLE guide(src INTEGER, epg TEXT, beginAt INTEGER, finish INTEGER, title TEXT, details TEXT)")
   db.execSQL("CREATE INDEX programs ON guide(src,epg,finish)")
  }
  override fun onUpgrade(db:SQLiteDatabase,old:Int,new:Int){
+  if(old<7)addProperties(db)
   if(old<6)db.execSQL("ALTER TABLE media ADD COLUMN ordinal INTEGER")
   if(old<5)db.execSQL(lockTable)
   if(old<4){
@@ -34,6 +36,10 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
   }
   if(old<3)db.execSQL("ALTER TABLE media ADD COLUMN replay TEXT")
   if(old<2)db.execSQL("ALTER TABLE sources ADD COLUMN xml TEXT")
+ }
+ private fun addProperties(db:SQLiteDatabase){
+  for((key,value) in sourceDefaults)db.execSQL("ALTER TABLE sources ADD COLUMN $key INTEGER NOT NULL DEFAULT $value")
+  for(key in sourceSecrets)db.execSQL("ALTER TABLE sources ADD COLUMN $key TEXT")
  }
  private val key by lazy {
   val ks=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
@@ -55,17 +61,19 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
   buildList {while(c.moveToNext()) add(List(c.columnCount){c.getString(it).orEmpty()})}
  }
  fun exec(sql:String,vararg args:Any)=writableDatabase.execSQL(sql,args)
- private fun stream(url:String,agent:String,ref:String,resolved:(String)->Unit={}):InputStream {
+ private fun stream(url:String,agent:String,ref:String,attributes:Map<String,String> = emptyMap(),resolved:(String)->Unit={}):InputStream {
   if(url.startsWith("content:")) return requireNotNull(ctx.contentResolver.openInputStream(Uri.parse(url)))
   if(!url.startsWith("https://") && !url.startsWith("http://"))throw SourceError(Issue.SCHEME)
-  return download(url,agent.ifBlank{prefs.getString("agent","").orEmpty()},ref,resolved)
+  return download(url,agent.ifBlank{prefs.getString("agent","").orEmpty()},ref,resolved,attributes)
  }
  fun load(label:String,url:String,agent:String,ref:String,id:String="",direct:Boolean=false):kotlin.Pair<Int,Int> {
   val db=writableDatabase
   db.beginTransactionNonExclusive()
   try {
    if(id.isEmpty()) exec("INSERT INTO sources(label,addr,agent,ref,direct) VALUES(?,?,?,?,?)",label,seal(url),seal(agent),seal(ref),if(direct)1 else 0)
+   if(id.isNotEmpty())exec("UPDATE sources SET label=?,addr=?,agent=?,ref=? WHERE id=?",label,seal(url),seal(agent),seal(ref),id)
    val src=id.ifEmpty{rows("SELECT last_insert_rowid()").first()[0]}
+   val attributes=customHeaders(secret(src,"attributes"))
    exec("CREATE TEMP TABLE pending(title,genre,epg,addr,movie,hash TEXT PRIMARY KEY,replay TEXT)")
    val insert=db.compileStatement("INSERT OR IGNORE INTO pending VALUES(?,?,?,?,?,?,?)")
    var count=0
@@ -79,11 +87,11 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     if(direct) add(Entry(label,"","",url))
     else if("/player_api.php?username=" in url) {
      val client=Xtream.parse(url)
-     client.read(url.substringAfterLast("&catalog="),{stream(it,agent,ref).reader()},::add)
+     client.read(url.substringAfterLast("&catalog="),{stream(it,agent,ref,attributes).reader()},::add)
     }
     else {
      var base=url
-     stream(url,agent,ref){base=it}.use{input->
+     stream(url,agent,ref,attributes){base=it}.use{input->
       val limit=listOf(0,10,25,50,100,150,250)[choice("fileLimit",prefs.getInt("opt.fileLimit",0))]
       val raw=unpack(input)
       playlist((if(limit==0)raw else LimitedPlaylist(raw,limit*1024L*1024L)).reader(),base){entry->
@@ -102,13 +110,25 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    return counts[0].toInt() to counts[1].toInt()
   } finally {db.endTransaction()}
  }
- fun guide(src:String,url:String) {
+ fun guide(src:String,url:String,slot:Int=1) {
+  require(slot in 1..5)
+  val column=if(slot==1)"xml" else "xml$slot"
+  reloadGuides(src,column,url)
+ }
+ fun reloadGuides(src:String,column:String="",url:String="") {
   val db=writableDatabase
   db.beginTransactionNonExclusive()
   try {
+   if(column.isNotEmpty()){
+    require(column in xmlColumns)
+    exec("UPDATE sources SET $column=? WHERE id=?",if(url.isBlank())"" else seal(url),src)
+   }
+   val urls=xmlColumns.map{secret(src,it)}.filter(String::isNotBlank).distinct()
+   val shift=rows("SELECT minuteShift FROM sources WHERE id=?",src).single()[0].toLong()*60000L
    exec("DELETE FROM guide WHERE src=?",src)
+   for(link in urls){
    var count=0
-   stream(url,"","").buffered().use { raw ->
+   stream(link,"","").buffered().use { raw ->
     raw.mark(2)
     val gz=raw.read()==31 && raw.read()==139
     raw.reset()
@@ -127,14 +147,15 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
        "desc"->desc=p.nextText()
       }
      }
-     exec("INSERT INTO guide VALUES(?,?,?,?,?,?)",src,channel,start,end,title,desc)
+     exec("INSERT INTO guide VALUES(?,?,?,?,?,?)",src,channel,start+shift,end+shift,title,desc)
      count++
     }
    }
    require(count>0)
+   }
    val days=listOf(0,1,2,3,7,14,30)[choice("retention",prefs.getInt("opt.retention",0))]
    if(days>0)exec("DELETE FROM guide WHERE src=? AND finish<?",src,System.currentTimeMillis()-days*86400000L)
-   exec("UPDATE sources SET xml=? WHERE id=?",seal(url),src)
+   if(urls.size>1)exec("DELETE FROM guide WHERE src=? AND rowid NOT IN (SELECT min(rowid) FROM guide WHERE src=? GROUP BY epg,beginAt,finish)",src,src)
    db.setTransactionSuccessful()
   } finally {db.endTransaction()}
   prefs.edit().putLong("xmlStamp",System.currentTimeMillis()).apply()

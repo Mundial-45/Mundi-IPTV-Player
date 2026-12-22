@@ -112,7 +112,7 @@ private fun Main.action(key:String,back:()->Unit){
    val requests=db.rows("SELECT id,label,addr,agent,ref,direct,xml FROM sources WHERE enabled=1")
    var count=0
    for(s in requests){
-    if(key=="reload" && s[6].isNotEmpty()){db.guide(s[0],db.open(s[6]));count++}
+    if(key=="reload" && db.hasGuide(s[0])){db.reloadGuides(s[0]);count++}
     if(key=="refresh" && s[5]=="0"){db.load(s[1],db.open(s[2]),db.open(s[3]),db.open(s[4]),s[0]);count++}
    }
    if(count==0)throw SourceError(Issue.EMPTY)

@@ -123,6 +123,23 @@ class VideoTest {
        scenario.onActivity{it.sources()}
        snap("sources")
        key(4)
+       scenario.onActivity{it.sourceActions(src)}
+       snap("sourceactions")
+       key(20)
+       key(23)
+       snap("sourceproperties")
+       key(23)
+       snap("sourcereader")
+       key(4)
+       Thread.sleep(400)
+       repeat(14){key(20)}
+       snap("sourceguide")
+       key(4)
+       Thread.sleep(400)
+       key(4)
+       Thread.sleep(400)
+       key(4)
+
        scenario.onActivity{it.navigate(50)}
        snap("interval")
        key(4)

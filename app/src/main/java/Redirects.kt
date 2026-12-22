@@ -24,6 +24,7 @@ private fun destination(base:URL,location:String?,status:Int):URL {
 internal fun download(
  url:String,agent:String,referer:String,
  resolved:(String)->Unit={},
+ attributes:Map<String,String> = emptyMap(),
  connect:(URL)->HttpURLConnection={it.openConnection() as HttpURLConnection}
 ):InputStream{
  var current=URL(url)
@@ -38,6 +39,7 @@ internal fun download(
    connection.connectTimeout=12000
    connection.readTimeout=20000
    connection.setRequestProperty("User-Agent",if(customHeaders && agent.isNotBlank())agent else "Mundi-IPTV-Player/0.1 (Android)")
+   if(customHeaders)attributes.forEach{(key,value)->connection.setRequestProperty(key,value)}
    if(customHeaders && referer.isNotBlank())connection.setRequestProperty("Referer",referer)
    val status=connection.responseCode
    if(status in redirectCodes){

@@ -80,7 +80,7 @@ class Main:Activity() {
   if(playerMenu)dialog.setOnDismissListener{video.controllerShowTimeoutMs=timeouts[opt("hud")]*1000}
 
   val mobile=resources.configuration.screenWidthDp<600
-  val preferences=pages.values.any{it.title==title} || byKey.values.any{it.title==title}
+  val preferences=title.startsWith(propertiesTitle) || pages.values.any{it.title==title} || byKey.values.any{it.title==title}
   val sheet=box().apply{
    background=android.graphics.drawable.GradientDrawable().apply{
     setColor(if(preferences)Color.rgb(21,52,63) else Color.rgb(13,28,48))
@@ -314,7 +314,7 @@ class Main:Activity() {
      for(row in db.rows("SELECT id,label,addr,agent,ref,direct,xml FROM sources WHERE enabled=1")){
       ensureActive()
       if(row[5]=="0")runCatching{db.load(row[1],db.open(row[2]),db.open(row[3]),db.open(row[4]),row[0])}.onFailure{errors++}
-      if(row[6].isNotEmpty())runCatching{db.guide(row[0],db.open(row[6]))}.onFailure{errors++}
+      if(db.hasGuide(row[0]))runCatching{db.reloadGuides(row[0])}.onFailure{errors++}
      }
      errors
     }
@@ -334,7 +334,7 @@ class Main:Activity() {
    showShelves(shelves)
    val shelf=selectedShelf
    val filter=when(mode){
-    0,1->if(flat)"movie=$mode" else "movie=$mode AND m.src=? AND genre=?";2->"fav=1";3->"seen>0";42->"movie=1 AND pos>0"
+    0,1->if(flat)"movie=$mode" else "movie=$mode AND m.src=? AND (s.flatList=1 OR genre=?)";2->"fav=1";3->"seen>0";42->"movie=1 AND pos>0"
     4->"(m.title LIKE ? OR genre LIKE ? OR EXISTS(SELECT 1 FROM guide g WHERE g.src=m.src AND g.epg=m.epg AND g.title LIKE ?))"
     18->"genre=?";else->"1"
    }
@@ -355,7 +355,7 @@ class Main:Activity() {
    updateModules()
    val size=shelfSizes[opt("page")]
    val now=guideTime()
-   val order=if(mode==3 || mode==42)"seen DESC" else (if(enabled("favFirst"))"fav DESC," else "")+sortOrder(opt("sort"))
+   val order=if(mode==3 || mode==42)"seen DESC" else (if(enabled("favFirst"))"fav DESC," else "")+"CASE WHEN s.alphabetic=1 THEN m.title END COLLATE NOCASE,"+sortOrder(opt("sort"))
    val fold=if(enabled("unique"))"GROUP BY m.title COLLATE NOCASE HAVING m.id=min(m.id)" else ""
    val upcoming=1+opt("upcoming")
    val localIp=if(enabled("showIp"))withContext(Dispatchers.IO){localAddress()} else ""
@@ -449,17 +449,21 @@ class Main:Activity() {
  fun guide(row:Row){
   val id=row[0]
   scope.launch{
-     val template=withContext(Dispatchers.IO){
-      db.rows("SELECT replay FROM media WHERE id=?",id).firstOrNull()?.firstOrNull()?.takeIf{it.isNotBlank()}?.let(db::open)
-     }
-     val programs=withContext(Dispatchers.IO){db.rows("SELECT beginAt,finish,title,details FROM guide WHERE src=? AND epg=? AND finish>? ORDER BY beginAt LIMIT 400",row[4],row[5],(guideTime()-(if(template==null)0L else archiveDays[opt("days")]*86400000L)).toString())}
+     val config=withContext(Dispatchers.IO){
+      val r=db.rows("SELECT m.replay,s.archiveLimit,s.archiveMode,s.minuteShift FROM media m JOIN sources s ON m.src=s.id WHERE m.id=?",id).firstOrNull()?:return@withContext null
+      listOf(r[0].takeIf{it.isNotBlank()}?.let(db::open).orEmpty())+r.drop(1)
+     }?:return@launch
+     val template=config[0].takeIf{it.isNotBlank() && config[2]!="1"}
+     val days=config[1].toInt().takeIf{it>0}?:archiveDays[opt("days")]
+     val offset=config[3].toLong()*60000L
+     val programs=withContext(Dispatchers.IO){db.rows("SELECT beginAt,finish,title,details FROM guide WHERE src=? AND epg=? AND finish>? ORDER BY beginAt LIMIT 400",row[4],row[5],(guideTime()-(if(template==null)0L else days*86400000L)).toString())}
      val fmt=SimpleDateFormat(if(opt("clock")==0)"EEE dd HH:mm" else "EEE dd hh:mm a",java.util.Locale.getDefault())
      if(programs.isEmpty())message(w[41]) else menu(row[1],programs.map{fmt.format(Date(it[0].toLong()+corrections[opt("shift")]*60000L))+"  "+it[2]}){i->
       val p=programs[i]
       val percent=((guideTime()-p[0].toLong())*100/(p[1].toLong()-p[0].toLong()).coerceAtLeast(1)).coerceIn(0,100)
       val dialog=AlertDialog.Builder(this@Main).setTitle(p[2]+" · $percent%").setMessage(p[3]).setPositiveButton("OK",null)
       if(template!=null && p[1].toLong()<=guideTime()){
-       val url=runCatching{replay(template,p[0].toLong(),p[1].toLong(),guideTime())}.getOrNull()
+       val url=runCatching{replay(template,p[0].toLong()-offset,p[1].toLong()-offset,guideTime())}.getOrNull()
        if(url!=null)dialog.setNeutralButton("▶ Catch-up"){_,_->play(id,url)}
       }
       dialog.show()
@@ -519,23 +523,7 @@ class Main:Activity() {
    val data=withContext(Dispatchers.IO){db.rows("SELECT id,label,enabled,addr,agent,ref,direct FROM sources")}
    menu(w[5],listOf("+ "+w[8])+data.map{(if(it[2]=="1")"✓ " else "× ")+it[1]}){index->
     if(index==0)add() else {
-     val s=data[index-1]
-     val id=s[0]
-     menu(s[1],listOf(w[13],"XMLTV · URL","XMLTV · "+w[9],w[14])+if(s[6]=="0") listOf(w[12]) else emptyList()){
-      when(it){
-       0->work{db.exec("UPDATE sources SET enabled=1-enabled WHERE id=?",id)}
-       1->form("XMLTV",listOf("URL")){work{db.guide(id,it[0])}}
-       2->pick(id)
-       3->AlertDialog.Builder(this@Main).setTitle(w[14]+" "+s[1]+"?").setPositiveButton("OK"){_,_->
-        work{
-         db.exec("DELETE FROM media WHERE src=?",id)
-         db.exec("DELETE FROM guide WHERE src=?",id)
-         db.exec("DELETE FROM sources WHERE id=?",id)
-        }
-       }.show()
-       4->work{db.load(s[1],db.open(s[3]),db.open(s[4]),db.open(s[5]),id)}
-      }
-     }
+     sourceActions(data[index-1][0])
     }
    }
   }
@@ -656,12 +644,6 @@ class Main:Activity() {
  var inArchive=false
  var watch:Job?=null
  fun play(id:String,archive:String?=null,attempt:Int=0,preferSoftware:Boolean=false,resumeAt:Long?=null,forcedEngine:Int?=null){
-  if(attempt==0 && archive==null){
-   val default=opt("engine")
-   val engine=forcedEngine?:if(enabled("rememberEngine"))prefs.getInt("reader.$id",default) else default
-   if(engine==1)return androidPlayback(id)
-   if(engine==2)return vlcPlayback(id)
-  }
   watch?.cancel()
   reconnect?.cancel()
   pendingZap?.cancel()
@@ -670,9 +652,17 @@ class Main:Activity() {
   playbackJob=scope.launch{
    try{
     val info=withContext(Dispatchers.IO){
-     val r=db.rows("""SELECT m.addr,agent,ref,movie,pos,tone FROM media m JOIN sources s ON s.id=m.src
+     val r=db.rows("""SELECT m.addr,agent,ref,movie,pos,tone,s.reader FROM media m JOIN sources s ON s.id=m.src
       WHERE m.id=? AND enabled=1 AND hidden=0 ${limitSql()}""",id).first()
      r.take(3).map{db.open(it)}+r.drop(3)
+    }
+    if(attempt==0 && archive==null){
+     val engine=resolveReader(forcedEngine,if(enabled("rememberEngine"))prefs.getInt("reader.$id",-1) else -1,info[6].toInt(),opt("engine"))
+     if(engine!=0){
+      playbackJob=null
+      if(engine==1)androidPlayback(id) else vlcPlayback(id)
+      return@launch
+     }
     }
     if(attempt==0 && id==current && player!=null && !inArchive && archive==null && player?.playerError==null && player?.playbackState==Player.STATE_READY){
      full()

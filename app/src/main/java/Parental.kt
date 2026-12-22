@@ -19,7 +19,7 @@ fun Main.limitSql():String{
  val affix=prefs.getString("removeAffix","").orEmpty()
  val pattern=android.database.DatabaseUtils.sqlEscapeString(affix)
  val filter=if(affix.isEmpty())"" else " AND substr(m.title,1,length($pattern))!=$pattern AND substr(m.title,-length($pattern))!=$pattern"
- return adult+filter+if(enabled("hideSD"))" AND upper(' '||m.title||' ') NOT LIKE '% SD %'" else ""
+ return " AND (s.liveEnabled=1 OR m.movie=1)"+adult+filter+if(enabled("hideSD"))" AND upper(' '||m.title||' ') NOT LIKE '% SD %'" else ""
 }
 fun Main.lockNow(){
  unlocked=false
