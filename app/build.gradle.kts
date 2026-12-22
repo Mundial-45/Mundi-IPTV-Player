@@ -4,7 +4,7 @@ android {
  compileSdk=35
  val lite=project.hasProperty("lite")
  buildFeatures { buildConfig=true }
- if(lite)packaging.jniLibs.excludes.add("**/libvlc*.so")
+ if(lite)packaging.jniLibs.excludes.addAll(listOf("**/libvlc*.so","**/libc++_shared.so"))
  defaultConfig {
   buildConfigField("boolean","LITE",lite.toString())
   applicationId="com.mundi.iptvplayer"

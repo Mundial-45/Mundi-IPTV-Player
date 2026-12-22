@@ -6,7 +6,15 @@ expected=$(cat ci/signing.sha256)
 [[ $expected =~ ^[0-9a-f]{64}$ ]]
 version=${1:?versionCode}
 dir=app/build/outputs/apk/release
-for abi in universal arm64-v8a armeabi-v7a; do
+variants=(universal arm64-v8a armeabi-v7a)
+if [[ -f "$dir/app-lite-release.apk" ]]; then
+  variants+=(lite)
+  unzip -Z1 "$dir/app-lite-release.apk" > "$dir/lite-entries.txt"
+  if grep -Eq '/libvlc(jni)?[.]so$' "$dir/lite-entries.txt"; then exit 1; fi
+fi
+files=()
+for abi in "${variants[@]}"; do
+  files+=("app-$abi-release.apk")
   apk="$dir/app-$abi-release.apk"
   certificate=$("$tools/apksigner" verify --print-certs "$apk")
   actual=$(awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}' <<<"$certificate")
@@ -17,4 +25,4 @@ for abi in universal arm64-v8a armeabi-v7a; do
   if grep -q '^application-debuggable' <<<"$info"; then exit 1; fi
   echo "$abi · $actual"
 done
-(cd "$dir"; sha256sum app-{universal,arm64-v8a,armeabi-v7a}-release.apk > SHA256SUMS)
+(cd "$dir"; sha256sum "${files[@]}" > SHA256SUMS)

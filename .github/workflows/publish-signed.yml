@@ -25,7 +25,9 @@ jobs:
           test "$(git rev-parse FETCH_HEAD)" = "$revision"
           dir=app/build/outputs/apk/release
           mkdir -p "$dir"
-          for abi in universal arm64-v8a armeabi-v7a; do
+          variants=(universal arm64-v8a armeabi-v7a)
+          if grep -q ' app-lite-release.apk$' ci/signed-checksums.txt; then variants+=(lite); fi
+          for abi in "${variants[@]}"; do
             name=app-$abi-release.apk
             for part in $(git ls-tree --name-only FETCH_HEAD | grep "^$name\.[a-z][a-z]$" | sort); do
               git show "FETCH_HEAD:$part"
