@@ -15,13 +15,13 @@ val engineTitle=tr("Lector interno|Internal player|Lecteur interne|المشغل 
 
 val vlcLabel=tr("Reproducir con VLC|Play with VLC|Lire avec VLC|تشغيل بواسطة VLC")
 fun Main.chooseEngine(id:String){
- val selected=if(enabled("rememberEngine"))prefs.getInt("reader.$id",3).coerceIn(0,3) else 3
- menu(engineTitle,engines+auto,if(selected in engines.indices)selected else engines.size){i->
+ val selected=if(enabled("rememberEngine"))readerIds.indexOf(prefs.getInt("reader.$id",-1)) else -1
+ menu(engineTitle,engines+tr("Heredar del proveedor|Inherit provider|Hériter du fournisseur|اتبع المزود"),if(selected in engines.indices)selected else engines.size){i->
   val edit=prefs.edit()
-  if(i==engines.size || !enabled("rememberEngine"))edit.remove("reader.$id") else edit.putInt("reader.$id",i)
+  if(i==engines.size || !enabled("rememberEngine"))edit.remove("reader.$id") else edit.putInt("reader.$id",readerIds[i])
   edit.apply()
   alternative?.dismiss()
-  if(i==engines.size)play(id) else play(id,forcedEngine=i)
+  if(i==engines.size)play(id) else play(id,forcedEngine=readerIds[i])
  }
 }
 fun Main.vlcPlayback(id:String){
@@ -42,7 +42,7 @@ fun Main.vlcPlayback(id:String){
   fun close(){
    if(closed)return
    closed=true
-   if(alternative===dialog)alternative=null
+    if(alternative===dialog){alternative=null;liveWindow?.dismiss()}
    if(vlcPlayer===reader)vlcPlayer=null
    val p=reader
    val lib=core

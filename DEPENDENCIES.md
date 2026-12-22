@@ -63,3 +63,10 @@ Licencias declaradas en los POM de la compilación.
 | org.jetbrains.kotlinx:kotlinx-coroutines-bom | 1.9.0 | [The Apache Software License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) |
 | org.jetbrains.kotlinx:kotlinx-coroutines-core | 1.9.0 | [The Apache Software License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) |
 | org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm | 1.9.0 | [The Apache Software License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) |
+
+## 0.1.24
+
+El código de Mundi IPTV Player se distribuye bajo [GPLv3](LICENSE). Las bibliotecas conservan sus licencias respectivas. Las fuentes correspondientes al código distribuido se encuentran en la etiqueta de esta versión, con los scripts de compilación y los siguientes proyectos externos.
+
+- [Jellyfin media3-ffmpeg-decoder 1.5.0+1](https://github.com/jellyfin/jellyfin-androidx-media/tree/9bbeb8b73a05ec3f09751a6589cc87ce651585d6), GPLv3. El script build.sh especifica los decodificadores. Para reconstruir, clonar esa revisión con los submódulos [FFmpeg](https://github.com/FFmpeg/FFmpeg/tree/b98349b2055a93b2a22381bc1a4c09c229f2b3cb) y [Media3](https://github.com/androidx/media/tree/df887a942222914836081f868067960eb0149547) en las revisiones indicadas por git.
+- [OkHttp 4.12.0](https://github.com/square/okhttp/tree/parent-4.12.0) bajo Apache 2.0 y [Media3 datasource-okhttp y exoplayer-smoothstreaming 1.5.1](https://github.com/androidx/media/tree/1.5.1) bajo Apache 2.0.

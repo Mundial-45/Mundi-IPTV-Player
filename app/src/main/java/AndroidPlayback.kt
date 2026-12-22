@@ -76,7 +76,7 @@ fun Main.androidPlayback(id:String){
     screen.removeCallbacks(timeout)
     controller.hide()
     screen.stopPlayback()
-    if(alternative===dialog)alternative=null
+    if(alternative===dialog){alternative=null;liveWindow?.dismiss()}
    }
    alternative=dialog
    dialog.show()

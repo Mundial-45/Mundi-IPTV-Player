@@ -37,8 +37,10 @@ android {
 }
 dependencies {
  implementation("org.videolan.android:libvlc-all:3.6.5")
+ implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.5.0+1")
+ implementation("com.squareup.okhttp3:okhttp:4.12.0")
  implementation("com.google.code.gson:gson:2.11.0")
- for(module in listOf("exoplayer","exoplayer-hls","exoplayer-dash","exoplayer-rtsp","datasource-rtmp","ui"))
+ for(module in listOf("exoplayer","exoplayer-hls","exoplayer-dash","exoplayer-rtsp","datasource-rtmp","datasource-okhttp","exoplayer-smoothstreaming","ui"))
   implementation("androidx.media3:media3-$module:1.5.1")
  implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
  androidTestImplementation("androidx.test:runner:1.6.2")

@@ -43,7 +43,7 @@ val shortNames=listOf("CH +","CH −","Menu","◀◀","▶▶",tr("Rojo|Red|Roug
 val heldKeys=listOf(9,10,11,12,13,2)
 val keyNames=shortNames+heldKeys.map{tr("Pulsación larga|Long press|Appui long|ضغط مطول")+" · "+shortNames[it]}
 val remoteOrder=listOf(9,10,11,12,13,5,6,7,8,14,15,16,17,18,2,0,1,19,20,21,22,3,4)+heldKeys.indices.map{shortNames.size+it}
-val remoteDefaults=listOf(1,2,5,0,0,24,18,19,9,5,2,1,10,18,15,14,25,3,13,2,1,9,0,23,21,43,19,20,5)
+val remoteDefaults=listOf(1,2,5,0,0,24,18,19,9,10,2,1,10,10,15,14,25,3,13,2,1,9,0,23,21,43,19,20,5)
 val sleepTimes=listOf(0,15,30,45,60,90,120,180)
 val corrections=(-24..28).map{it*30}
 val seekSteps=listOf(5,10,15,30,60,120)
@@ -58,7 +58,19 @@ val shelfSizes=listOf(25,50,100,200)
 val archiveDays=listOf(1,2,3,5,7,14)
 
 data class Option(val group:Int,val key:String,val title:String,val choices:List<String>,val default:Int=0)
-val engines=listOf("Media3 · ExoPlayer","Android · MediaPlayer","VLC · LibVLC").take(if(BuildConfig.LITE)2 else 3)
+const val FAST=3
+const val CLASSIC=4
+const val ADAPTIVE=5
+val readerNames=listOf("Media3 · ExoPlayer","Android · MediaPlayer","VLC · LibVLC","Mundi Fast","Mundi Classic",auto+" · Mundi")
+val readerIds=readerNames.indices.filter{it!=2 || !BuildConfig.LITE}
+val engines=readerIds.map{readerNames[it]}
+fun storedChoice(key:String,index:Int)=if(key=="engine")readerIds[index] else index
+fun profileFallback(reader:Int,lite:Boolean)=when(reader){
+ ADAPTIVE->CLASSIC
+ 1->if(lite)0 else 2
+ 2->null
+ else->if(lite)null else 2
+}
 val audioOffsets=listOf(0,-1000,-500,-250,-100,-50,50,100,250,500,1000)
 val options=buildList {
  fun addOption(group:Int,key:String,title:String,choices:List<String> =toggle,default:Int=0){
@@ -176,6 +188,7 @@ val options=buildList {
 val byKey=options.associateBy{it.key}
 fun choice(key:String,value:Int?):Int{
  val o=byKey.getValue(key)
+ if(key=="engine")return readerIds.indexOf(value).takeIf{it>=0}?:o.default
  return value?.takeIf{it in o.choices.indices}?:o.default
 }
 fun sortOrder(index:Int)=when(index){

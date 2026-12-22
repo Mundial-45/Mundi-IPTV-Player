@@ -51,6 +51,7 @@ fun Main.diagnostics(){
   add("${metrics.widthPixels} × ${metrics.heightPixels} · ${metrics.densityDpi} dpi")
   if(p!=null){
    p.videoFormat?.let{add("${it.sampleMimeType} · ${it.width} × ${it.height}")}
+   add(readerNames[activeReader]+" · "+decoderName)
    p.audioFormat?.let{add("${it.sampleMimeType} · ${it.sampleRate} Hz · ${it.channelCount} ch")}
    p.videoDecoderCounters?.let{it.ensureUpdated();add("Video ▶ ${it.renderedOutputBufferCount} · ↓ ${it.droppedBufferCount}")}
    p.audioDecoderCounters?.let{it.ensureUpdated();add("Audio ▶ ${it.renderedOutputBufferCount}")}

@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.24 · Directo sobre vídeo, perfiles Fast, Classic y automático, extensión de audio FFmpeg, OkHttp y SmoothStreaming. Mundi se distribuye bajo GPLv3. Código fuente y dependencias en el repositorio.
 - 0.1.21 · Mando compartido, VLC predeterminado en la edición completa, edición Lite con Media3 y Android. Cambio de lector al fallar el inicio del directo.
 - 0.1.20 · Mando configurable para Media3 a pantalla completa con 23 teclas, seis pulsaciones largas, 50 opciones, control de números y restablecimiento por perfil.
 - Firma estable desde 0.1.17. Antes de quitar una versión debug, exporta y verifica tus perfiles. Las siguientes versiones release con la misma firma se instalan encima.

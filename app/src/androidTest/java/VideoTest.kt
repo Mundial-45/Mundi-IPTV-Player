@@ -228,6 +228,9 @@ class VideoTest {
       println("frames=$frames audio=$audio position=$position")
       if(screens){
        snap("video")
+       key(19)
+       snap("liveoverlay")
+       key(4)
        scenario.onActivity{it.video.showController()}
        snap("hud")
        key(165)
@@ -299,11 +302,12 @@ class VideoTest {
         a.refresh()
        }
        awaitState("two channels"){it.items.map{r->r[0]}.toSet()==setOf(alpha,row[0])}
-       for(engine in engines.indices){
+       for(engine in readerIds){
         fun playing(id:String){
          awaitState("engine=$engine id=$id"){a->
-          a.current==id && (if(engine==0)a.hasWindowFocus() else a.alternative?.window?.decorView?.hasWindowFocus()==true) && when(engine){
-           0->a.panel.visibility==android.view.View.GONE && a.player?.isPlaying==true
+          a.current==id && (if(engine!=1 && engine!=2)a.hasWindowFocus() else a.alternative?.window?.decorView?.hasWindowFocus()==true) && when(engine){
+           0,FAST,CLASSIC,ADAPTIVE->a.activeReader==engine && a.panel.visibility==android.view.View.GONE && a.player?.isPlaying==true &&
+            (engine!=CLASSIC || (a.decoderName.contains("ffmpeg",true) && (a.player?.audioDecoderCounters?.renderedOutputBufferCount?:0)>0))
            1->a.alternative?.window?.decorView?.findViewWithTag<android.widget.VideoView>("native-playback")?.isPlaying==true
            else->a.vlcPlayer?.isPlaying==true
           }
@@ -318,11 +322,28 @@ class VideoTest {
           key(21)
           playing(row[0])
          }
+         fun position(a:Main)=when(engine){
+          1->a.alternative?.window?.decorView?.findViewWithTag<android.widget.VideoView>("native-playback")?.currentPosition?.toLong()
+          2->a.vlcPlayer?.time
+          else->a.player?.currentPosition
+         }?:-1L
+         var before=0L
+         var instance:Any?=null
+         scenario.onActivity{before=position(it);instance=it.alternative?:it.player}
          key(code)
-         awaitState("Direct engine=$engine code=$code"){it.mode==0 && it.panel.isShown && it.alternative==null && it.hasWindowFocus()}
+         awaitState("Direct engine=$engine code=$code"){a->
+          val list=a.liveWindow?.window?.decorView?.findViewWithTag<android.widget.ListView>("live-list")
+          list?.count==2 && (a.alternative?:a.player)===instance && position(a)>before+100
+         }
+         key(4)
+         awaitState("Return to player"){it.liveWindow==null}
+         playing(row[0])
         }
        }
        if(!BuildConfig.LITE){
+        failOnce.set(true)
+        scenario.onActivity{it.release();it.play(row[0],forcedEngine=ADAPTIVE)}
+        awaitState("Fast to Classic"){it.activeReader==CLASSIC && it.player?.isPlaying==true}
         failOnce.set(true)
         scenario.onActivity{it.play(row[0],forcedEngine=0)}
         awaitState("Media3 failure to VLC"){it.vlcPlayer?.isPlaying==true}

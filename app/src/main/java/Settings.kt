@@ -31,7 +31,7 @@ fun Main.section(group:Int,selected:Int=0){
    val entry=entries[i]
    val active=opt(entry.key)
    menu(entry.title,entry.choices.mapIndexed{n,label->if(active==n)"✓  $label" else label},active,{section(group,i)}){n->
-    prefs.edit().putInt("opt."+entry.key,n).apply()
+    prefs.edit().putInt("opt."+entry.key,storedChoice(entry.key,n)).apply()
     applyOptions(setOf(entry.key))
     section(group,i)
    }

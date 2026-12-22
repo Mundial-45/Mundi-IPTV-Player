@@ -80,7 +80,7 @@ fun Main.showPage(id:String,selected:Int=0,back:(()->Unit)?=null){
     val entry=byKey.getValue(key)
     val active=opt(key)
     fun save(n:Int){
-     prefs.edit().putInt("opt.$key",n).apply()
+     prefs.edit().putInt("opt.$key",storedChoice(key,n)).apply()
      applyOptions(setOf(key))
      again(i)
     }

@@ -31,7 +31,7 @@ fun Library.export(output:OutputStream,password:String,prefs:SharedPreferences){
   out.writeInt(extra.size)
   extra.forEach{
    out.writeUTF(it.key)
-   out.writeInt(choice(it.key,prefs.getInt("opt."+it.key,-1)))
+   out.writeInt(storedChoice(it.key,choice(it.key,prefs.getInt("opt."+it.key,-1))))
   }
   out.writeInt(prefs.getInt("hours",0))
   readableDatabase.rawQuery("SELECT id,channelNo,customEpg,customGenre,replay FROM media WHERE channelNo IS NOT NULL OR customEpg=1 OR customGenre=1 OR length(replay)>0",null).use{c->
@@ -90,7 +90,7 @@ fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
     repeat(count){
      val key=data.readUTF()
      val value=data.readInt()
-     if(key in byKey && key!="sleep")edit.putInt("opt.$key",choice(key,value))
+     if(key in byKey && key!="sleep")edit.putInt("opt.$key",storedChoice(key,choice(key,value)))
     }
     val hours=data.readInt()
     if(hours in listOf(0,6,12,18,24,48))edit.putInt("hours",hours)

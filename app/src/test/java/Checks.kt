@@ -107,7 +107,7 @@ class GuideChecks {
   assertEquals(keyNames.indices.toSet(),remoteOrder.toSet())
   assertEquals(shortNames.size,remoteCodes.distinct().size)
   assertEquals(29,remoteDefaults.size)
-  assertEquals(5,choice("key9",-1))
+  for(i in listOf(9,12,13))assertEquals(10,choice("key$i",-1))
   assertEquals(23,choice("key23",-1))
   assertEquals(9,buttonIndex(66))
   assertEquals(49,remoteActions.lastIndex)
@@ -228,6 +228,11 @@ class PreferenceChecks{
 class ProviderChecks{
  @Test fun readerPrecedence(){
   assertEquals(if(BuildConfig.LITE)0 else 2,choice("engine",-1))
+  readerIds.forEach{assertEquals(it,storedChoice("engine",choice("engine",it)))}
+  assertEquals(CLASSIC,profileFallback(ADAPTIVE,true))
+  assertEquals(2,profileFallback(CLASSIC,false))
+  assertNull(profileFallback(CLASSIC,true))
+  assertNull(profileFallback(2,false))
   assertEquals(if(BuildConfig.LITE)1 else 2,resolveReader(2,1,0,1))
   assertEquals(1,resolveReader(null,1,2,0))
   assertEquals(if(BuildConfig.LITE)0 else 2,resolveReader(null,-1,2,0))

@@ -11,7 +11,7 @@ val xmlColumns=listOf("xml","xml2","xml3","xml4","xml5")
 val sourceSecrets=listOf("attributes")+xmlColumns.drop(1)
 val sourceFields=(sourceDefaults.keys+sourceSecrets).joinToString(",")
 val propertiesTitle=tr("Propiedades del proveedor|Provider properties|Propriétés du fournisseur|خصائص المزود")
-fun resolveReader(forced:Int?,channel:Int,source:Int,profile:Int)=listOfNotNull(forced,channel,source,profile).firstOrNull{it in engines.indices}?:0
+fun resolveReader(forced:Int?,channel:Int,source:Int,profile:Int)=listOfNotNull(forced,channel,source,profile).firstOrNull{it in readerIds}?:0
 
 fun customHeaders(raw:String):Map<String,String>{
  require(raw.length<=4096)
@@ -175,7 +175,7 @@ fun Main.sourceProperties(id:String,selected:Int=0){
   fun title(key:String)=names[key]?:"XMLTV · "+(xmlColumns.indexOf(key)+1)
   fun index(key:String):Int{
    val v=values[key]?:0
-   return when(key){"reader"->v+1;"minuteShift"->corrections.indexOf(v);"archiveLimit"->dayOptions.indexOf(v);else->v}.coerceAtLeast(0)
+   return when(key){"reader"->readerIds.indexOf(v)+1;"minuteShift"->corrections.indexOf(v);"archiveLimit"->dayOptions.indexOf(v);else->v}.coerceAtLeast(0)
   }
   val labels=keys.map{key->
    val list=choices[key]
@@ -194,7 +194,7 @@ fun Main.sourceProperties(id:String,selected:Int=0){
    fun save(value:Int)=sourceWork(back){
     require(key in sourceDefaults)
     if(key=="minuteShift")db.timeOffset(id,corrections[value])
-    else db.exec("UPDATE sources SET $key=? WHERE id=?",when(key){"reader"->value-1;"archiveLimit"->dayOptions[value];else->value},id)
+    else db.exec("UPDATE sources SET $key=? WHERE id=?",when(key){"reader"->readerIds.getOrNull(value-1)?:-1;"archiveLimit"->dayOptions[value];else->value},id)
    }
    when{
     list!=null->menu(title(key),list.mapIndexed{n,v->(if(n==index(key))"✓  " else "○  ")+v},index(key),back){save(it)}

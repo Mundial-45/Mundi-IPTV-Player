@@ -85,12 +85,13 @@ fun Main.runRemote(action:Int){
  val p=player
  val id=current
  when(action){
-  1->zap(1,0)
-  2->zap(-1,0)
+  1->zap(1,activeReader)
+  2->zap(-1,activeReader)
   3->if(previous.isNotEmpty())play(previous) else message(w[41])
   4->audio()
   5->controls()
-  6,10,20->{browse();select(when(action){6->2;10->0;else->3})}
+  10->livePanel()
+  6,20->{browse();select(if(action==6)2 else 3)}
   7,23,24,40,44->scope.launch{
    if(action==24)video.showController()
    val now=guideTime()
@@ -258,7 +259,7 @@ class ReaderDialog(private val host:Main,val engine:Int):
     1,2->zap(if(action==1)1 else -1,engine)
     3->if(previous.isNotEmpty())play(previous,forcedEngine=engine) else message(w[41])
     5,24->toggleBar()
-    6,10,19,20,25,28,45,47->{dismiss();runRemote(action)}
+    6,19,20,25,28,45,47->{dismiss();runRemote(action)}
     9,11,12,16,21,22,29,30,31,32,39,44->readerAction(action)
     13,14,15,38->{
      val audio=getSystemService(android.media.AudioManager::class.java)

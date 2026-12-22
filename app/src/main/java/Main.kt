@@ -45,6 +45,7 @@ class Main:Activity() {
  lateinit var list:GridView
  lateinit var status:TextView
  var player:ExoPlayer?=null
+ var liveWindow:Dialog?=null
  var alternative:Dialog?=null
  var vlcPlayer:org.videolan.libvlc.MediaPlayer?=null
  var cleanAudio=false
@@ -656,12 +657,18 @@ class Main:Activity() {
  var playbackJob:Job?=null
  var inArchive=false
  var watch:Job?=null
+ var activeReader=0
+ var decoderName=""
+ private val streamClient by lazy{
+  okhttp3.OkHttpClient.Builder().connectTimeout(6,java.util.concurrent.TimeUnit.SECONDS)
+   .readTimeout(12,java.util.concurrent.TimeUnit.SECONDS).build()
+ }
  fun startupMillis()=listOf(5000L,8000L,12000L,20000L)[opt("startLimit")]
  fun switchOnFailure(id:String,from:Int):Boolean{
   if(!enabled("autoReader") || current!=id || isFinishing || isDestroyed)return false
-  val target=if(BuildConfig.LITE)0 else 2
-  if(target==from)return false
-  message(engines[from]+" → "+engines[target])
+  val source=if(from==0)activeReader else from
+  val target=profileFallback(source,BuildConfig.LITE)?:return false
+  message(readerNames[source]+" → "+readerNames[target])
   release()
   play(id,forcedEngine=target)
   return true
@@ -680,27 +687,30 @@ class Main:Activity() {
       WHERE m.id=? AND enabled=1 AND hidden=0 ${limitSql()}""",id).first()
      r.take(3).map{db.open(it)}+r.drop(3)
     }
-    if(attempt==0 && archive==null){
-     val engine=resolveReader(forcedEngine,if(enabled("rememberEngine"))prefs.getInt("reader.$id",-1) else -1,info[6].toInt(),opt("engine"))
-     if(engine!=0){
+    val engine=if(archive!=null)0 else if(attempt>0)activeReader else resolveReader(forcedEngine,if(enabled("rememberEngine"))prefs.getInt("reader.$id",-1) else -1,info[6].toInt(),readerIds[opt("engine")])
+    if(engine==1 || engine==2){
       playbackJob=null
       if(engine==1)androidPlayback(id) else vlcPlayback(id)
       return@launch
-     }
     }
-    if(attempt==0 && id==current && player!=null && !inArchive && archive==null && player?.playerError==null && player?.playbackState==Player.STATE_READY){
+    if(engine==activeReader && attempt==0 && id==current && player!=null && !inArchive && archive==null && player?.playerError==null && player?.playbackState==Player.STATE_READY){
      full()
      player?.play()
      monitor(player!!,id,null,0,preferSoftware)
      return@launch
     }
+    activeReader=engine
+    decoderName=""
+    val fast=engine==FAST || engine==ADAPTIVE
     val wasBrowsing=attempt>0 && panel.visibility==View.VISIBLE
     release()
     if(current!=id){previous=current;current=id}
     inArchive=archive!=null
     movie=info[3]=="1"
     dsp.tone=tone(info[5].toInt().takeIf{it>=0}?:prefs.getInt("tone",0))
-    val http=DefaultHttpDataSource.Factory().setUserAgent(info[1].ifBlank{prefs.getString("agent","").orEmpty().ifBlank{"Mundi/0.1"}})
+    val agent=info[1].ifBlank{prefs.getString("agent","").orEmpty().ifBlank{"Mundi/0.1"}}
+    val http:HttpDataSource.Factory=if(fast)androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(streamClient).setUserAgent(agent)
+     else DefaultHttpDataSource.Factory().setUserAgent(agent)
     if(info[2].isNotBlank())http.setDefaultRequestProperties(mapOf("Referer" to info[2]))
     val extractors=DefaultExtractorsFactory().setTsExtractorFlags(
      DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS or DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES)
@@ -713,6 +723,8 @@ class Main:Activity() {
     val clean=enabled("clean") || attempt>0
     cleanAudio=clean
     val renderer=if(clean)DefaultRenderersFactory(this@Main) else Render(this@Main,dsp)
+    renderer.setExtensionRendererMode(if(engine==CLASSIC || enabled("softAudio"))
+     DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
     renderer.setEnableDecoderFallback(enabled("fallback"))
     val audioSoft=enabled("softAudio")
     val videoSoft=preferSoftware || enabled("software")
@@ -724,8 +736,13 @@ class Main:Activity() {
     }
     val p=ExoPlayer.Builder(this@Main,renderer)
      .setSeekBackIncrementMs(step).setSeekForwardIncrementMs(step).setMediaSourceFactory(factory)
-     .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(3000,buffer*1000,900,2000).setTargetBufferBytes((if(low)10 else 16)*1024*1024).build()).build()
+     .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(3000,buffer*1000,if(fast && !movie)450 else 900,if(fast)1200 else 2000).setTargetBufferBytes((if(low)10 else 16)*1024*1024).build()).build()
     player=p
+    p.addAnalyticsListener(object:androidx.media3.exoplayer.analytics.AnalyticsListener{
+     override fun onAudioDecoderInitialized(eventTime:androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,decoderName:String,initializedTimestampMs:Long,initializationDurationMs:Long){
+      if(player===p)this@Main.decoderName=decoderName
+     }
+    })
     video.player=p
     configurePlayer()
     if(clean || !packageManager.hasSystemFeature("android.software.leanback")){
@@ -736,7 +753,7 @@ class Main:Activity() {
     }
     if(wasBrowsing)browse() else full()
     val link=archive?:info[0]
-    val fallbackAllowed=attempt==0 && !movie && archive==null && !BuildConfig.LITE
+    val fallbackAllowed=attempt==0 && !movie && archive==null && profileFallback(engine,BuildConfig.LITE)!=null
     p.addListener(object:Player.Listener{
      var triedHls=hlsHint(link)
      var started=false
@@ -832,6 +849,7 @@ class Main:Activity() {
   }
  }
  fun release(){
+  liveWindow?.dismiss()
   watch?.cancel()
   pendingZap?.cancel()
   pendingId=""
