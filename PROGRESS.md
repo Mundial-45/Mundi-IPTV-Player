@@ -141,3 +141,13 @@ Las cinco pruebas de instrumentación pasaron en cada emulador Android 8 x86. Lo
 No hay grabación. La lista de comprobaciones completa sigue abierta.
 
 La [instrumentación en API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51073413924) verificó pausa con azul, OK corto, silencio con OK largo y transferencia cifrada de preferencias. La [actualización de 17 a 20](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51073577067) conservó la identidad de instalación en Android 8 x86. [Capturas de las tres configuraciones](docs/screenshots/v0.1.20/README.md).
+
+## 0.1.21 · Compatibilidad del mando y arranque
+
+| Área | Avance estimado | Verificado en Android 8 x86 | Pendiente |
+|---|---|---|---|
+| Mando compartido | 85 % | OK, arriba, abajo y A abren Directo. Derecha e izquierda cambian entre dos canales en Media3, Android y VLC | Mando TCL, resto de asignaciones y paridad de controles específicos |
+| Recuperación de inicio | 65 % | Se detectó una lista inválida y se pasó de Media3 a VLC | Medir el tiempo de inicio y probar la espera de Android con proveedores reales |
+| Edición ligera | 90 % | Sin bibliotecas nativas de VLC. Se probaron los dos motores y el cambio de edición sin desinstalar | Validación en ARM físico |
+
+[Pruebas, alcance y límites](QA.md) · [Selección de motor](docs/LECTORES.md)

@@ -114,3 +114,15 @@ En el primer recorrido de [Android 8](https://github.com/Mundial-45/Mundi-IPTV-P
 [Verificación final de f2fe0ac en Android 8 x86](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51073413924). Pasaron 5 pruebas en cada AVD, sin errores ni omisiones. También pasaron los tres recorridos de VideoTest con capturas en 720p, 1080p y móvil vertical. Se inspeccionaron [nueve capturas del mando](docs/screenshots/v0.1.20/README.md) y se comprobó la legibilidad de los cuatro nombres de color.
 
 [Publicación 0.1.20](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51074532747). Se descargaron las tres variantes de GitHub Releases. Sus SHA-256 coincidieron con el manifiesto local y apksigner verificó el certificado estable en las tres.
+
+## 0.1.21 · Lectores y mando
+
+Las primeras pruebas de zapping en Android Player fallaron en la espera del segundo canal. En 6fac0a2 se separó la apertura del controlador nativo del inicio de la reproducción. El escenario espera el foco de cada ventana antes de enviar las teclas.
+
+[Actualización Android 8 x86](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51096273803). Se comprobó el SHA-256 de los dos APK y se instaló la versión universal 20, luego la universal 21, Lite 21 y de nuevo la universal 21 con adb install -r. Se comprobó la identidad de instalación al actualizar y al pasar a Lite, el arranque en las cuatro instalaciones y la conservación del ajuste VIBRATE. No se usaron listas privadas.
+
+Las pruebas de reproducción se sirven desde un servidor HTTP local con una señal HLS generada. Para probar el mando se asignan OK, abajo, arriba y A a Directo. Con cada lector se envían derecha e izquierda y se verifica la reproducción del destino, además de volver a la lista con las cuatro teclas. La prueba de fallo de la edición completa sirve una primera respuesta inválida a Media3 y vuelve a servir HLS válido para VLC.
+
+[Android 8 en 6fac0a2](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51095995298). Los tres trabajos pasaron las cinco pruebas cada uno. Se probaron Media3 y Android en Lite y los tres motores en los dos AVD de la edición completa. También pasaron los tres recorridos adicionales con capturas. Pasaron 32 pruebas JVM y lintDebug informó de 0 errores y 38 advertencias. El fallo sintético cubre una respuesta inválida, no todos los códecs, errores de red o demoras del proveedor.
+
+[Publicación 0.1.21](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51097212756). Las cuatro descargas y SHA256SUMS coincidieron byte por byte con los archivos locales verificados.
