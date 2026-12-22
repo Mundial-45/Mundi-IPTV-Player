@@ -1,5 +1,9 @@
 # Mundi · Android 8
 
+[Galería actual de 0.1.15](v0.1.15/README.md)
+
+## Archivo de 0.1.12
+
 [Pruebas del emulador](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51002972758) · [Auditoría de 80 puntos](../ott-navigator-references/RESULTADOS.md)
 
 Capturas de la aplicación compilada desde el mismo código de producción que la versión 0.1.12. La compilación de instrumentación usa su propio número de ejecución de CI y una variante de depuración sin división por ABI. La lista local, la programación y la señal HLS de barras de colores son datos sintéticos del paquete de pruebas. Los APK públicos no llevan estas fuentes.

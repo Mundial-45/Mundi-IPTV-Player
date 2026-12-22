@@ -68,3 +68,21 @@ El código de aplicación corresponde a c44770b. Las revisiones desde 3020550 ha
 - [Captura con superficie de emulador predeterminada](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51001263479). Las tres repeticiones terminaron correctamente pero los JPEG medían 640 × 320 o 320 × 640. Se excluyeron de la evidencia de alta resolución. Además el teclado consumía Atrás y dejaba formularios sobre el vídeo. La prueba se modificó para cerrar el formulario tras el teclado y verificar las dimensiones de cada imagen.
 - [Matriz de Android 8 x86](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51002259138). En cada AVD pasaron cinco pruebas instrumentadas. También pasaron las tres repeticiones de VideoTest con capturas. Se comprobaron 32 archivos por escenario. UiAutomation introdujo márgenes negros en las capturas apaisadas. Se conserva esa ejecución en las ramas de evidencia para distinguirla de la captura directa posterior.
 - [Ejecución final con screencap](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51002972758). Cinco pruebas correctas por emulador y tres recorridos adicionales correctos. [96 capturas](docs/screenshots/README.md) revisadas en hojas de contacto. Las tomas horizontales ocupan la pantalla y el vídeo se ve sin formularios superpuestos. En 720p y vertical la cuadrícula muestra canales. En 1080p solo se capturó la cabecera. La prueba de tabla local encontró el canal en ambos AVD pero el momento exacto de carga de la cuadrícula requiere una comprobación independiente. No se demostró continuidad al terminar el clip de ocho segundos.
+
+## Revisión con LibVLC
+
+Pruebas locales de e50b4c9 con JDK 17 y SDK 35. Compilaciones debug, APK de instrumentación y release sin firma de producción correctas. Lint debug con 0 errores y 38 advertencias. 30 pruebas JVM aprobadas. Entre ellas se comprueba que las 112 claves se alcancen desde la raíz de preferencias sin ciclos, los límites del lector M3U, el filtrado de prefijos, la omisión temporal de canales y la importación RTMP. Las pruebas JVM no reproducen una emisión RTMP.
+
+La prueba de transferencia escribe en el archivo cifrado el último valor admitido de cada preferencia, excepto columnas que se fija en tres y el temporizador que se omite de la restauración. Se verifican los valores después de restaurar. Esto comprueba persistencia de claves, no el efecto visual de todas las combinaciones.
+
+[Compilación 0.1.15](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51008135730). APK descargados desde Releases y verificados con SHA256SUMS, apksigner y aapt. Los tres declaran API mínima 26. El universal incluye ARMv7, ARM64, x86 y x86_64. Se verificaron los paquetes individuales de ARMv7 y ARM64. Los certificados de 0.1.12, 0.1.13 y 0.1.14 son diferentes del de esta versión. Exportar antes de desinstalar.
+
+| Variante | SHA-256 |
+|---|---|
+| app-arm64-v8a-debug.apk | `5fe073a50fbe81991b697413ce65ec3039fdf573f89e540abdb7744cb192af99` |
+| app-armeabi-v7a-debug.apk | `d88cd68f1dc59756fbac11ca0b59662a0594ddbfb041cef1a5b6ab51d05954f8` |
+| app-universal-debug.apk | `3eed79b55aecf71a2e262c52b504998ae0831a7aed74db79f3af626d49407049` |
+
+[Android 8 API 26, x86](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51008135869). Cada AVD completó cinco pruebas sin errores ni omisiones. Los tres recorridos adicionales de VideoTest también terminaron correctamente. Se archivaron [55 capturas por configuración](docs/screenshots/v0.1.15/README.md). La cuadrícula esperó la presencia de Zeta antes de tomar la imagen, con un límite de cinco segundos. A 1080p ya se ven filas. El selector muestra los tres lectores y VLC reproduce el patrón en movimiento.
+
+Se verificaron los umbrales de Media3 y VideoView descritos anteriormente y, en LibVLC, reproducción activa, tiempo igual o superior a 1000 ms y recuentos positivos de pistas de audio y vídeo. Los recuentos no certifican volumen audible. Los recorridos combinan entrada D-pad con apertura programática de páginas. No acreditan la operación manual de cada ajuste, el comportamiento de una lista privada ni ejecución física en ARM o TCL. Hubo avisos al guardar la caché remota de Gradle después de las pruebas, sin alterar los resultados.

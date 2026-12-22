@@ -2,11 +2,15 @@
 
 ![Mundi](app/src/main/res/drawable/banner.png)
 
-**[Descargar APK universal 0.1.12](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.12/app-universal-debug.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.12/app-armeabi-v7a-debug.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.12/app-arm64-v8a-debug.apk)
+**[Descargar APK universal 0.1.15](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.15/app-universal-debug.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.15/app-armeabi-v7a-debug.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.15/app-arm64-v8a-debug.apk)
+
+[Cómo elegir Media3, Android o VLC](docs/LECTORES.md)
 
 [Comparación funcional con OTT Navigator 1.7.6.1](COMPARATIVA.md) · [Guía de ajustes y mando](AJUSTES.md)
 
-[Capturas de Mundi](docs/screenshots/README.md) · [Revisión de los 80 puntos](docs/ott-navigator-references/RESULTADOS.md) · [Referencias visuales](docs/ott-navigator-references/FUENTES.md)
+[Comparación con las 35 capturas móviles](docs/ott-navigator-references/MOVIL.md)
+
+[165 capturas de Mundi](docs/screenshots/v0.1.15/README.md) · [Revisión de los 80 puntos](docs/ott-navigator-references/RESULTADOS.md) · [Referencias visuales](docs/ott-navigator-references/FUENTES.md)
 
 Si el vídeo queda fijo y sin audio, mantén pulsado el canal y selecciona **Reproducir con Android**. Consulta también [los controles y el diagnóstico](AJUSTES.md#reproducción-y-diagnóstico-en-0112).
 
@@ -28,9 +32,9 @@ Por seguridad, la aplicación rechaza una redirección de HTTPS a HTTP y no reen
 
 Si falla, revisa el aviso dentro del formulario. Si aparece HTTP 401 o 403, comprueba si el proveedor permite el acceso. HTTP 404 indica que no encontró ese recurso. Con HTTP 429 espera antes de repetir. Una página web en lugar de la lista puede indicar que se pegó el enlace del panel del proveedor. Para informar de un error basta comunicar el aviso y el código HTTP. No compartas el enlace privado.
 
-## Pasar a 0.1.12
+## Pasar a 0.1.15
 
-La firma debug de 0.1.12 difiere de 0.1.9, 0.1.10 y 0.1.11. Si tienes una versión anterior, exporta cada perfil y comprueba la copia en otro equipo antes de desinstalar. Para conservar datos con futuras actualizaciones se necesita una firma estable. Los ajustes nuevos adoptan sus valores iniciales cuando la copia no los incluye. El PIN y las reglas locales requieren configuración manual.
+La firma de depuración de 0.1.15 difiere de las versiones 0.1.12, 0.1.13 y 0.1.14. Si tienes una versión anterior, exporta cada perfil y comprueba la copia en otro equipo antes de desinstalar. Para conservar datos con futuras actualizaciones se necesita una firma estable. Los ajustes nuevos adoptan sus valores iniciales cuando la copia no los incluye. El PIN y las reglas locales requieren configuración manual.
 
 ## Actualizar desde 0.1.5
 
@@ -55,7 +59,7 @@ Desactiva la depuración al terminar. Las firmas debug de distintos equipos o ej
 
 ## Primer uso
 
-Consulta la [guía de los 60 ajustes, teclas y control parental](AJUSTES.md). Las copias anteriores se pueden importar. Vuelve a configurar el PIN y los bloqueos en cada instalación.
+Consulta la [guía de los 112 ajustes, teclas y control parental](AJUSTES.md). Las copias anteriores se pueden importar. Vuelve a configurar el PIN y los bloqueos en cada instalación.
 
 - En **Fuentes** añade una URL de lista M3U, un documento local o una URL directa de emisión. Para HLS con manifiesto maestro usa la opción de canal directo. Las rutas relativas de listas remotas se resuelven respecto a la URL de la lista.
 - Para Xtream escribe la URL base con esquema y puerto, usuario y contraseña. Elige API de directo, API de películas o la lista get.php. Los catálogos se añaden por separado. Importa XMLTV o XMLTV.gz en el menú de cada fuente. El identificador tvg-id debe coincidir con channel en la guía.

@@ -91,3 +91,18 @@ Los porcentajes estiman cobertura del alcance solicitado por área. No represent
 | Aceptación visual | 0 % cerrado | 80 filas revisadas, 96 capturas propias, referencias parciales | Faltan versión confirmada de OTT y validación individual completa |
 
 Los porcentajes funcionales son estimaciones, no resultados del checklist. Mantener el respaldo pre-checklist. Quedan fuera las grabaciones. Continúan pendientes Stalker autorizado, mosaico, catálogo jerárquico de series, gestión de caché, logotipos y las limitaciones señaladas en las filas anteriores.
+
+## Revisión 0.1.15 · lectores y preferencias
+
+| Función | Avance estimado | Evidencia | Pendiente en Android 8 |
+|---|---|---|---|
+| Selector de lector | 75 % | Compilación con Media3, VideoView y LibVLC, selección global y excepción por canal | Comparar en TCL, comprobar zapping y reanudación prolongados |
+| Ajustes y navegación | 70 % | 27 páginas y 112 preferencias indexadas. Prueba JVM de accesibilidad de cada clave desde la raíz y validez de opciones | Validación individual con mando físico. Revisar [diferencias por captura](docs/ott-navigator-references/MOVIL.md) |
+| Recuperación | 65 % | Pruebas de contador de fotogramas, orden de salto y vencimiento de canales omitidos | Provocar interrupciones reales de red en TCL |
+| RTMP | 30 % | Parser de M3U y URL directa, dependencia AndroidX y binario JNI | Emisión real autorizada |
+| Estilo y catálogo | 65 % | Opciones de columnas, tipografía, fondo, vista compacta, posición y orden. Pruebas de normalización de títulos | Logotipos, traducciones largas, consumo de RAM y rotación |
+| Control de tamaño | 50 % | Pruebas JVM en el límite y por encima del límite de bytes M3U | Confirmar consumo máximo con fichero grande en TV |
+
+Los lectores no comparten todas las prestaciones. El DSP de voces de Mundi y la recuperación por contador de vídeo son de Media3. Consulta [Lectores](docs/LECTORES.md). Se mantienen las tareas sin validar del checklist. Los porcentajes de área son estimaciones, no puntos de aceptación.
+
+Las dos ejecuciones de Android 8 x86 pasaron las cinco pruebas de instrumentación y los tres escenarios adicionales con Media3, Android y VLC. Se comprobó la restauración de preferencias indexadas salvo el temporizador. [165 imágenes](docs/screenshots/v0.1.15/README.md) y [límites de la validación](QA.md). Se mantiene pendiente la aceptación integral de los 80 puntos.

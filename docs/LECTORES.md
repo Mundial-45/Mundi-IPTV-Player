@@ -1,0 +1,26 @@
+# Lectores internos
+
+**Ajustes → Reproductor → Lector interno** cambia el motor al abrir la próxima emisión. En francés, **Réglages → Lecteur → Lecteur interne**. En un canal, mantén pulsado y elige **Lector interno**. **Auto** quita la excepción del canal y vuelve al valor del perfil. **Reproductor → Preferencias de códecs → Recordar lector por canal** permite guardar la elección hecha en ese selector. Las acciones directas **Reproducir con Android** y **Reproducir con VLC** son temporales.
+
+| Motor | Uso | Límites de esta revisión |
+|---|---|---|
+| Media3 · ExoPlayer | Predeterminado. HLS, DASH, RTSP, TS y archivos compatibles. Controles de Mundi, filtros PCM, guía, reintentos, vista previa y PiP. | Códecs según el dispositivo. Para comprobar un bloqueo, probar sin efectos y consultar Diagnóstico. |
+| Android · MediaPlayer | VideoView con controles nativos. Usa los códecs del sistema. | Puede fallar con los mismos formatos que el hardware de Media3. Sin filtros de voz de Mundi. |
+| VLC · LibVLC | Motor de VideoLAN integrado. No requiere instalar otra aplicación. Selección de audio y subtítulos, formato, pausa, saltos en medios que admitan búsqueda y ajuste del desfase de audio. | Sin ecualizador de Mundi, vista previa ni PiP propios. Puede necesitar más memoria y CPU. |
+
+## Prueba si el vídeo se queda fijo y sin audio
+
+1. Comprueba que **Solo audio** está desactivado. Abre el canal y usa **Diagnóstico** dos veces. Compara los contadores de vídeo y audio.
+2. Mantén pulsado el canal y selecciona **Lire avec VLC**. En el lector VLC, pulsa MENU para mostrar u ocultar los controles. Prueba la pista de audio. Con Atrás se vuelve al catálogo.
+3. Si VLC funciona, selecciónalo como lector del canal. Si se entrecorta, prueba el modo Velocidad de VLC. La preferencia cambia el filtro de bucle de decodificación de FFmpeg cuando ese decodificador lo permite.
+4. Si necesitas la mejora de voces, vuelve a Media3 y desactiva Audio compatible sin efectos. La mejora consiste en filtrado y compresión. No aísla voces de una mezcla.
+
+Los archivos catch-up que se abren desde la guía usan Media3. El lector por canal se guarda localmente por identificador de fila y no se transfiere entre equipos. Al seleccionar repetidamente proveedores conviene comprobar las excepciones. Todos los motores operan dentro de la aplicación. La opción de reproductor externo es independiente.
+
+## Referencias
+
+Las imágenes de carpetas ARMv7, ARM64 y x86_64 etiquetadas como OTT 1.7.6.1 muestran libffmpegJNI.so, librtmp-jni.so, libchelper.so y libzstd-jni-1.5.7-4.so. Los nombres indican componentes nativos, pero no identifican el motor principal, sus parámetros ni sus códecs. No se copiaron binarios de OTT ni de TiviMate. Mundi obtiene sus dependencias de Maven Central y Google Maven. El soporte RTMP de Media3 usa el módulo AndroidX y su dependencia de Ant Media.
+
+En las capturas identificadas por el usuario como TiviMate 5.0.3 para ARMv7 y ARM64 se ven libavutil.so, libffmpegJNI.so y librtmp-jni.so. La biblioteca de utilidades libavutil pertenece a FFmpeg. Estas coincidencias no demuestran que los dos productos tengan igual implementación ni que sea posible reutilizar sus ficheros.
+
+Se inspeccionó la biblioteca libvlc.so del APK ARM64 publicado de Mundi 0.1.15. Contiene referencias a libavcodec y a avcodec_find_decoder, y la descripción de los decodificadores FFmpeg de VLC. Es una ruta de decodificación distinta de una extensión FFmpeg para Media3. La presencia de un decodificador no prueba que se haya utilizado para una señal concreta.

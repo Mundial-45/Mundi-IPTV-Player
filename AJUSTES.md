@@ -1,6 +1,6 @@
 # Guía de ajustes de Mundi IPTV Player
 
-Abre **⚙ Ajustes** en la barra lateral o al final del menú de reproducción. Cada sección indica el valor seleccionado. Pulsa OK sobre una opción, elige el valor y vuelve con Atrás. Restablecer sección borra solo las preferencias de ese grupo. Las seis secciones reúnen 60 opciones, contando por separado las nueve teclas configurables. Se trata de un inventario de Mundi. No se ha podido contrastar cada entrada con una edición concreta de OTT Navigator.
+Abre **Ajustes** desde la barra o el menú del vídeo. Pulsa OK para seleccionar un valor o cambiar un interruptor. Atrás sube un nivel. El árbol reúne 112 preferencias indexadas, contando por separado las nueve teclas del mando. Consulta [las pantallas comparadas](docs/ott-navigator-references/MOVIL.md) y [los tres lectores internos](docs/LECTORES.md). Los apartados siguientes describen las funciones por tema.
 
 ## Catálogo
 
@@ -98,3 +98,9 @@ Las acciones añadidas al mando son silencio, subir y bajar volumen, volver al p
 - **INFO** durante la reproducción abre la rueda. Arriba y abajo cambian de canal, el centro pausa o reanuda. **MENU** abre las opciones de reproducción con la asignación predeterminada. Atrás cierra el panel.
 - **Ajustes → Diagnóstico** permite copiar dimensiones, API, arquitectura y, durante la reproducción, formatos, contadores y búfer. Dos mediciones separadas por unos segundos permiten distinguir una imagen detenida de un flujo que sigue entregando fotogramas. Los contadores de audio no miden volumen audible.
 - Mantén pulsado el canal y elige **Reproducir con Android** o **Lire avec Android**. Usa VideoView y los códecs del sistema. Este modo carece del procesador de voz de Mundi y de sus controles de pistas. Atrás cierra el visor.
+
+## Menús y listas en 0.1.14
+
+En **Ajustes → Buscar**, escribe parte del nombre de una preferencia en el idioma de la aplicación. La búsqueda admite varias palabras y también compara el nombre de la sección. Elige un resultado para situarte sobre el ajuste. Pulsa OK para cambiar su valor.
+
+En **Ajustes de listas → Presentación de listas → Lista compacta** puedes desactivar la presentación de dos líneas y recuperar el espaciado anterior. La opción compacta se aplica en una columna. Para mostrar el título del programa, asocia la guía XMLTV y activa el programa actual en Guía.
