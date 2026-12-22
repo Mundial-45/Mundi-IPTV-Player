@@ -1,0 +1,8 @@
+
+com.mundi.iptvplayer.VideoTest:.
+
+Time: 56.804
+
+OK (1 test)
+
+
