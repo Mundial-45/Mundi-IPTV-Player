@@ -187,6 +187,7 @@ class Main:Activity() {
   video.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
   video.useController=false
   video.setOnLongClickListener{wheel();true}
+  root.setBackgroundColor(Color.BLACK)
   root.addView(video)
   panel=box()
   panel.setBackgroundColor(Color.rgb(8,20,39))
@@ -673,8 +674,12 @@ class Main:Activity() {
   play(id,forcedEngine=target)
   return true
  }
+ fun switchingReader(){
+  panel.visibility=View.INVISIBLE
+  alternative?.let{alternative=null;it.dismiss()}
+ }
  fun play(id:String,archive:String?=null,attempt:Int=0,preferSoftware:Boolean=false,resumeAt:Long?=null,forcedEngine:Int?=null){
-  alternative?.dismiss()
+  if(alternative!=null)switchingReader()
   watch?.cancel()
   reconnect?.cancel()
   pendingZap?.cancel()
@@ -793,7 +798,7 @@ class Main:Activity() {
     p.play()
     monitor(p,id,archive,attempt,preferSoftware)
    }catch(e:CancellationException){throw e}
-   catch(e:Exception){message(w[22]+" · "+e.javaClass.simpleName)}
+   catch(e:Exception){if(player==null)browse();message(w[22]+" · "+e.javaClass.simpleName)}
   }
  }
  private fun monitor(p:ExoPlayer,id:String,archive:String?,attempt:Int,software:Boolean){
@@ -941,7 +946,7 @@ class Main:Activity() {
  }
  override fun onConfigurationChanged(newConfig:android.content.res.Configuration){
   super.onConfigurationChanged(newConfig)
-  if(panel.isShown)browse() else full()
+  if(panel.isShown)browse() else if(player!=null)full()
  }
  override fun onUserLeaveHint(){
   super.onUserLeaveHint()

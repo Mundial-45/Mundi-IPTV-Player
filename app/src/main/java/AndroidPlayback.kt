@@ -11,8 +11,8 @@ val androidLabel=tr("Reproducir con Android|Play with Android|Lire avec Android|
 
 fun Main.androidPlayback(id:String){
  playbackJob?.cancel()
+ switchingReader()
  release()
- browse()
  if(current!=id){previous=current;current=id}
  inArchive=false
  playbackJob=scope.launch{
@@ -20,7 +20,7 @@ fun Main.androidPlayback(id:String){
    val details=withContext(Dispatchers.IO){
     db.rows("""SELECT m.addr,s.agent,s.ref,m.movie FROM media m JOIN sources s ON m.src=s.id
      WHERE m.id=? AND s.enabled=1 AND m.hidden=0 ${limitSql()}""",id).firstOrNull()?.let{it.take(3).map(db::open)+it[3]}
-   }?:return@launch message(w[41])
+   }?:run{browse();return@launch message(w[41])}
    val dialog=ReaderDialog(this@androidPlayback,1)
    val container=FrameLayout(this@androidPlayback).apply{setBackgroundColor(Color.BLACK)}
    val screen=VideoView(this@androidPlayback)
@@ -76,7 +76,7 @@ fun Main.androidPlayback(id:String){
     screen.removeCallbacks(timeout)
     controller.hide()
     screen.stopPlayback()
-    if(alternative===dialog){alternative=null;liveWindow?.dismiss()}
+    if(alternative===dialog){alternative=null;liveWindow?.dismiss();browse()}
    }
    alternative=dialog
    dialog.show()
@@ -87,6 +87,6 @@ fun Main.androidPlayback(id:String){
    if(details[2].isNotBlank())headers["Referer"]=details[2]
    screen.setVideoURI(Uri.parse(details[0]),headers)
   }catch(e:CancellationException){throw e}
-  catch(e:Exception){alternative?.dismiss();message(w[22]+" · Android")}
+  catch(e:Exception){alternative?.dismiss();browse();message(w[22]+" · Android")}
  }
 }

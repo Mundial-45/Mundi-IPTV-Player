@@ -20,15 +20,13 @@ fun Main.chooseEngine(id:String){
   val edit=prefs.edit()
   if(i==engines.size || !enabled("rememberEngine"))edit.remove("reader.$id") else edit.putInt("reader.$id",readerIds[i])
   edit.apply()
-  alternative?.dismiss()
   if(i==engines.size)play(id) else play(id,forcedEngine=readerIds[i])
  }
 }
 fun Main.vlcPlayback(id:String){
  playbackJob?.cancel()
- alternative?.dismiss()
+ switchingReader()
  release()
- browse()
  if(current!=id){previous=current;current=id}
  inArchive=false
  playbackJob=scope.launch{
@@ -42,7 +40,7 @@ fun Main.vlcPlayback(id:String){
   fun close(){
    if(closed)return
    closed=true
-    if(alternative===dialog){alternative=null;liveWindow?.dismiss()}
+    if(alternative===dialog){alternative=null;liveWindow?.dismiss();browse()}
    if(vlcPlayer===reader)vlcPlayer=null
    val p=reader
    val lib=core
@@ -60,7 +58,7 @@ fun Main.vlcPlayback(id:String){
    val row=withContext(Dispatchers.IO){
     db.rows("""SELECT m.addr,s.agent,s.ref,m.movie,m.pos FROM media m JOIN sources s ON m.src=s.id
      WHERE m.id=? AND s.enabled=1 AND m.hidden=0 ${limitSql()}""",id).firstOrNull()?.let{r->r.take(3).map(db::open)+r.drop(3)}
-   }?:return@launch message(w[41])
+   }?:run{browse();return@launch message(w[41])}
    val uri=Uri.parse(row[0])
    require(uri.scheme?.lowercase() in listOf("https","http","rtsp","rtmp","udp","rtp"))
    isMovie=row[3]=="1"
@@ -161,7 +159,7 @@ fun Main.vlcPlayback(id:String){
    }finally{media.release()}
    p.play()
   }catch(e:CancellationException){dialog.dismiss();close();throw e}
-  catch(e:Exception){dialog.dismiss();close();message("VLC · "+w[22])}
-  catch(e:LinkageError){dialog.dismiss();close();message("VLC · ABI")}
+  catch(e:Exception){dialog.dismiss();close();browse();message("VLC · "+w[22])}
+  catch(e:LinkageError){dialog.dismiss();close();browse();message("VLC · ABI")}
  }
 }

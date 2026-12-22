@@ -54,7 +54,13 @@ class VideoTest {
      assertEquals(listOf("A","Z"),db.shelves(false,"").filter{it.source==src}.map{it.category})
      val now=System.currentTimeMillis()
      db.exec("UPDATE media SET epg='demo',fav=1,seen=? WHERE id=?",now,row[0])
-     for(i in 0..4)db.exec("INSERT INTO guide VALUES(?,?,?,?,?,?)",src,"demo",now-900000+1800000*i,now+900000+1800000*i,"Demo ${i+1}","Mundi · HLS / AAC")
+     for(i in 0..5)db.exec("INSERT INTO guide VALUES(?,?,?,?,?,?)",src,"demo",now-900000+1800000*i,now+900000+1800000*i,"Demo ${i+1}","Mundi · HLS / AAC")
+     val lineup=db.liveSchedule(src,"demo",now)
+     assertEquals("Demo 1",lineup.now?.get(2))
+     assertEquals("Mundi · HLS / AAC",lineup.now?.get(3))
+     assertEquals(listOf("Demo 2","Demo 3","Demo 4","Demo 5"),lineup.next.map{it[2]})
+     assertEquals("Demo 2",db.liveSchedule(src,"demo",now+900000).now?.get(2))
+     assertNull(db.liveSchedule("-1","demo",now).now)
      ActivityScenario.launch(Main::class.java).use{scenario->
       val screens=InstrumentationRegistry.getArguments().getString("screens")=="yes"
       fun snap(name:String){
@@ -317,10 +323,22 @@ class VideoTest {
          scenario.onActivity{it.play(row[0],forcedEngine=engine)}
          playing(row[0])
          if(code==23){
-          key(22)
-          playing(alpha)
-          key(21)
-          playing(row[0])
+          var leaked=false
+          lateinit var observer:android.view.ViewTreeObserver.OnPreDrawListener
+          scenario.onActivity{a->
+           observer=android.view.ViewTreeObserver.OnPreDrawListener{
+            if(a.panel.isShown || a.liveWindow?.isShowing==true)leaked=true
+            true
+           }
+           a.panel.viewTreeObserver.addOnPreDrawListener(observer)
+          }
+          for(button in listOf(22,21,166,167)){
+           key(button)
+           playing(if(button==22 || button==166)alpha else row[0])
+           scenario.onActivity{assertFalse(it.panel.isShown || it.liveWindow?.isShowing==true)}
+          }
+          scenario.onActivity{it.panel.viewTreeObserver.removeOnPreDrawListener(observer)}
+          assertFalse("Catalog appeared between channels, engine=$engine",leaked)
          }
          fun position(a:Main)=when(engine){
           1->a.alternative?.window?.decorView?.findViewWithTag<android.widget.VideoView>("native-playback")?.currentPosition?.toLong()
@@ -333,7 +351,12 @@ class VideoTest {
          key(code)
          awaitState("Direct engine=$engine code=$code"){a->
           val list=a.liveWindow?.window?.decorView?.findViewWithTag<android.widget.ListView>("live-list")
-          list?.count==2 && (a.alternative?:a.player)===instance && position(a)>before+100
+          val root=a.liveWindow?.window?.decorView
+          val title=root?.findViewWithTag<android.widget.TextView>("epg-now")
+          val desc=root?.findViewWithTag<android.widget.TextView>("epg-description")
+          list?.count==2 && (a.alternative?:a.player)===instance && position(a)>before+100 &&
+           title?.text=="Demo 1" && desc?.text=="Mundi · HLS / AAC" &&
+           (0..3).all{root?.findViewWithTag<android.view.View>("epg-next-$it")?.visibility==android.view.View.VISIBLE}
          }
          key(4)
          awaitState("Return to player"){it.liveWindow==null}
