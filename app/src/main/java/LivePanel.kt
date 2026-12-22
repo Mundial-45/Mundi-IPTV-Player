@@ -71,7 +71,7 @@ fun Main.livePanel(){
     program.textSize=prefs.getInt("size",16)*.82f
     name.setTextColor(Color.WHITE)
     name.textSize=prefs.getInt("size",16).toFloat()
-    cell.minHeight=dp(48)
+    cell.minimumHeight=dp(48)
     cell.background=card(i==selected)
     if(i!=selected)cell.background.setTintList(android.content.res.ColorStateList(
      arrayOf(intArrayOf(android.R.attr.state_selected),intArrayOf(android.R.attr.state_pressed),intArrayOf()),
