@@ -14,7 +14,13 @@ val lockedFilter=""" AND NOT EXISTS(SELECT 1 FROM locks l WHERE l.kind='item' AN
  AND NOT EXISTS(SELECT 1 FROM locks l WHERE l.kind='group' AND l.value=m.genre)
  AND NOT(lower(m.title||' '||m.genre) LIKE '%adult%' OR m.title||m.genre LIKE '%18+%' OR lower(m.title||m.genre) LIKE '%xxx%')"""
 fun Main.restricted()=users.contains("pin") && !unlocked
-fun Main.limitSql()=if(restricted())lockedFilter else ""
+fun Main.limitSql():String{
+ val adult=if(restricted())lockedFilter else if(enabled("adult"))" AND NOT(lower(m.title||' '||m.genre) LIKE '%adult%' OR m.title||m.genre LIKE '%18+%' OR lower(m.title||m.genre) LIKE '%xxx%')" else ""
+ val affix=prefs.getString("removeAffix","").orEmpty()
+ val pattern=android.database.DatabaseUtils.sqlEscapeString(affix)
+ val filter=if(affix.isEmpty())"" else " AND substr(m.title,1,length($pattern))!=$pattern AND substr(m.title,-length($pattern))!=$pattern"
+ return adult+filter+if(enabled("hideSD"))" AND upper(' '||m.title||' ') NOT LIKE '% SD %'" else ""
+}
 fun Main.lockNow(){
  unlocked=false
  playbackJob?.cancel()

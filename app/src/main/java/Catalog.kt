@@ -32,8 +32,12 @@ fun Main.card(active:Boolean=false,light:Boolean=false):StateListDrawable{
 fun Main.paintCell(view:TextView,active:Boolean){
  val light=opt("theme")==2
  view.background=card(active,light)
+ view.paint.isFakeBoldText=enabled("bold")
+ val shadow=opt("shadow")
+ if(shadow==0)view.setShadowLayer(0f,0f,0f,0) else view.setShadowLayer(shadow*1.5f,1f,1f,Color.BLACK)
+ val foreground=if(light && !active)Color.BLACK else listOf(Color.WHITE,Color.LTGRAY,0xffffdb76.toInt(),0xff85eed2.toInt(),0xff9edbff.toInt())[opt("textColor")]
  view.setTextColor(ColorStateList(arrayOf(intArrayOf(android.R.attr.state_selected),intArrayOf(android.R.attr.state_pressed),intArrayOf()),
-  intArrayOf(Color.WHITE,Color.WHITE,if(light && !active)Color.BLACK else Color.WHITE)))
+  intArrayOf(Color.WHITE,Color.WHITE,foreground)))
 }
 
 fun Main.showShelves(data:List<Shelf>){
@@ -61,6 +65,13 @@ fun Main.showShelves(data:List<Shelf>){
     paintCell(this,i==index)
    }
   }
+ }
+ rail.setOnKeyListener{_,key,e->
+  if(enabled("cyclic") && e.action==KeyEvent.ACTION_DOWN){
+   if(key==KeyEvent.KEYCODE_DPAD_UP && rail.selectedItemPosition==0){rail.setSelection(data.lastIndex);return@setOnKeyListener true}
+   if(key==KeyEvent.KEYCODE_DPAD_DOWN && rail.selectedItemPosition==data.lastIndex){rail.setSelection(0);return@setOnKeyListener true}
+  }
+  false
  }
  rail.setSelection(index)
  rail.setOnItemClickListener{_,_,i,_->

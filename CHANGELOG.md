@@ -1,4 +1,7 @@
 # Mundi IPTV Player 0.1 · preliminar
+- Entrada RTMP en enlaces directos y listas, módulo Media3 RTMP.
+- Tres lectores internos. Selección global o por canal de Media3, Android y LibVLC 3.6.5.
+- Ajustes por niveles, nuevos controles de catálogo, red, decodificación, guía y aspecto.
 - Paneles móviles centrados, flecha para volver, búsqueda de ajustes y vista compacta con información secundaria.
 - Rueda de acciones con INFO y diagnóstico local copiable sin URL. Accesos de fuentes, perfiles y copias desde Ajustes.
 - Navegación lateral en pantallas anchas y panel de ajustes con retorno al nivel anterior.

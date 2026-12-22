@@ -52,7 +52,7 @@ fun playlist(reader:Reader,base:String,accept:(Entry)->Unit) {
      else->null
     }
     listed=false
-    if(url!=null && !url.any{it.isISOControl()} && url.substringBefore(':').lowercase() in listOf("https","http","rtsp","udp")) {
+    if(url!=null && !url.any{it.isISOControl()} && url.substringBefore(':').lowercase() in listOf("https","http","rtsp","rtmp","udp")) {
      found=true
      accept(Entry(title.ifBlank{attrs["tvg-name"]?:"IPTV"},attrs["group-title"].orEmpty().ifBlank{group},attrs["tvg-id"].orEmpty(),url,attrs["catchup-source"].orEmpty()))
     }

@@ -4,14 +4,16 @@
 | --- | --- | --- |
 | Kotlin, stdlib y plugin Android | 2.0.21 | [Apache 2.0](https://github.com/JetBrains/kotlin/blob/master/license/LICENSE.txt) |
 | kotlinx-coroutines-android | 1.9.0 | [Apache 2.0](https://github.com/Kotlin/kotlinx.coroutines/blob/master/LICENSE.txt) |
-| Media3 exoplayer, exoplayer-hls, exoplayer-dash, exoplayer-rtsp, ui | 1.5.1 | [Apache 2.0](https://github.com/androidx/media/blob/release/LICENSE) |
+| Media3 exoplayer, exoplayer-hls, exoplayer-dash, exoplayer-rtsp, datasource-rtmp, ui | 1.5.1 | [Apache 2.0](https://github.com/androidx/media/blob/release/LICENSE) |
+| LibVLC Android | 3.6.5 | [VideoLAN](https://code.videolan.org/videolan/libvlcjni) · [LGPL 2.1](app/src/main/assets/licenses/LibVLC-LGPL-2.1.txt) |
+| RTMP Client | 3.2.0 | [Ant Media](https://github.com/ant-media/Librtmp-Client-for-Android) · Apache 2.0 según el POM |
 | Gson streaming | 2.11.0 | [Apache 2.0](https://github.com/google/gson/blob/main/LICENSE) |
 | JUnit para pruebas | 4.13.2 | [EPL 1.0](https://github.com/junit-team/junit4/blob/main/LICENSE-junit.txt) |
 | AndroidX Test runner y core | 1.6.2 y 1.6.1 | [Apache 2.0](https://github.com/android/android-test) |
 | Gradle y Wrapper | 8.9 | [Apache 2.0](https://github.com/gradle/gradle/blob/v8.9.0/LICENSE) |
 | Android Gradle Plugin | 8.7.3 | [Apache 2.0](https://android.googlesource.com/platform/tools/base/) |
 
-El SDK de Android requiere aceptar los [términos de Google](https://developer.android.com/studio/terms). SQLite, Android Keystore, codecs y vistas son servicios del sistema. El banner usa texto rasterizado con DejaVu Sans Bold. [Licencia de DejaVu](https://dejavu-fonts.github.io/License.html). No se redistribuye la fuente. No se incluye LibVLC.
+El SDK de Android requiere aceptar los [términos de Google](https://developer.android.com/studio/terms). SQLite, Android Keystore, codecs y vistas son servicios del sistema. El banner usa texto rasterizado con DejaVu Sans Bold. [Licencia de DejaVu](https://dejavu-fonts.github.io/License.html). No se redistribuye la fuente.
 
 Para conocer las versiones transitivas resueltas ejecuta `./gradlew :app:dependencies --configuration debugRuntimeClasspath`. Los flujos de CI utilizan actions/checkout, actions/setup-java, gradle/actions/setup-gradle, actions/upload-artifact y reactivecircus/android-emulator-runner. No se incluyen en el APK.
 

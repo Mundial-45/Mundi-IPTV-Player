@@ -36,12 +36,17 @@ class Main:Activity() {
  var pendingId=""
  lateinit var video:PlayerView
  lateinit var panel:LinearLayout
+ var wallpaperImage:android.graphics.Bitmap?=null
+ lateinit var tabs:LinearLayout
+ lateinit var qualityView:TextView
+ val brokenUntil=mutableMapOf<String,Long>()
  lateinit var rail:ListView
  var selectedShelf:Shelf?=null
  lateinit var list:GridView
  lateinit var status:TextView
  var player:ExoPlayer?=null
  var alternative:Dialog?=null
+ var vlcPlayer:org.videolan.libvlc.MediaPlayer?=null
  var cleanAudio=false
  var current=""
  var previous=""
@@ -69,9 +74,18 @@ class Main:Activity() {
  }
  fun menu(title:String,options:List<String>,selected:Int=0,back:(()->Unit)?=null,action:(Int)->Unit){
   val dialog=Dialog(this,android.R.style.Theme_Material_NoActionBar)
+  val playerMenu=title.contains(" fps · ")
+  val menuMode=if(playerMenu)opt("menuStyle") else 0
+  if(playerMenu && enabled("keepHud")){video.controllerShowTimeoutMs=0;video.showController()}
+  if(playerMenu)dialog.setOnDismissListener{video.controllerShowTimeoutMs=timeouts[opt("hud")]*1000}
+
   val mobile=resources.configuration.screenWidthDp<600
+  val preferences=pages.values.any{it.title==title} || byKey.values.any{it.title==title}
   val sheet=box().apply{
-   setBackgroundColor(Color.rgb(13,28,48))
+   background=android.graphics.drawable.GradientDrawable().apply{
+    setColor(if(preferences)Color.rgb(21,52,63) else Color.rgb(13,28,48))
+    cornerRadius=if(mobile)dp(9).toFloat() else 0f
+   }
    setPadding(dp(10),dp(10),dp(10),dp(10))
   }
   val header=box(false).apply{gravity=Gravity.CENTER_VERTICAL}
@@ -89,23 +103,36 @@ class Main:Activity() {
    setPadding(dp(12),dp(8),dp(8),dp(16))
    accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE
   },LinearLayout.LayoutParams(0,-2,1f))
-  if(title==settingsTitle || title in sections){
+  if(pages.values.any{it.title==title} || title in sections){
    header.addView(tab(w[4]){dialog.dismiss();searchSettings()}.apply{
     setPadding(dp(8),0,dp(8),0)
     layoutParams=LinearLayout.LayoutParams(-2,dp(48))
    })
   }
-  val choices=ListView(this).apply{
-   divider=null
-   dividerHeight=dp(3)
+  val choices=GridView(this).apply{
+   numColumns=if(menuMode==0)1 else if(menuMode<=3)2 else 3
+   verticalSpacing=dp(2)
+   horizontalSpacing=dp(2)
    adapter=object:ArrayAdapter<String>(this@Main,android.R.layout.simple_list_item_1,options){
     override fun getView(i:Int,v:View?,parent:ViewGroup):View=((v as? TextView)?:TextView(this@Main)).apply{
-     text=options[i]
+     val line=options[i]
+     text=android.text.SpannableString(line).apply{
+      val start=line.indexOf('\n')+1
+      if(start>0)setSpan(android.text.style.RelativeSizeSpan(.78f),start,length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+     }
      gravity=Gravity.CENTER_VERTICAL
      minHeight=dp(48)
      textSize=prefs.getInt("size",16).toFloat()
      setPadding(dp(12),dp(8),dp(12),dp(8))
      paintCell(this,false)
+     if(preferences){
+      setTextColor(Color.WHITE)
+      background=android.graphics.drawable.StateListDrawable().apply{
+       for(state in listOf(android.R.attr.state_pressed,android.R.attr.state_selected,android.R.attr.state_focused))
+        addState(intArrayOf(state),android.graphics.drawable.ColorDrawable(0xff954d12.toInt()))
+       addState(intArrayOf(),android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+      }
+     }
     }
    }
    setOnItemClickListener{_,_,i,_->dialog.dismiss();action(i)}
@@ -115,13 +142,20 @@ class Main:Activity() {
   dialog.setCanceledOnTouchOutside(true)
   dialog.setOnCancelListener{back?.invoke()}
   dialog.window?.apply{
-   setGravity(if(mobile)Gravity.CENTER else Gravity.END)
+   setGravity(when(menuMode){1,4->Gravity.TOP;2->Gravity.CENTER;3,5->Gravity.BOTTOM;else->if(mobile)Gravity.CENTER else Gravity.END})
    setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
    setDimAmount(.32f)
    addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-   setLayout(minOf(dp(420),resources.displayMetrics.widthPixels-if(mobile)dp(32) else 0),if(mobile)-2 else -1)
+   setLayout(minOf(dp(if(menuMode>0)720 else 420),resources.displayMetrics.widthPixels-if(mobile)dp(32) else 0),if(mobile || menuMode>0)-2 else -1)
   }
   dialog.show()
+  if(playerMenu && opt("timeout")!=0){
+   val task=Runnable{if(dialog.isShowing)dialog.dismiss()}
+   fun restart(){choices.removeCallbacks(task);choices.postDelayed(task,timeouts[opt("timeout")]*1000L)}
+   dialog.setOnKeyListener{_,_,_->restart();false}
+   choices.setOnTouchListener{_,_->restart();false}
+   restart()
+  }
   choices.requestFocus()
   choices.setSelection(selected)
  }
@@ -154,11 +188,18 @@ class Main:Activity() {
    setBackgroundColor(0x99000000.toInt())
    setPadding(dp(8),dp(3),dp(8),dp(3))
   }
+  qualityView=TextView(this).apply{
+   visibility=View.GONE
+   setTextColor(Color.WHITE)
+   setPadding(dp(9),dp(5),dp(9),dp(5))
+   setBackgroundColor(0xB0091925.toInt())
+  }
+  root.addView(qualityView,FrameLayout.LayoutParams(-2,-2))
   root.addView(clockView,FrameLayout.LayoutParams(-2,-2))
   status=TextView(this).apply{textSize=18f;setTextColor(mint);text="◉   Mundi IPTV Player"}
   panel.addView(status)
   val wide=resources.configuration.screenWidthDp>=700
-  val tabs=box(wide)
+  tabs=box(wide)
   if(!wide)panel.addView(HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;addView(tabs)})
   val body=box(false).apply{setPadding(0,dp(8),0,0)}
   panel.addView(body,LinearLayout.LayoutParams(-1,0,1f))
@@ -180,8 +221,10 @@ class Main:Activity() {
   tabs.addView(tab(w[4]){navigate(4)})
   tabs.addView(tab(w[5]){navigate(5)})
   tabs.addView(tab("⚙ "+settingsTitle){settings()})
+  tabs.addView(tab(w[3]){select(3)})
+  tabs.addView(tab(w[42]){select(42)})
   if(wide){
-   val icons=listOf("☰","▣","★","▦","▶","⌕","＋","⚙")
+   val icons=listOf("☰","▣","★","▦","▶","⌕","＋","⚙","◷","↻")
    for(i in icons.indices){
     val cell=tabs.getChildAt(i) as TextView
     cell.contentDescription=cell.text
@@ -196,6 +239,9 @@ class Main:Activity() {
   list.setOnItemClickListener{_,_,i,_->if(i<items.size) play(items[i][0]) else turn(i)}
   list.setOnItemLongClickListener{_,_,i,_->if(i<items.size) context(items[i]);true}
   setContentView(root)
+  window.decorView.layoutDirection=View.LAYOUT_DIRECTION_LOCALE
+  applySystem()
+  backgroundImage()
   refresh()
   schedule()
   scope.launch{
@@ -212,8 +258,8 @@ class Main:Activity() {
      32->controls()
      33->{val on=!prefs.getBoolean("auto",false);prefs.edit().putBoolean("auto",on).apply();message(if(on)"✓" else "×")}
      48->profiles()
-     50->menu(w[50],listOf(w[51],"6 h","12 h","24 h","48 h")){
-      prefs.edit().putInt("hours",listOf(0,6,12,24,48)[it]).apply()
+     50->menu(w[50],listOf(w[51],"6 h","12 h","18 h","24 h","48 h")){
+      prefs.edit().putInt("hours",listOf(0,6,12,18,24,48)[it]).apply()
       schedule()
      }
      52->scope.launch{
@@ -283,38 +329,56 @@ class Main:Activity() {
  fun refresh(){
   fetching?.cancel()
   fetching=scope.launch{
-   val shelves=if(mode in 0..1)withContext(Dispatchers.IO){db.shelves(mode==1,limitSql())}else emptyList()
+   val flat=enabled("plain")
+   val shelves=if(mode in 0..1 && !flat)withContext(Dispatchers.IO){db.shelves(mode==1,limitSql())}else emptyList()
    showShelves(shelves)
    val shelf=selectedShelf
    val filter=when(mode){
-    0,1->"movie=$mode AND m.src=? AND genre=?";2->"fav=1";3->"seen>0";42->"movie=1 AND pos>0"
+    0,1->if(flat)"movie=$mode" else "movie=$mode AND m.src=? AND genre=?";2->"fav=1";3->"seen>0";42->"movie=1 AND pos>0"
     4->"(m.title LIKE ? OR genre LIKE ? OR EXISTS(SELECT 1 FROM guide g WHERE g.src=m.src AND g.epg=m.epg AND g.title LIKE ?))"
     18->"genre=?";else->"1"
    }
-   val args=when(mode){0,1->arrayOf(shelf?.source?:"-1",shelf?.category.orEmpty());4->Array(3){"%$search%"};18->arrayOf(genre);else->emptyArray()}
+   val args=when(mode){0,1->if(flat)emptyArray() else arrayOf(shelf?.source?:"-1",shelf?.category.orEmpty());4->Array(3){"%$search%"};18->arrayOf(genre);else->emptyArray()}
    stylePanel()
    overlay()
-   list.numColumns=1+opt("grid")
+   val cards=opt("cards")
+   val cols=when{
+    cards in 1..3->1
+    cards>=4->(resources.configuration.screenWidthDp/listOf(320,230,180,140,110)[cards-4]).coerceIn(1,10)
+    opt("grid")==10->(resources.configuration.screenWidthDp/260).coerceIn(1,10)
+    else->1+opt("grid")
+   }
+   list.numColumns=cols
+   val spaced=enabled("gap")
+   rail.dividerHeight=if(spaced)dp(4) else 0
+   list.horizontalSpacing=if(spaced)dp(6) else 0
+   updateModules()
    val size=shelfSizes[opt("page")]
    val now=guideTime()
-   val order=if(mode==3 || mode==42)"seen DESC" else sortOrder(opt("sort"))
+   val order=if(mode==3 || mode==42)"seen DESC" else (if(enabled("favFirst"))"fav DESC," else "")+sortOrder(opt("sort"))
+   val fold=if(enabled("unique"))"GROUP BY m.title COLLATE NOCASE HAVING m.id=min(m.id)" else ""
+   val upcoming=1+opt("upcoming")
+   val localIp=if(enabled("showIp"))withContext(Dispatchers.IO){localAddress()} else ""
    val data=withContext(Dispatchers.IO){db.rows("""SELECT m.id,m.title,genre,fav,src,m.epg,
     (SELECT title FROM guide g WHERE g.src=m.src AND g.epg=m.epg AND beginAt<=$now AND finish>$now LIMIT 1),label,channelNo,
-    (SELECT title FROM guide g WHERE g.src=m.src AND g.epg=m.epg AND beginAt>$now ORDER BY beginAt LIMIT 1)
+    (SELECT group_concat(title,' → ') FROM (SELECT title FROM guide g WHERE g.src=m.src AND g.epg=m.epg AND beginAt>$now ORDER BY beginAt LIMIT $upcoming))
     FROM media m JOIN sources s ON m.src=s.id WHERE enabled=1 AND hidden=${if(mode==17)1 else 0} AND $filter ${limitSql()}
-    ORDER BY $order,m.id LIMIT ${size+1} OFFSET ${page*size}""",*args)}
+    $fold ORDER BY $order,m.id LIMIT ${size+1} OFFSET ${page*size}""",*args)}
    val itemsBefore=items
    items=data.take(size)
-   val compact=enabled("compact") && opt("grid")==0
+   val compact=cols==1 && (cards in 2..3 || (cards==0 && enabled("compact")))
+   val byPosition=enabled("position") || (mode==2 && enabled("favNumbers"))
+   val affix=prefs.getString("renameAffix","").orEmpty()
    val labels=items.mapIndexed{i,row->
-    val num=if(enabled("numbers"))row[8].ifEmpty{(page*size+i+1).toString()}+"   " else ""
+    val num=if(enabled("numbers"))row[8].takeUnless{byPosition}.orEmpty().ifEmpty{(page*size+i+1).toString()}+"   " else ""
     val extra=buildList{
      if(shelf==null && enabled("groups"))add(row[2])
-     if(enabled("now"))add(row[6])
+     if(enabled("now"))add(row[6].ifBlank{if(enabled("missing"))"— XMLTV" else ""})
      if(enabled("next") && row[9].isNotEmpty())add("→ "+row[9])
      if(shelf==null && enabled("sources"))add(row[7])
     }.filter(String::isNotEmpty)
-    num+(if(row[3]=="1")"★  " else "")+row[1]+if(extra.isEmpty())"" else "\n"+extra.joinToString("  ·  ")
+    val title=trimChannel(if(enabled("noCountry"))stripCountry(row[1]) else row[1],affix)
+    num+(if(row[3]=="1")"★  " else "")+title+if(extra.isEmpty() || !enabled("description"))"" else "\n"+extra.joinToString("  ·  ")
    }.toMutableList()
    if(enabled("animation"))list.startAnimation(android.view.animation.AlphaAnimation(.45f,1f).apply{duration=150})
    if(page>0) labels.add("‹ "+w[19])
@@ -322,24 +386,24 @@ class Main:Activity() {
    status.maxLines=1
    status.ellipsize=android.text.TextUtils.TruncateAt.END
    status.setPadding(0,0,0,dp(8))
-   status.text="◉  Mundi   /   "+w[mode]+"   ·   "+if(labels.isEmpty())w[41] else
+   status.text="◉  Mundi  $localIp /   "+w[mode]+"   ·   "+if(labels.isEmpty())w[41] else
     (shelf?.name?.plus("   ") ?: "")+if(page>0 || data.size>size)"  "+(page+1) else ""
    val focusId=itemsBefore.getOrNull(list.selectedItemPosition)?.firstOrNull()?:current
-   list.verticalSpacing=dp(if(compact)1 else 5)
+   list.verticalSpacing=if(spaced)dp(if(compact)1 else 5) else 0
    list.adapter=object:ArrayAdapter<String>(this@Main,android.R.layout.simple_list_item_1,labels){
     override fun getView(i:Int,v:View?,parent:ViewGroup)= (super.getView(i,v,parent) as TextView).apply {
      layoutParams=AbsListView.LayoutParams(-1,-2)
      isSingleLine=false
-     if(opt("grid")>0){setLines(4);ellipsize=android.text.TextUtils.TruncateAt.END}else{minLines=1;maxLines=8}
-     val pad=dp(if(compact)3 else listOf(3,10,17)[opt("density")])
+     if(cols>1 || cards>=4){setLines(if(cards>=4)9-cards else 4);ellipsize=android.text.TextUtils.TruncateAt.END}else{minLines=1;maxLines=8}
+     val pad=dp(if(cards==3)1 else if(compact)3 else listOf(3,10,17)[opt("density")])
      minHeight=dp(48)
-     if(compact){
-      maxLines=2
+     if(compact || cols==1 && cards<4){
+      if(compact)maxLines=if(cards==3)1 else 2
       ellipsize=android.text.TextUtils.TruncateAt.END
       val line=labels[i]
       val start=line.indexOf('\n')+1
       text=android.text.SpannableString(line).apply{
-       if(start>0)setSpan(android.text.style.RelativeSizeSpan(.8f),start,length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+       if(start>0)setSpan(android.text.style.RelativeSizeSpan(listOf(1f,.8f,.65f)[opt("larger")]),start,length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
       }
      }
      setPadding(dp(12),pad,dp(8),pad)
@@ -356,11 +420,13 @@ class Main:Activity() {
  }
  fun context(row:Row){
   val id=row[0]
-  menu(row[1],listOf("★ "+w[2],w[7],w[15],if(mode==17)w[9]+" ↩" else w[16],w[37],w[49]+" XMLTV",numberTitle,categoryTitle,numberTitle+" ↺",lockChannel,lockGenre,androidLabel)){
+  menu(row[1],listOf("★ "+w[2],w[7],w[15],if(mode==17)w[9]+" ↩" else w[16],w[37],w[49]+" XMLTV",numberTitle,categoryTitle,numberTitle+" ↺",lockChannel,lockGenre,androidLabel,vlcLabel,engineTitle)){
    when(it){
     0->work{db.exec("UPDATE media SET fav=1-fav WHERE id=?",id)}
     1->guide(row)
     11->androidPlayback(id)
+    12->vlcPlayback(id)
+    13->chooseEngine(id)
     9,10->toggleLock(row,it==10)
     6->form(numberTitle,listOf("1 – 99999")){fields->
      val n=fields[0].toIntOrNull()
@@ -423,6 +489,7 @@ class Main:Activity() {
   handleFile(requestCode,uri)
  }
  private fun handleFile(requestCode:Int,uri:Uri){
+  if(requestCode==82){backgroundImage(uri);return}
   if(requestCode in 46..47){
    form(w[requestCode]+" · 12+",listOf(w[38])){fields->
     if(fields[0].length<12)message(w[38]+" ≥ 12")
@@ -443,7 +510,7 @@ class Main:Activity() {
   }
  }
  fun add(){
-  menu(w[23],listOf("M3U / M3U8 · URL","M3U · "+w[9],w[10]+" · HLS / DASH / RTSP / MP4","Xtream · get.php","Xtream API · "+w[0],"Xtream API · VOD")){i->
+  menu(w[23],listOf("M3U / M3U8 · URL","M3U · "+w[9],w[10]+" · HLS / DASH / RTSP / RTMP / MP4","Xtream · get.php","Xtream API · "+w[0],"Xtream API · VOD")){i->
    if(i==1)pick() else providerForm(i)
   }
  }
@@ -521,7 +588,7 @@ class Main:Activity() {
  fun controls(){
   val p=player ?: return message(w[41])
   val fmt=p.videoFormat
-  menu("${fmt?.width} × ${fmt?.height} · ${fmt?.frameRate} fps · ${fmt?.codecs} · ${fmt?.bitrate} bps",listOf(w[6],w[34],w[35],w[36],"PiP",w[45],"★ "+w[2],"CH +","CH −",settingsTitle)+remoteActions.drop(13).filterIndexed{i,_->i!=4}+androidLabel+quickTitle+diagnosticsTitle){
+  menu("${fmt?.width} × ${fmt?.height} · ${fmt?.frameRate} fps · ${fmt?.codecs} · ${fmt?.bitrate} bps",listOf(w[6],w[34],w[35],w[36],"PiP",w[45],"★ "+w[2],"CH +","CH −",settingsTitle)+remoteActions.drop(13).filterIndexed{i,_->i!=4}+androidLabel+quickTitle+diagnosticsTitle+vlcLabel+engineTitle){
    when(it){
     0->audio()
     1->{
@@ -548,6 +615,8 @@ class Main:Activity() {
     15->androidPlayback(current)
     16->wheel()
     17->diagnostics()
+    18->vlcPlayback(current)
+    19->chooseEngine(current)
     else->playerAction(if(it==14)18 else it+3)
    }
   }
@@ -564,7 +633,7 @@ class Main:Activity() {
   panel.visibility=View.VISIBLE
   val metrics=resources.displayMetrics
   when{
-   player==null->{
+   player==null || !enabled("preview")->{
     video.layoutParams=FrameLayout.LayoutParams(0,0)
     panel.layoutParams=FrameLayout.LayoutParams(-1,-1)
    }
@@ -575,8 +644,9 @@ class Main:Activity() {
    }
    else->{
     val width=metrics.widthPixels*panelWidths[opt("width")]/100
-    video.layoutParams=FrameLayout.LayoutParams(metrics.widthPixels-width,-1,Gravity.END)
-    panel.layoutParams=FrameLayout.LayoutParams(width,-1)
+    val right=enabled("listRight")
+    video.layoutParams=FrameLayout.LayoutParams(metrics.widthPixels-width,-1,if(right)Gravity.START else Gravity.END)
+    panel.layoutParams=FrameLayout.LayoutParams(width,-1,if(right)Gravity.END else Gravity.START)
    }
   }
   overlay()
@@ -585,7 +655,13 @@ class Main:Activity() {
  var playbackJob:Job?=null
  var inArchive=false
  var watch:Job?=null
- fun play(id:String,archive:String?=null,attempt:Int=0,preferSoftware:Boolean=false,resumeAt:Long?=null){
+ fun play(id:String,archive:String?=null,attempt:Int=0,preferSoftware:Boolean=false,resumeAt:Long?=null,forcedEngine:Int?=null){
+  if(attempt==0 && archive==null){
+   val default=opt("engine")
+   val engine=forcedEngine?:if(enabled("rememberEngine"))prefs.getInt("reader.$id",default) else default
+   if(engine==1)return androidPlayback(id)
+   if(engine==2)return vlcPlayback(id)
+  }
   watch?.cancel()
   reconnect?.cancel()
   pendingZap?.cancel()
@@ -610,7 +686,7 @@ class Main:Activity() {
     inArchive=archive!=null
     movie=info[3]=="1"
     dsp.tone=tone(info[5].toInt().takeIf{it>=0}?:prefs.getInt("tone",0))
-    val http=DefaultHttpDataSource.Factory().setUserAgent(info[1].ifBlank{"Mundi/0.1"})
+    val http=DefaultHttpDataSource.Factory().setUserAgent(info[1].ifBlank{prefs.getString("agent","").orEmpty().ifBlank{"Mundi/0.1"}})
     if(info[2].isNotBlank())http.setDefaultRequestProperties(mapOf("Referer" to info[2]))
     val extractors=DefaultExtractorsFactory().setTsExtractorFlags(
      DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS or DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES)
@@ -624,10 +700,12 @@ class Main:Activity() {
     cleanAudio=clean
     val renderer=if(clean)DefaultRenderersFactory(this@Main) else Render(this@Main,dsp)
     renderer.setEnableDecoderFallback(enabled("fallback"))
-    if(preferSoftware || enabled("software")){
+    val audioSoft=enabled("softAudio")
+    val videoSoft=preferSoftware || enabled("software")
+    if(videoSoft || audioSoft){
      renderer.setMediaCodecSelector(MediaCodecSelector{mime,secure,tunnel->
       val codecs=MediaCodecSelector.DEFAULT.getDecoderInfos(mime,secure,tunnel)
-      if(mime.startsWith("video/"))codecs.sortedByDescending{it.softwareOnly} else codecs
+      if((videoSoft && mime.startsWith("video/")) || (audioSoft && mime.startsWith("audio/")))codecs.sortedByDescending{it.softwareOnly} else codecs
      })
     }
     val p=ExoPlayer.Builder(this@Main,renderer)
@@ -655,6 +733,8 @@ class Main:Activity() {
       }
       if(state==Player.STATE_READY && !started){
        started=true
+       brokenUntil.remove(id)
+       showQuality()
        if(!movie && enabled("history"))prefs.edit().putString("last",id).apply()
        if(enabled("history"))scope.launch(Dispatchers.IO){db.exec("UPDATE media SET seen=? WHERE id=?",System.currentTimeMillis(),id)}
       }
@@ -676,10 +756,11 @@ class Main:Activity() {
  private fun monitor(p:ExoPlayer,id:String,archive:String?,attempt:Int,software:Boolean){
   watch?.cancel()
   watch=scope.launch{
-   val check=FrameWatch()
+   val check=FrameWatch(listOf(5,10,15,30)[opt("stall")])
    while(player===p){
     delay(2000)
     if(player!==p)break
+    showQuality()
     val buffering=p.playbackState==Player.STATE_BUFFERING
     val counters=p.videoDecoderCounters
     counters?.ensureUpdated()
@@ -698,10 +779,12 @@ class Main:Activity() {
   watch?.cancel()
   val limit=retryCounts[opt("retries")]
   if(attempt>=limit){
+   if(!movie && archive==null && opt("skipBroken")>0)brokenUntil[id]=SystemClock.elapsedRealtime()+listOf(0,5,15,30,60)[opt("skipBroken")]*60000L
    release()
    browse()
    if(!movie && archive==null && !isFinishing){
     AlertDialog.Builder(this).setTitle(w[22]+" · "+reason)
+     .setNeutralButton(vlcLabel){_,_->vlcPlayback(id)}
      .setPositiveButton(androidLabel){_,_->androidPlayback(id)}
      .setNegativeButton(android.R.string.cancel,null).show()
    }else message(w[22]+" · "+reason)
@@ -709,7 +792,7 @@ class Main:Activity() {
   }
   message("↻ "+(attempt+1)+"/"+limit+" · "+reason)
   reconnect=scope.launch{
-   delay(1000L shl attempt.coerceAtMost(4))
+   delay(listOf(1000L shl attempt.coerceAtMost(4),500L,1000L,2000L,5000L)[opt("retryWait")])
    if(player===p && p.playWhenReady){
     val pos=if(movie || archive!=null)p.currentPosition else null
     reconnect=null
@@ -722,6 +805,7 @@ class Main:Activity() {
   pendingZap?.cancel()
   pendingId=""
   clockView.visibility=View.GONE
+  qualityView.visibility=View.GONE
   reconnect?.cancel()
   val p=player ?: return
   if(movie){
@@ -738,9 +822,8 @@ class Main:Activity() {
   if(items.isEmpty())return
   val target=pendingId.ifEmpty{current}
   val active=items.indexOfFirst{it[0]==target}
-  val next=if(active<0)0 else active+if(enabled("reverse"))-delta else delta
-  if(!enabled("wrap") && next !in items.indices)return
-  val i=(next+items.size)%items.size
+  val i=zapIndex(items.map{it[0]},active,if(enabled("reverse"))-delta else delta,enabled("wrap"),
+   if(opt("skipBroken")>0)brokenUntil else emptyMap(),SystemClock.elapsedRealtime())?:return
   pendingZap?.cancel()
   pendingId=items[i][0]
   pendingZap=scope.launch{
@@ -756,6 +839,10 @@ class Main:Activity() {
  var tune:Job?=null
  override fun dispatchKeyEvent(event:KeyEvent):Boolean{
   if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0){
+   if(list.hasFocus() && enabled("pageKeys") && event.keyCode in listOf(KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT)){
+    if(event.keyCode==KeyEvent.KEYCODE_DPAD_LEFT && page>0){page--;refresh();return true}
+    if(event.keyCode==KeyEvent.KEYCODE_DPAD_RIGHT && list.count>items.size+(if(page>0)1 else 0)){page++;refresh();return true}
+   }
    if(remote(event.keyCode))return true
    if(event.keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9){
     digits=(digits+(event.keyCode-KeyEvent.KEYCODE_0)).takeLast(5)
@@ -765,7 +852,7 @@ class Main:Activity() {
      delay(850)
      val n=digits.toIntOrNull()?:return@launch
      digits=""
-     val id=withContext(Dispatchers.IO){db.rows("SELECT m.id FROM media m JOIN sources s ON m.src=s.id WHERE channelNo=? AND enabled=1 AND hidden=0 ${limitSql()} ORDER BY m.id LIMIT 1",n.toString()).firstOrNull()?.first()}
+     val id=if(enabled("position") || (mode==2 && enabled("favNumbers")))items.getOrNull(n-1-page*shelfSizes[opt("page")])?.first() else withContext(Dispatchers.IO){db.rows("SELECT m.id FROM media m JOIN sources s ON m.src=s.id WHERE channelNo=? AND enabled=1 AND hidden=0 ${limitSql()} ORDER BY m.id LIMIT 1",n.toString()).firstOrNull()?.first()}
      val fallback=items.getOrNull(n-1-page*shelfSizes[opt("page")])?.takeIf{it[8].isEmpty()}?.first()
      if(id!=null || fallback!=null)play(id?:fallback!!) else message(w[41])
      refresh()
@@ -801,6 +888,10 @@ class Main:Activity() {
  override fun onConfigurationChanged(newConfig:android.content.res.Configuration){
   super.onConfigurationChanged(newConfig)
   if(panel.isShown)browse() else full()
+ }
+ override fun onUserLeaveHint(){
+  super.onUserLeaveHint()
+  if(enabled("pipHome") && player?.isPlaying==true && panel.visibility==View.GONE && !isInPictureInPictureMode && packageManager.hasSystemFeature("android.software.picture_in_picture"))playerAction(17)
  }
  override fun onStop(){
   super.onStop()

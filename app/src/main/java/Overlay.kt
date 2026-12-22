@@ -11,6 +11,7 @@ fun clockPattern(twelve:Boolean,seconds:Boolean):String =
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun Main.overlay(){
+ showQuality()
  val corner=opt("corner")
  val inset=dp(screenInsets[opt("inset")])
  panel.setPadding(dp(12)+inset,dp(10)+inset,dp(12)+inset,dp(10)+inset)

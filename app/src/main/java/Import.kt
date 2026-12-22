@@ -12,7 +12,7 @@ fun sourceAddress(value:String,direct:Boolean=false):String{
  val raw=value.trim().trim('\uFEFF','\u200B','"','\'').trim()
  if(raw.isBlank() || raw.any{it.isISOControl()})throw SourceError(Issue.ADDRESS)
  val scheme=raw.substringBefore("://","").lowercase()
- if(scheme !in listOf("https","http") && !(direct && scheme in listOf("rtsp","udp")))throw SourceError(Issue.SCHEME)
+ if(scheme !in listOf("https","http") && !(direct && scheme in listOf("rtsp","rtmp","udp")))throw SourceError(Issue.SCHEME)
  val result=scheme+"://"+raw.substringAfter("://").replace(" ","%20")
  val uri=runCatching{URI(result)}.getOrNull()
  if(uri?.host.isNullOrBlank() || uri!!.port !in -1..65535 || uri.port==0)throw SourceError(Issue.ADDRESS)
@@ -54,4 +54,14 @@ fun importReason(error:Exception):String=when(error){
  is UnknownHostException,is ConnectException->tr("No se puede conectar. Comprueba el servidor y la red.|Check server and network.|Connexion impossible. Vérifiez le serveur et le réseau.|تحقق من الشبكة والخادم")
  is SSLException->tr("No se pudo verificar la conexión segura.|Secure connection failed.|Échec de la connexion sécurisée.|تعذر الاتصال الآمن")
  else->tr("Error al importar. Revisa el enlace y el formato.|Import failed. Check link and format.|Importation impossible. Vérifiez le lien et le format.|تعذر الاستيراد. تحقق من الرابط والتنسيق")
+}
+
+class LimitedPlaylist(input:InputStream,private val limit:Long):FilterInputStream(input){
+ private var consumed=0L
+ private fun count(amount:Int){
+  if(amount>0)consumed+=amount
+  if(consumed>limit)throw IOException("M3U size limit")
+ }
+ override fun read():Int=super.read().also{if(it>=0)count(1)}
+ override fun read(bytes:ByteArray,off:Int,len:Int)=super.read(bytes,off,len).also{count(it)}
 }

@@ -1,13 +1,13 @@
 package com.mundi.iptvplayer
 
 // Count consecutive stalled intervals, ignoring pauses, audio-only and suppressed playback.
-class FrameWatch {
+class FrameWatch(private val bufferingTicks:Int=10) {
  private var lastFrames=-1
  private var stalled=0
  fun tick(active:Boolean,buffering:Boolean,video:Boolean,frames:Int):Boolean{
   if(!active || (!video && !buffering) || frames!=lastFrames)stalled=0 else stalled++
   lastFrames=frames
-  return stalled>=if(buffering)10 else 5
+  return stalled>=if(buffering)bufferingTicks else 5
  }
 }
 

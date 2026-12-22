@@ -2,7 +2,7 @@
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-feature android:name="android.software.leanback" android:required="false"/>
  <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
- <application android:allowBackup="false" android:label="Mundi IPTV Player" android:supportsRtl="true" android:usesCleartextTraffic="true" android:icon="@drawable/icon" android:banner="@drawable/banner" android:theme="@android:style/Theme.Material.NoActionBar">
+ <application android:name=".MundiApplication" android:allowBackup="false" android:label="Mundi IPTV Player" android:supportsRtl="true" android:usesCleartextTraffic="true" android:icon="@drawable/icon" android:banner="@drawable/banner" android:theme="@android:style/Theme.Material.NoActionBar">
  <activity android:name=".Main" android:exported="true" android:supportsPictureInPicture="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden">
  <intent-filter>
  <action android:name="android.intent.action.MAIN"/>

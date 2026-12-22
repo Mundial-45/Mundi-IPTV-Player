@@ -170,3 +170,51 @@ https://example.invalid/b""".reader(),"https://example.invalid/list",rows::add)
   assertFalse(hlsHint("https://example.invalid/ch.ts"))
  }
 }
+
+class PreferenceChecks{
+ @Test fun rtmpOnlyForMedia(){
+  val link="rtmp://example.invalid/live/demo"
+  assertEquals(link,sourceAddress(link,true))
+  assertTrue(runCatching{sourceAddress(link)}.isFailure)
+  val entries=mutableListOf<Entry>()
+  playlist("#EXTM3U\n#EXTINF:-1,Demo\n$link".reader(),"https://example.invalid/list"){entries.add(it)}
+  assertEquals(link,entries.single().url)
+ }
+ @Test fun allSettingsReachable(){
+  val reached=mutableSetOf<String>()
+  val seen=mutableSetOf<String>()
+  fun visit(key:String){
+   assertTrue("cycle $key",seen.add(key))
+   for(row in pages.getValue(key).rows){
+    when(row.first()){
+     '@'->visit(row.drop(1))
+     '#'->assertTrue(row.drop(1).toInt() in words.indices)
+     '!'->assertTrue(row,row.drop(1) in actions)
+     else->{assertTrue(row,row in byKey);reached.add(row)}
+    }
+   }
+   seen.remove(key)
+  }
+  visit("root")
+  assertEquals(byKey.keys,reached)
+ }
+ @Test fun brokenChannels(){
+  val ids=listOf("a","b","c")
+  assertEquals(2,zapIndex(ids,0,1,true,mapOf("b" to 12L),1))
+  assertEquals(1,zapIndex(ids,0,1,true,mapOf("b" to 12L),12))
+  assertNull(zapIndex(ids,0,-1,false,emptyMap(),1))
+  assertNull(zapIndex(ids,0,-1,true,ids.associateWith{9L},1))
+ }
+ @Test fun formatting(){
+  assertEquals("Canal",stripCountry("[ES] Canal"))
+  assertEquals("Demo",stripCountry("FR: Demo"))
+  assertEquals("FOX News",stripCountry("FOX News"))
+  assertEquals("FHD",qualityName(1080))
+  assertEquals("HD",qualityName(720))
+ }
+ @Test fun enforcePlaylistLimit(){
+  val bytes="abc".toByteArray()
+  assertTrue(LimitedPlaylist(bytes.inputStream(),3).readBytes().contentEquals(bytes))
+  assertTrue(runCatching{LimitedPlaylist(bytes.inputStream(),2).readBytes()}.isFailure)
+ }
+}

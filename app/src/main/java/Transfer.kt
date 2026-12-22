@@ -87,7 +87,7 @@ fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
      if(key in byKey && key!="sleep")edit.putInt("opt.$key",choice(key,value))
     }
     val hours=data.readInt()
-    if(hours in listOf(0,6,12,24,48))edit.putInt("hours",hours)
+    if(hours in listOf(0,6,12,18,24,48))edit.putInt("hours",hours)
     while(data.readBoolean()){
      val id=data.readLong()
      val n=data.readInt()

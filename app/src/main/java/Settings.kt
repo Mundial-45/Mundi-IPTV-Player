@@ -9,17 +9,6 @@ import kotlinx.coroutines.*
 fun Main.opt(key:String):Int=choice(key,prefs.getInt("opt.$key",-1))
 fun Main.enabled(key:String)=opt(key)==1
 fun Main.guideTime()=System.currentTimeMillis()-corrections[opt("shift")]*60000L
-fun Main.settings(selected:Int=0){
- val shortcuts=listOf(5,50,6,44,48,46,47,52)
- menu(settingsTitle,sections+shortcuts.map{w[it]}+parentTitle+diagnosticsTitle,selected){i->
-  when(val index=i-sections.size){
-   in shortcuts.indices->navigate(shortcuts[index])
-   shortcuts.size->parental()
-   shortcuts.size+1->diagnostics()
-   else->section(i)
-  }
- }
-}
 fun Main.section(group:Int,selected:Int=0){
  val entries=options.filter{it.group==group}
  val actions=if(group==5)listOf(w[14]+" · "+w[3],w[14]+" · "+w[42]) else emptyList()
@@ -62,17 +51,22 @@ fun Main.applyOptions(keys:Set<String>){
   }
  }
  if("history" in keys && !enabled("history"))prefs.edit().remove("last").apply()
- if("width" in keys && player!=null && panel.visibility==View.VISIBLE)browse()
+ if(keys.any{it=="portrait" || it=="navBar"})applySystem()
+ if(keys.any{it in listOf("width","preview","listRight")} && player!=null && panel.visibility==View.VISIBLE)browse()
  if("page" in keys || "sort" in keys)page=0
- if(keys.any{it in listOf("buffer","vodBuffer","clean","software","fallback","step")})
+ if(keys.any{it in listOf("buffer","vodBuffer","clean","software","fallback","step","softAudio","stall")})
   message(tr("Se aplicará al abrir otra emisión|Applies to the next stream|Au prochain flux|عند البث التالي"))
- if(keys.any{it in listOf("aspect","audioLang","cc","mono","max","speed","keep","hud")})configurePlayer()
+ if(keys.any{it in listOf("aspect","audioLang","cc","mono","max","speed","keep","hud","bitrate")})configurePlayer()
+ if(keys.any{it in listOf("scale","black","hideBuffer","tap","quality","hudStyle")})videoAppearance()
  refresh()
 }
 fun Main.stylePanel(){
  val light=opt("theme")==2
  val bg=listOf("#081427","#000000","#F1F6FC","#073858")[opt("theme")]
- panel.setBackgroundColor(Color.parseColor(bg))
+ val image=wallpaperImage
+ if(image==null)panel.background=android.graphics.drawable.ColorDrawable(Color.parseColor(bg))
+ else panel.background=android.graphics.drawable.LayerDrawable(arrayOf(android.graphics.drawable.BitmapDrawable(resources,image),
+  android.graphics.drawable.ColorDrawable(Color.parseColor(bg)).apply{alpha=165}))
  panel.background.alpha=255-opt("opacity")*25
  val palette=if(light)listOf("#006F59","#125CA2","#815500","#592593","#973809")
  else listOf("#29E3BF","#6FCBFF","#FFE571","#CE9BFF","#FFA75F")
@@ -80,12 +74,15 @@ fun Main.stylePanel(){
 }
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun Main.configurePlayer(){
+ videoAppearance()
  val p=player?:return
  video.controllerShowTimeoutMs=timeouts[opt("hud")]*1000
  video.resizeMode=aspectModes[opt("aspect")]
  video.keepScreenOn=enabled("keep")
  val cc=opt("cc")
  p.trackSelectionParameters=p.trackSelectionParameters.buildUpon()
+  .setForceLowestBitrate(opt("bitrate")==1)
+  .setForceHighestSupportedBitrate(opt("bitrate")==2)
   .setMaxVideoSize(Int.MAX_VALUE,heights[opt("max")])
   .setPreferredAudioLanguage(codes[opt("audioLang")])
   .setPreferredTextLanguage(codes.getOrNull(cc))
@@ -130,7 +127,8 @@ fun Main.searchSettings(){
    settings()
   }else menu(w[4],matches.map{sections[it.group]+"  ›  "+it.title},back={settings()}){index->
    val entry=matches[index]
-   section(entry.group,options.filter{it.group==entry.group}.indexOf(entry))
+   val page=pages.entries.first{entry.key in it.value.rows}
+   showPage(page.key,page.value.rows.indexOf(entry.key)){settings()}
   }
  }
 }

@@ -142,12 +142,17 @@ class VideoTest {
        key(4)
        snap("back")
        key(4)
-       for(group in listOf(0,2,3,4,5)){
-        scenario.onActivity{it.section(group)}
-        snap("section$group")
-        key(4)
+       for(page in pages.keys.filter{it!="root"}){
+        scenario.onActivity{it.showPage(page)}
+        snap(page.lowercase()+"page")
         key(4)
        }
+       scenario.onActivity{it.showPage("player")}
+       Thread.sleep(400)
+       key(23)
+       snap("engines")
+       key(4)
+       key(4)
        scenario.onActivity{it.providerForm(4)}
        snap("xtream")
        dismissForm()
@@ -205,6 +210,26 @@ class VideoTest {
       }
       scenario.onActivity{it.alternative?.dismiss()}
       assertTrue("Android player did not advance",playing)
+      scenario.onActivity{it.play(row[0],forcedEngine=2)}
+      val vlcDeadline=android.os.SystemClock.elapsedRealtime()+25000
+      var vlcPosition=0L
+      var vlcAudio=0
+      var vlcVideo=0
+      while(android.os.SystemClock.elapsedRealtime()<vlcDeadline){
+       Thread.sleep(250)
+       scenario.onActivity{
+        val p=it.vlcPlayer
+        if(p!=null && p.isPlaying){
+         vlcPosition=p.time
+         vlcAudio=p.audioTracksCount
+         vlcVideo=p.videoTracksCount
+        }
+       }
+       if(vlcPosition>=1000 && vlcAudio>0 && vlcVideo>0)break
+      }
+      if(screens)snap("vlc")
+      scenario.onActivity{it.alternative?.dismiss()}
+      assertTrue("VLC time=$vlcPosition audio=$vlcAudio video=$vlcVideo",vlcPosition>=1000 && vlcAudio>0 && vlcVideo>0)
      }
     }finally{
      db.exec("DELETE FROM guide WHERE src=?",src)

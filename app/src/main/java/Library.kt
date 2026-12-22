@@ -14,6 +14,7 @@ import javax.crypto.spec.GCMParameterSpec
 import org.xmlpull.v1.XmlPullParser
 
 class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,6),java.io.Closeable {
+ private val prefs by lazy{ctx.getSharedPreferences("ui"+profile,0)}
  private val lockTable="CREATE TABLE locks(kind TEXT,value TEXT,PRIMARY KEY(kind,value))"
  override fun onCreate(db:SQLiteDatabase) {
   db.execSQL(lockTable)
@@ -57,7 +58,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
  private fun stream(url:String,agent:String,ref:String,resolved:(String)->Unit={}):InputStream {
   if(url.startsWith("content:")) return requireNotNull(ctx.contentResolver.openInputStream(Uri.parse(url)))
   if(!url.startsWith("https://") && !url.startsWith("http://"))throw SourceError(Issue.SCHEME)
-  return download(url,agent,ref,resolved)
+  return download(url,agent.ifBlank{prefs.getString("agent","").orEmpty()},ref,resolved)
  }
  fun load(label:String,url:String,agent:String,ref:String,id:String="",direct:Boolean=false):kotlin.Pair<Int,Int> {
   val db=writableDatabase
@@ -83,7 +84,9 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     else {
      var base=url
      stream(url,agent,ref){base=it}.use{input->
-      playlist(unpack(input).reader(),base){entry->
+      val limit=listOf(0,10,25,50,100,150,250)[choice("fileLimit",prefs.getInt("opt.fileLimit",0))]
+      val raw=unpack(input)
+      playlist((if(limit==0)raw else LimitedPlaylist(raw,limit*1024L*1024L)).reader(),base){entry->
        add(if(entry.title=="HLS" && entry.url==base)entry.copy(title=label) else entry)
       }
      }
@@ -129,8 +132,11 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     }
    }
    require(count>0)
+   val days=listOf(0,1,2,3,7,14,30)[choice("retention",prefs.getInt("opt.retention",0))]
+   if(days>0)exec("DELETE FROM guide WHERE src=? AND finish<?",src,System.currentTimeMillis()-days*86400000L)
    exec("UPDATE sources SET xml=? WHERE id=?",seal(url),src)
    db.setTransactionSuccessful()
   } finally {db.endTransaction()}
+  prefs.edit().putLong("xmlStamp",System.currentTimeMillis()).apply()
  }
 }

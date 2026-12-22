@@ -45,6 +45,7 @@ class DeviceTest {
    Library(ctx,name).use{db->
     db.load("Example","https://example.invalid/stream.ts","","",direct=true)
     db.exec("UPDATE media SET channelNo=27,customGenre=1")
+    options.forEach{option->prefs.edit().putInt("opt."+option.key,option.choices.lastIndex).apply()}
     prefs.edit().putInt("opt.grid",2).putInt("opt.sleep",1).apply()
     val out=java.io.ByteArrayOutputStream()
     db.export(out,pass,prefs)
@@ -54,6 +55,9 @@ class DeviceTest {
     assertEquals("27",db.rows("SELECT channelNo FROM media").single().single())
     assertEquals(2,prefs.getInt("opt.grid",0))
     assertFalse(prefs.contains("opt.sleep"))
+    options.filter{it.key!="sleep" && it.key!="grid"}.forEach{
+     assertEquals(it.key,it.choices.lastIndex,prefs.getInt("opt."+it.key,-1))
+    }
    }
   }finally{ctx.deleteDatabase("mundi"+name);ctx.deleteSharedPreferences(name)}
  }
