@@ -1,10 +1,12 @@
 # Auditoría de los 80 puntos · Mundi 0.1.12
 
+[Revisión de proveedores 0.1.16](../PROVEEDORES.md) · [Capturas de la revisión](../screenshots/v0.1.16/README.md)
+
 [Galería de la revisión 0.1.15](../screenshots/v0.1.15/README.md) · [Selector de lectores](../screenshots/v0.1.15/720x1280-0/engines.jpg) · [Guía 1080p](../screenshots/v0.1.15/1080x1920-1/grid.jpg)
 
 [Checklist de aceptación](CHECKLIST.md) · [Fuentes y resoluciones](FUENTES.md) · [Pruebas](../../QA.md)
 
-[35 referencias móviles adicionales y cambios de 0.1.14](MOVIL.md). Los enlaces de la columna Mundi corresponden a la línea base 0.1.12.
+[35 referencias móviles adicionales y cambios de 0.1.14](MOVIL.md). Los enlaces sin versión de la columna Mundi corresponden a la línea base 0.1.12.
 
 Cada fila sigue abierta. Los códigos R apuntan a referencias relacionadas, algunas solo muestran la entrada al menú. Los enlaces de Mundi permiten comprobar lo visible y no demuestran por sí solos que la opción funcione. Un guion indica que falta evidencia. No se conoce la versión exacta de OTT en las capturas externas. No se ejecutó OTT ni se comprobó cada acción con mando físico.
 
@@ -47,12 +49,12 @@ Cada fila sigue abierta. Los códigos R apuntan a referencias relacionadas, algu
 | 35 | M3U | R3, [M04](MOVIL.md) | [url 720](../screenshots/720x1280-1/url.jpg) · [url 1080](../screenshots/1080x1920-1/url.jpg) · [url móvil](../screenshots/720x1280-0/url.jpg) | Importación HTTP y redirección local probadas |
 | 36 | Xtream | R3, [M04](MOVIL.md) | [xtream 720](../screenshots/720x1280-1/xtream.jpg) · [xtream 1080](../screenshots/1080x1920-1/xtream.jpg) · [xtream móvil](../screenshots/720x1280-0/xtream.jpg) | JSON sintético en JVM, falta servidor autorizado |
 | 37 | Stalker autorizado | R3, [M04](MOVIL.md) | — | Sin adaptador Stalker |
-| 38 | Editar proveedor | R8-50, [M30](MOVIL.md) | — | Falta edición completa |
-| 39 | Cabeceras HTTP | R8-50 | [url 720](../screenshots/720x1280-1/url.jpg) · [url 1080](../screenshots/1080x1920-1/url.jpg) · [url móvil](../screenshots/720x1280-0/url.jpg) | User-Agent y Referer opcionales, faltan cabeceras arbitrarias |
+| 38 | Editar proveedor | R8-50, [M30](MOVIL.md) | [Menú 0.1.16](../screenshots/v0.1.16/720x1280-0/sourceactions.jpg) | Editor de URL y nombre. Pendiente cambio de archivo local |
+| 39 | Cabeceras HTTP | R8-50 | [url 720](../screenshots/720x1280-1/url.jpg) · [url 1080](../screenshots/1080x1920-1/url.jpg) · [url móvil](../screenshots/720x1280-0/url.jpg) | Cabeceras adicionales en importación. Pendiente en los tres motores de reproducción |
 | 40 | Actualización proveedor | R8-50, [M30](MOVIL.md) | [interval 720](../screenshots/720x1280-1/interval.jpg) · [interval 1080](../screenshots/1080x1920-1/interval.jpg) · [interval móvil](../screenshots/720x1280-0/interval.jpg) | Falta comprobar intervalo transcurrido |
-| 41 | Fuentes EPG | R5, [M26](MOVIL.md) | — | XMLTV sintético, falta ciclo de actualización |
+| 41 | Fuentes EPG | R5, [M26](MOVIL.md) | [Guías 0.1.16](../screenshots/v0.1.16/1080x1920-1/sourceguide.jpg) | Dos XMLTV sintéticos, falta ciclo de actualización |
 | 42 | Asociación EPG | R5, [M26](MOVIL.md) | [context 720](../screenshots/720x1280-1/context.jpg) · [context 1080](../screenshots/1080x1920-1/context.jpg) · [context móvil](../screenshots/720x1280-0/context.jpg) | Falta verificar reasignación tras recarga |
-| 43 | Zona horaria | R8-85, [M26](MOVIL.md) | [section3 720](../screenshots/720x1280-1/section3.jpg) · [section3 1080](../screenshots/1080x1920-1/section3.jpg) · [section3 móvil](../screenshots/720x1280-0/section3.jpg) | Desplazamiento en JVM, falta contraste visual |
+| 43 | Zona horaria | R8-85, [M26](MOVIL.md) | [section3 720](../screenshots/720x1280-1/section3.jpg) · [section3 1080](../screenshots/1080x1920-1/section3.jpg) · [section3 móvil](../screenshots/720x1280-0/section3.jpg) | Desplazamiento de 30 minutos en API 26, falta contraste visual |
 | 44 | Estilo visual | R2, [M05](MOVIL.md), [M20](MOVIL.md) | [picture 720](../screenshots/720x1280-1/picture.jpg) · [picture 1080](../screenshots/1080x1920-1/picture.jpg) · [picture móvil](../screenshots/720x1280-0/picture.jpg) | Falta validar todos los estilos |
 | 45 | Temas | [M05](MOVIL.md) | [picture 720](../screenshots/720x1280-1/picture.jpg) · [picture 1080](../screenshots/1080x1920-1/picture.jpg) · [picture móvil](../screenshots/720x1280-0/picture.jpg) · [choice 720](../screenshots/720x1280-1/choice.jpg) · [choice 1080](../screenshots/1080x1920-1/choice.jpg) · [choice móvil](../screenshots/720x1280-0/choice.jpg) | Falta verificar todos los temas |
 | 46 | Colores | [M05](MOVIL.md) | [picture 720](../screenshots/720x1280-1/picture.jpg) · [picture 1080](../screenshots/1080x1920-1/picture.jpg) · [picture móvil](../screenshots/720x1280-0/picture.jpg) | Falta contraste por paleta |

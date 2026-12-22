@@ -86,3 +86,11 @@ La prueba de transferencia escribe en el archivo cifrado el último valor admiti
 [Android 8 API 26, x86](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51008135869). Cada AVD completó cinco pruebas sin errores ni omisiones. Los tres recorridos adicionales de VideoTest también terminaron correctamente. Se archivaron [55 capturas por configuración](docs/screenshots/v0.1.15/README.md). La cuadrícula esperó la presencia de Zeta antes de tomar la imagen, con un límite de cinco segundos. A 1080p ya se ven filas. El selector muestra los tres lectores y VLC reproduce el patrón en movimiento.
 
 Se verificaron los umbrales de Media3 y VideoView descritos anteriormente y, en LibVLC, reproducción activa, tiempo igual o superior a 1000 ms y recuentos positivos de pistas de audio y vídeo. Los recuentos no certifican volumen audible. Los recorridos combinan entrada D-pad con apertura programática de páginas. No acreditan la operación manual de cada ajuste, el comportamiento de una lista privada ni ejecución física en ARM o TCL. Hubo avisos al guardar la caché remota de Gradle después de las pruebas, sin alterar los resultados.
+
+## 0.1.16 · Propiedades del proveedor
+
+La revisión 60828a3 compila en debug y en release sin firma de producción. Lint debug registró 0 errores y 38 advertencias. Pasaron 32 pruebas JVM. Se verificaron la prioridad del lector, la validación de nombres y valores de cabeceras, el rechazo de duplicados y el descarte de las cabeceras al redirigir a otro servidor. [Compilación CI](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51048417894).
+
+[Android 8 en dos AVD x86](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51048417872). Cada emulador superó las cinco pruebas instrumentadas sin errores ni omisiones. Se verificó la restauración de lector, lista plana, cabecera y quinta URL XMLTV, así como la carga de dos guías y el desplazamiento de 30 minutos. Las tres repeticiones adicionales de VideoTest terminaron correctamente. Se verificaron las dimensiones de 177 capturas y se inspeccionaron los menús de fuente en las tres configuraciones. Queda por probar el cambio de lector de una lista privada en un dispositivo ARM real.
+
+Se verificaron los tres APK publicados con apksigner, aapt y SHA256SUMS. Tienen versión 0.1.16 y minSdk 26. La clave de depuración cambió respecto a 0.1.15.

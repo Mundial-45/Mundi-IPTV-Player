@@ -1,6 +1,8 @@
 # Lectores internos
 
-**Ajustes → Reproductor → Lector interno** cambia el motor al abrir la próxima emisión. En francés, **Réglages → Lecteur → Lecteur interne**. En un canal, mantén pulsado y elige **Lector interno**. **Auto** quita la excepción del canal y vuelve al valor del perfil. **Reproductor → Preferencias de códecs → Recordar lector por canal** permite guardar la elección hecha en ese selector. Las acciones directas **Reproducir con Android** y **Reproducir con VLC** son temporales.
+[Configurar el lector por proveedor](PROVEEDORES.md)
+
+**Ajustes → Reproductor → Lector interno** cambia el motor al abrir la próxima emisión. En francés, **Réglages → Lecteur → Lecteur interne**. En un canal, mantén pulsado y elige **Lector interno**. **Auto** quita la excepción del canal y vuelve al valor del proveedor o, si es automático, al valor del perfil. **Reproductor → Preferencias de códecs → Recordar lector por canal** permite guardar la elección hecha en ese selector. Las acciones directas **Reproducir con Android** y **Reproducir con VLC** son temporales.
 
 | Motor | Uso | Límites de esta revisión |
 |---|---|---|

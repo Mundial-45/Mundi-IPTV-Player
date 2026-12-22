@@ -106,3 +106,17 @@ Los porcentajes funcionales son estimaciones, no resultados del checklist. Mante
 Los lectores no comparten todas las prestaciones. El DSP de voces de Mundi y la recuperación por contador de vídeo son de Media3. Consulta [Lectores](docs/LECTORES.md). Se mantienen las tareas sin validar del checklist. Los porcentajes de área son estimaciones, no puntos de aceptación.
 
 Las dos ejecuciones de Android 8 x86 pasaron las cinco pruebas de instrumentación y los tres escenarios adicionales con Media3, Android y VLC. Se comprobó la restauración de preferencias indexadas salvo el temporizador. [165 imágenes](docs/screenshots/v0.1.15/README.md) y [límites de la validación](QA.md). Se mantiene pendiente la aceptación integral de los 80 puntos.
+
+## 0.1.16 · Propiedades del proveedor
+
+| Función | Avance estimado | Evidencia | Pendiente |
+|---|---|---|---|
+| Elección por proveedor | 80 % | Prueba JVM de prioridad entre cuatro niveles | Alternar señales de diferentes proveedores en TCL |
+| Editor de fuentes | 70 % | Nombre, URL remota, recarga transaccional, activar, desactivar y eliminar | Cambiar el archivo local en la misma ficha, vencimiento de cuenta |
+| XMLTV | 75 % | Cinco entradas, recarga conjunta, corrección horaria y deduplicación | Pruebas con guías grandes y hardware ARM |
+| Red | 60 % | Cabeceras de importación validadas, exclusión al redirigir a otro servidor comprobada en JVM | Cabeceras arbitrarias en todos los lectores, gestión de varias reproducciones |
+| Archivo | 35 % | Ventana por fuente, plantilla M3U y desactivación independiente | Otros formatos del proveedor |
+
+[Guía de configuración y limitaciones](docs/PROVEEDORES.md). Se mantiene una reproducción activa y no hay grabaciones.
+
+Las cinco pruebas de instrumentación pasaron en cada emulador Android 8 x86. Los tres recorridos adicionales generaron [177 capturas](docs/screenshots/v0.1.16/README.md). [Resultados y limitaciones](QA.md).

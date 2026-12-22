@@ -2,7 +2,9 @@
 
 ![Mundi](app/src/main/res/drawable/banner.png)
 
-**[Descargar APK universal 0.1.15](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.15/app-universal-debug.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.15/app-armeabi-v7a-debug.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.15/app-arm64-v8a-debug.apk)
+**[Descargar APK universal 0.1.16](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.16/app-universal-debug.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.16/app-armeabi-v7a-debug.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.16/app-arm64-v8a-debug.apk)
+
+[Editar una fuente y elegir un lector por proveedor](docs/PROVEEDORES.md)
 
 [Cómo elegir Media3, Android o VLC](docs/LECTORES.md)
 
@@ -10,7 +12,7 @@
 
 [Comparación con las 35 capturas móviles](docs/ott-navigator-references/MOVIL.md)
 
-[165 capturas de Mundi](docs/screenshots/v0.1.15/README.md) · [Revisión de los 80 puntos](docs/ott-navigator-references/RESULTADOS.md) · [Referencias visuales](docs/ott-navigator-references/FUENTES.md)
+[177 capturas de Mundi](docs/screenshots/v0.1.16/README.md) · [Revisión de los 80 puntos](docs/ott-navigator-references/RESULTADOS.md) · [Referencias visuales](docs/ott-navigator-references/FUENTES.md)
 
 Si el vídeo queda fijo y sin audio, mantén pulsado el canal y selecciona **Reproducir con Android**. Consulta también [los controles y el diagnóstico](AJUSTES.md#reproducción-y-diagnóstico-en-0112).
 
@@ -32,9 +34,9 @@ Por seguridad, la aplicación rechaza una redirección de HTTPS a HTTP y no reen
 
 Si falla, revisa el aviso dentro del formulario. Si aparece HTTP 401 o 403, comprueba si el proveedor permite el acceso. HTTP 404 indica que no encontró ese recurso. Con HTTP 429 espera antes de repetir. Una página web en lugar de la lista puede indicar que se pegó el enlace del panel del proveedor. Para informar de un error basta comunicar el aviso y el código HTTP. No compartas el enlace privado.
 
-## Pasar a 0.1.15
+## Pasar a 0.1.16
 
-La firma de depuración de 0.1.15 difiere de las versiones 0.1.12, 0.1.13 y 0.1.14. Si tienes una versión anterior, exporta cada perfil y comprueba la copia en otro equipo antes de desinstalar. Para conservar datos con futuras actualizaciones se necesita una firma estable. Los ajustes nuevos adoptan sus valores iniciales cuando la copia no los incluye. El PIN y las reglas locales requieren configuración manual.
+La firma de depuración de 0.1.16 difiere de 0.1.15. Si tienes una versión anterior, exporta cada perfil y comprueba la copia en otro equipo antes de desinstalar. Para conservar datos con futuras actualizaciones se necesita una firma estable. Los ajustes nuevos adoptan sus valores iniciales cuando la copia no los incluye. El PIN y las reglas locales requieren configuración manual.
 
 ## Actualizar desde 0.1.5
 
