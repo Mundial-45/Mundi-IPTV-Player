@@ -39,7 +39,7 @@ jobs:
           api-level: 26
           arch: x86
           target: default
-          script: ./gradlew -PdeviceTest connectedDebugAndroidTest && bash ci/screens.sh ${{ matrix.width }}
+          script: bash ci/test-playback.sh ${{ matrix.width }}
       - name: Informe de pruebas
         if: always()
         run: find app/build/outputs/androidTest-results -name '*.xml' -exec cat {} +

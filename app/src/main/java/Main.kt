@@ -674,9 +674,14 @@ class Main:Activity() {
   play(id,forcedEngine=target)
   return true
  }
+ var vlcClosing:Job?=null
  fun switchingReader(){
   panel.visibility=View.INVISIBLE
-  alternative?.let{alternative=null;it.dismiss()}
+  alternative?.let{
+   alternative=null
+   (it as? ReaderDialog)?.beforeSwitch?.invoke()
+   it.dismiss()
+  }
  }
  fun play(id:String,archive:String?=null,attempt:Int=0,preferSoftware:Boolean=false,resumeAt:Long?=null,forcedEngine:Int?=null){
   if(alternative!=null)switchingReader()
@@ -687,6 +692,7 @@ class Main:Activity() {
   playbackJob?.cancel()
   playbackJob=scope.launch{
    try{
+    vlcClosing?.join()
     val info=withContext(Dispatchers.IO){
      val r=db.rows("""SELECT m.addr,agent,ref,movie,pos,tone,s.reader FROM media m JOIN sources s ON s.id=m.src
       WHERE m.id=? AND enabled=1 AND hidden=0 ${limitSql()}""",id).first()

@@ -40,7 +40,7 @@ fun Main.vlcPlayback(id:String){
   fun close(){
    if(closed)return
    closed=true
-    if(alternative===dialog){alternative=null;liveWindow?.dismiss();browse()}
+   if(alternative===dialog){alternative=null;liveWindow?.dismiss();browse()}
    if(vlcPlayer===reader)vlcPlayer=null
    val p=reader
    val lib=core
@@ -50,11 +50,12 @@ fun Main.vlcPlayback(id:String){
     val saved=if(finished)0L else position
     scope.launch(Dispatchers.IO){db.exec("UPDATE media SET pos=? WHERE id=?",saved,id)}
    }
-   scope.launch(Dispatchers.IO+NonCancellable){
+   if(p!=null || lib!=null)vlcClosing=scope.launch(Dispatchers.IO+NonCancellable){
     try{p?.stop()}finally{p?.release();lib?.release()}
    }
   }
   try{
+   vlcClosing?.join()
    val row=withContext(Dispatchers.IO){
     db.rows("""SELECT m.addr,s.agent,s.ref,m.movie,m.pos FROM media m JOIN sources s ON m.src=s.id
      WHERE m.id=? AND s.enabled=1 AND m.hidden=0 ${limitSql()}""",id).firstOrNull()?.let{r->r.take(3).map(db::open)+r.drop(3)}
@@ -111,6 +112,7 @@ fun Main.vlcPlayback(id:String){
    }
    output.setOnClickListener{toolbar()}
    dialog.setContentView(container)
+   dialog.beforeSwitch={close()}
    dialog.setOnDismissListener{close()}
    dialog.toolbarVisible={bar.isShown}
    dialog.toggleBar={toolbar()}

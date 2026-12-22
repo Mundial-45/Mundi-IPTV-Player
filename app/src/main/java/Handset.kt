@@ -228,6 +228,7 @@ fun jumpMillis(action:Int)=when(action){11->-10000L;12->10000L;21->-20000L;else-
 class ReaderDialog(private val host:Main,val engine:Int):
  android.app.Dialog(host,android.R.style.Theme_Material_NoActionBar_Fullscreen){
  private val keys=Handset(host,this)
+ var beforeSwitch:()->Unit={}
  var toggleBar:()->Unit={}
  var toolbarVisible:()->Boolean={false}
  var readerAction:(Int)->Unit={}
