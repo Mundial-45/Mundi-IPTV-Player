@@ -81,9 +81,10 @@ class Main:Activity() {
 
   val mobile=resources.configuration.screenWidthDp<600
   val preferences=title.startsWith(propertiesTitle) || pages.values.any{it.title==title} || byKey.values.any{it.title==title}
+  val handsetPage=title==sections[4] || title in keyNames
   val sheet=box().apply{
    background=android.graphics.drawable.GradientDrawable().apply{
-    setColor(if(preferences)Color.rgb(21,52,63) else Color.rgb(13,28,48))
+    setColor(if(handsetPage)Color.rgb(49,49,57) else if(preferences)Color.rgb(21,52,63) else Color.rgb(13,28,48))
     cornerRadius=if(mobile)dp(9).toFloat() else 0f
    }
    setPadding(dp(10),dp(10),dp(10),dp(10))
@@ -126,7 +127,7 @@ class Main:Activity() {
      setPadding(dp(12),dp(8),dp(12),dp(8))
      paintCell(this,false)
      if(preferences){
-      setTextColor(Color.WHITE)
+      setTextColor(if(handsetPage && line.startsWith("✓"))0xff91e4aa.toInt() else Color.WHITE)
       background=android.graphics.drawable.StateListDrawable().apply{
        for(state in listOf(android.R.attr.state_pressed,android.R.attr.state_selected,android.R.attr.state_focused))
         addState(intArrayOf(state),android.graphics.drawable.ColorDrawable(0xff954d12.toInt()))
@@ -488,6 +489,10 @@ class Main:Activity() {
  }
  override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
   super.onActivityResult(requestCode,resultCode,data)
+  if(requestCode==901){
+   data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let{search=it;browse();select(4)}
+   return
+  }
   val uri=data?.data ?: return
   if(restricted()){parental{handleFile(requestCode,uri)};return}
   handleFile(requestCode,uri)
@@ -576,7 +581,7 @@ class Main:Activity() {
  fun controls(){
   val p=player ?: return message(w[41])
   val fmt=p.videoFormat
-  menu("${fmt?.width} × ${fmt?.height} · ${fmt?.frameRate} fps · ${fmt?.codecs} · ${fmt?.bitrate} bps",listOf(w[6],w[34],w[35],w[36],"PiP",w[45],"★ "+w[2],"CH +","CH −",settingsTitle)+remoteActions.drop(13).filterIndexed{i,_->i!=4}+androidLabel+quickTitle+diagnosticsTitle+vlcLabel+engineTitle){
+  menu("${fmt?.width} × ${fmt?.height} · ${fmt?.frameRate} fps · ${fmt?.codecs} · ${fmt?.bitrate} bps",listOf(w[6],w[34],w[35],w[36],"PiP",w[45],"★ "+w[2],"CH +","CH −",settingsTitle)+remoteActions.subList(13,19).filterIndexed{i,_->i!=4}+androidLabel+quickTitle+diagnosticsTitle+vlcLabel+engineTitle){
    when(it){
     0->audio()
     1->{
@@ -827,14 +832,19 @@ class Main:Activity() {
  }
  var digits=""
  var tune:Job?=null
+ private val handset by lazy { Handset(this) }
+ override fun onWindowFocusChanged(hasFocus:Boolean){
+  super.onWindowFocusChanged(hasFocus)
+  if(!hasFocus)handset.cancel()
+ }
  override fun dispatchKeyEvent(event:KeyEvent):Boolean{
+  if(handset.handle(event){super.dispatchKeyEvent(it)})return true
   if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0){
    if(list.hasFocus() && enabled("pageKeys") && event.keyCode in listOf(KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT)){
     if(event.keyCode==KeyEvent.KEYCODE_DPAD_LEFT && page>0){page--;refresh();return true}
     if(event.keyCode==KeyEvent.KEYCODE_DPAD_RIGHT && list.count>items.size+(if(page>0)1 else 0)){page++;refresh();return true}
    }
-   if(remote(event.keyCode))return true
-   if(event.keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9){
+   if(!enabled("systemDigits") && event.keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9){
     digits=(digits+(event.keyCode-KeyEvent.KEYCODE_0)).takeLast(5)
     status.text=digits
     tune?.cancel()

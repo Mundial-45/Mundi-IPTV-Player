@@ -162,6 +162,13 @@ class VideoTest {
        for(page in pages.keys.filter{it!="root"}){
         scenario.onActivity{it.showPage(page)}
         snap(page.lowercase()+"page")
+        if(page=="remote"){
+         key(23)
+         snap("keychoices")
+         key(4)
+         repeat(29){key(20)}
+         snap("longpress")
+        }
         key(4)
        }
        scenario.onActivity{it.showPage("player")}
@@ -196,6 +203,27 @@ class VideoTest {
        }
       }
       assertTrue("frames=$frames audio=$audio position=$position",frames>=30 && audio>=10 && position>=2500)
+      scenario.onActivity{a->
+       val player=requireNotNull(a.player)
+       fun press(code:Int,elapsed:Long){
+        val t=android.os.SystemClock.uptimeMillis()
+        for(kind in 0..1)assertTrue(a.dispatchKeyEvent(android.view.KeyEvent(t,t+kind*elapsed,kind,code,0)))
+       }
+       press(186,10)
+       assertFalse(player.playWhenReady)
+       press(186,10)
+       assertTrue(player.playWhenReady)
+       a.prefs.edit().putInt("opt.key9",9).putInt("opt.key23",13).apply()
+       press(23,2000)
+       assertTrue(a.muted)
+       assertTrue(player.playWhenReady)
+       press(23,10)
+       assertFalse(player.playWhenReady)
+       press(23,10)
+       press(23,2000)
+       assertFalse(a.muted)
+       a.prefs.edit().remove("opt.key9").remove("opt.key23").apply()
+      }
       println("frames=$frames audio=$audio position=$position")
       if(screens){
        snap("video")

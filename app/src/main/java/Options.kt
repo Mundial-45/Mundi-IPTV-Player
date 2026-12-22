@@ -20,8 +20,30 @@ val volumeSteps=listOf(1,2,5,10,20)
 val toggle=listOf(off,tr("Activado|On|Activé|تشغيل"))
 val languages=listOf(auto,"Español","English","Français","العربية","Deutsch","Italiano","Português")
 val codes=listOf(null,"es","en","fr","ar","de","it","pt")
-val remoteActions=listOf(auto,"CH +","CH −",words[45],words[6],words[32],words[2],words[7],settingsTitle,"▶ / Ⅱ",words[0],"− 10 s","+ 10 s","🔇 / 🔊","🔊 +","🔊 −","↺ "+words[0],"PiP","▦ "+words[7])
-val keyNames=listOf("CH +","CH −","Menu","◀◀","▶▶","🔴","🟢","🟡","🔵")
+val systemKey=tr("Dejar al sistema|System behavior|Comportement système|سلوك النظام")
+val remoteActions=listOf(systemKey,"CH +","CH −",words[45],words[6],
+ tr("Abrir menú|Open menu|Ouvrir le menu|فتح القائمة"),words[2],words[7],settingsTitle,
+ tr("Pausar o reanudar|Pause or resume|Pause ou reprise|إيقاف مؤقت أو متابعة"),words[0],"− 10 s","+ 10 s","🔇 / 🔊","🔊 +","🔊 −","↺ "+words[0],"PiP","▦ "+words[7],
+ words[4],words[3],"− 20 s","+ 20 s",tr("Programa actual|Now playing|Programme actuel|البرنامج الحالي"),
+ "HUD · "+words[7],tr("Búsqueda por voz|Voice search|Recherche vocale|بحث صوتي"),
+ "★ ± "+words[2],categoryTitle,words[18],words[36],words[34]+" · "+words[6],words[34]+" · CC",words[34]+" · "+words[32],
+ tr("Temporizador|Sleep timer|Minuterie|مؤقت النوم"),tr("Cambiar lector|Switch player|Changer de lecteur|تغيير المشغل"),
+ tr("Acciones rápidas|Quick actions|Actions rapides|إجراءات سريعة"),words[12]+" · "+words[5],
+ tr("Brillo|Brightness|Luminosité|السطوع"),tr("Volumen|Volume|Volume|الصوت"),
+ tr("Buscar posición|Seek|Position de lecture|موضع التشغيل"),tr("Propiedades del canal|Channel properties|Propriétés de chaîne|خصائص القناة"),
+ tr("Salir|Exit|Quitter|خروج"),words[5],tr("Datos de emisión|Stream details|Détails du flux|تفاصيل البث"),
+ tr("Desde el principio|From beginning|Depuis le début|من البداية"),
+ tr("Cambiar proveedor|Switch provider|Changer de fournisseur|تغيير المزود"),
+ tr("Recién empezados|Just started|Vient de commencer|بدأ للتو"),
+ tr("Categoría anterior|Previous category|Groupe précédent|الفئة السابقة"),
+ tr("Archivo reciente|Recent catch-up|Replay récent|الأرشيف الأخير"),
+ tr("Otra fuente del canal|Alternate source|Autre source de la chaîne|مصدر آخر للقناة"))
+// Los índices originales 0..8 se conservan en las copias de seguridad.
+val shortNames=listOf("CH +","CH −","Menu","◀◀","▶▶","🔴","🟢","🟡","🔵","OK","←","→","↑","↓","VOL −","VOL +","⌕ "+words[4],"⌫","Mute","PgUp","PgDown","▶ / Ⅱ","Back")
+val heldKeys=listOf(9,10,11,12,13,2)
+val keyNames=shortNames+heldKeys.map{tr("Pulsación larga|Long press|Appui long|ضغط مطول")+" · "+shortNames[it]}
+val remoteOrder=listOf(9,10,11,12,13,5,6,7,8,14,15,16,17,18,2,0,1,19,20,21,22,3,4)+heldKeys.indices.map{shortNames.size+it}
+val remoteDefaults=listOf(1,2,5,0,0,24,18,19,9,5,2,1,10,18,15,14,25,3,13,2,1,9,0,23,21,43,19,20,5)
 val sleepTimes=listOf(0,15,30,45,60,90,120,180)
 val corrections=(-24..28).map{it*30}
 val seekSteps=listOf(5,10,15,30,60,120)
@@ -96,7 +118,8 @@ val options=buildList {
  addOption(3,"next","Programa siguiente|Up next|À suivre|التالي")
  addOption(3,"days","Catch-up",archiveDays.map{"$it d"})
  addOption(3,"clock","Reloj|Clock|Horloge|الساعة",listOf("24 h","12 h"))
- keyNames.forEachIndexed{i,name->addOption(4,"key$i",name,remoteActions)}
+ keyNames.forEachIndexed{i,name->addOption(4,"key$i",name,remoteActions,remoteDefaults[i])}
+ addOption(4,"systemDigits","0–9 · "+systemKey)
  addOption(5,"history",words[3],toggle,1)
  addOption(5,"confirm","Confirmar salida|Confirm exit|Confirmer la sortie|تأكيد الخروج",toggle,1)
  addOption(1,"bold","Negrita|Bold text|Gras|خط عريض",toggle,0)

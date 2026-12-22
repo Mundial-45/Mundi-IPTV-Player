@@ -90,35 +90,6 @@ fun Main.configurePlayer(){
   .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO,enabled("mono")).build()
  if(movie)p.setPlaybackSpeed(speeds[opt("speed")])
 }
-val remoteCodes=listOf(KeyEvent.KEYCODE_CHANNEL_UP,KeyEvent.KEYCODE_CHANNEL_DOWN,KeyEvent.KEYCODE_MENU,
- KeyEvent.KEYCODE_MEDIA_REWIND,KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,KeyEvent.KEYCODE_PROG_RED,
- KeyEvent.KEYCODE_PROG_GREEN,KeyEvent.KEYCODE_PROG_YELLOW,KeyEvent.KEYCODE_PROG_BLUE)
-fun Main.remote(k:Int):Boolean{
- val index=remoteCodes.indexOf(k)
- if(index<0)return false
- val p=player
- when(val action=opt("key$index")){
-  0->return false
-  1->zap(1)
-  2->zap(-1)
-  3->if(previous.isNotEmpty())play(previous)
-  4->audio()
-  5->controls()
-  6->{browse();select(2)}
-  7->scope.launch{
-   val row=withContext(Dispatchers.IO){db.rows("SELECT id,title,genre,fav,src,epg FROM media WHERE id=?",current).firstOrNull()}
-   if(row!=null)guide(row) else message(w[41])
-  }
-  8->settings()
-  9->if(p?.isPlaying==true)p.pause() else p?.play()
-  10->{browse();select(0)}
-  11->p?.seekTo((p.currentPosition-10000).coerceAtLeast(0))
-  in 13..18->playerAction(action)
-  12->p?.seekTo(p.currentPosition+10000)
- }
- return true
-}
-
 fun Main.searchSettings(){
  form(settingsTitle,listOf(w[4])){input->
   val matches=matchingSettings(input.first())

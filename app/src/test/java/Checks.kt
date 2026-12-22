@@ -104,7 +104,13 @@ class GuideChecks {
  @Test fun display(){
   assertEquals("HH:mm",clockPattern(false,false))
   assertEquals("hh:mm:ss a",clockPattern(true,true))
-  assertEquals(19,remoteActions.size)
+  assertEquals(keyNames.indices.toSet(),remoteOrder.toSet())
+  assertEquals(shortNames.size,remoteCodes.distinct().size)
+  assertEquals(29,remoteDefaults.size)
+  assertEquals(5,choice("key9",-1))
+  assertEquals(23,choice("key23",-1))
+  assertEquals(9,buttonIndex(66))
+  assertEquals(49,remoteActions.lastIndex)
  }
 }
 

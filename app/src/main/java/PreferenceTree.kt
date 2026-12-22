@@ -20,7 +20,7 @@ val pages=buildMap<String,Page>{
  page("player","Reproductor|Player|Lecteur|المشغل","engine zapDelay @network @codecs #6 volumeStep @remote tap sleep @subtitles audioLang @scale keep mono backMode")
  page("network","Red|Network|Réseau|الشبكة","buffer retries skipBroken stall retryWait vodBuffer")
  page("codecs","Preferencias de códecs|Codec preferences|Préférences de codecs|برامج فك الترميز","engine rememberEngine software softAudio clean fallback max bitrate vlcQuality vlcDelay")
- page("remote",sections[4],keyNames.indices.joinToString(" "){"key$it"})
+ page("remote",sections[4],remoteOrder.joinToString(" "){"key$it"}+" systemDigits !resetRemote")
  page("subtitles","Subtítulos|Subtitles|Sous-titres|الترجمة","cc ccStyle ccSize ccMargin")
  page("scale","Escala de vídeo|Video scale|Échelle vidéo|حجم الفيديو","aspect scale !phone")
  page("media","Mediateca|Media library|Médiathèque|مكتبة الوسائط","resume speed step vodBuffer previewSound !resume")
@@ -36,6 +36,7 @@ val pages=buildMap<String,Page>{
 }
 val actions=mapOf(
  "language" to tr("Idioma de la aplicación|App language|Langue de l’application|لغة التطبيق"),
+ "resetRemote" to tr("Restablecer mando|Reset remote|Réinitialiser la télécommande|إعادة ضبط التحكم"),
  "wallpaper" to tr("Imagen de fondo|Wallpaper|Image de fond|صورة الخلفية"),
  "removeAffix" to tr("Ocultar por prefijo o sufijo|Hide by prefix or suffix|Masquer par préfixe ou suffixe|إخفاء حسب البادئة أو اللاحقة"),
  "renameAffix" to tr("Quitar prefijo o sufijo|Strip prefix or suffix|Retirer préfixe ou suffixe|إزالة البادئة أو اللاحقة"),
@@ -90,6 +91,12 @@ fun Main.showPage(id:String,selected:Int=0,back:(()->Unit)?=null){
 }
 private fun Main.action(key:String,back:()->Unit){
  when(key){
+  "resetRemote"->AlertDialog.Builder(this).setTitle(actions.getValue(key)+"?")
+   .setPositiveButton("OK"){_,_->
+    val edit=prefs.edit().remove("opt.systemDigits")
+    keyNames.indices.forEach{edit.remove("opt.key$it")}
+    edit.apply()
+   }.setNegativeButton(android.R.string.cancel,null).setOnDismissListener{back()}.show()
   "language"->chooseLanguage(back)
   "wallpaper"->chooseBackground(back)
   "removeAffix","renameAffix","agent"->editValue(key,back)

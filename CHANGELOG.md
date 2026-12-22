@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.20 · Mando configurable para Media3 a pantalla completa con 23 teclas, seis pulsaciones largas, 50 opciones, control de números y restablecimiento por perfil.
 - Firma estable desde 0.1.17. Antes de quitar una versión debug, exporta y verifica tus perfiles. Las siguientes versiones release con la misma firma se instalan encima.
 - Editar y configurar proveedores, lector independiente, cinco fuentes de guía XMLTV, cabeceras de importación y orden por proveedor.
 - Entrada RTMP en enlaces directos y listas, módulo Media3 RTMP.
