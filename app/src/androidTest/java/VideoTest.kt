@@ -19,8 +19,9 @@ class VideoTest {
    }
    fun line(name:String,group:String,path:String)="#EXTINF:-1 group-title=\"$group\",$name\n$base$path\n"
    val z=line("Zeta","Z","moving.m3u8")
-   val a=line("Alpha","Z","a.ts")
+   val a=line("Alpha","Z","alt.m3u8")
    val b=line("Beta","A","b.ts")
+   val failOnce=java.util.concurrent.atomic.AtomicBoolean(false)
    val order=java.util.concurrent.atomic.AtomicReference(z+b+a)
    thread(isDaemon=true){
     while(!server.isClosed){
@@ -30,7 +31,7 @@ class VideoTest {
        val reader=it.getInputStream().bufferedReader()
        val path=reader.readLine()?.substringAfter("GET /")?.substringBefore(' ')?:return@use
        while(!reader.readLine().isNullOrEmpty())Unit
-       val bytes=if(path=="list")order.get().toByteArray() else assets[path]?:return@use
+       val bytes=if(path=="moving.m3u8" && failOnce.compareAndSet(true,false))"Invalid playlist".toByteArray() else if(path=="list")order.get().toByteArray() else assets[if(path=="alt.m3u8")"moving.m3u8" else path]?:return@use
        val mime=if(path.endsWith("ts"))"video/mp2t" else "application/vnd.apple.mpegurl"
        val out=it.getOutputStream()
        out.write("HTTP/1.1 200 OK\r\nContent-Type: $mime\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
@@ -186,7 +187,7 @@ class VideoTest {
        snap("url")
        dismissForm()
       }
-      scenario.onActivity{it.play(row[0])}
+      scenario.onActivity{it.play(row[0],forcedEngine=0)}
       var audio=0
       var frames=0
       var position=0L
@@ -255,7 +256,8 @@ class VideoTest {
       }
       scenario.onActivity{it.alternative?.dismiss()}
       assertTrue("Android player did not advance",playing)
-      scenario.onActivity{it.play(row[0],forcedEngine=2)}
+      if(!BuildConfig.LITE){
+      scenario.onActivity{it.play(row[0])}
       val vlcDeadline=android.os.SystemClock.elapsedRealtime()+25000
       var vlcPosition=0L
       var vlcAudio=0
@@ -275,6 +277,61 @@ class VideoTest {
       if(screens)snap("vlc")
       scenario.onActivity{it.alternative?.dismiss()}
       assertTrue("VLC time=$vlcPosition audio=$vlcAudio video=$vlcVideo",vlcPosition>=1000 && vlcAudio>0 && vlcVideo>0)
+      }
+      if(!screens){
+       val alpha=db.rows("SELECT id FROM media WHERE src=? AND title='Alpha'",src).single()[0]
+       val group=db.shelves(false,"").first{it.source==src && it.category=="Z"}
+       fun awaitState(label:String,ready:(Main)->Boolean){
+        repeat(150){
+         var ok=false
+         scenario.onActivity{ok=ready(it)}
+         if(ok)return
+         Thread.sleep(100)
+        }
+        fail(label)
+       }
+       scenario.onActivity{a->
+        val edit=a.prefs.edit()
+        for(i in listOf(9,12,13))edit.putInt("opt.key$i",10)
+        edit.putInt("opt.letterA",10).apply()
+        a.mode=0
+        a.selectedShelf=group
+        a.refresh()
+       }
+       awaitState("two channels"){it.items.map{r->r[0]}.toSet()==setOf(alpha,row[0])}
+       for(engine in engines.indices){
+        fun playing(id:String){
+         awaitState("engine=$engine id=$id"){a->
+          a.current==id && when(engine){
+           0->a.panel.visibility==android.view.View.GONE && a.player?.isPlaying==true
+           1->a.alternative?.window?.decorView?.findViewWithTag<android.widget.VideoView>("native-playback")?.isPlaying==true
+           else->a.vlcPlayer?.isPlaying==true
+          }
+         }
+        }
+        for(code in listOf(23,20,19,29)){
+         scenario.onActivity{it.play(row[0],forcedEngine=engine)}
+         playing(row[0])
+         if(code==23){
+          key(22)
+          playing(alpha)
+          key(21)
+          playing(row[0])
+         }
+         key(code)
+         awaitState("Direct engine=$engine code=$code"){it.mode==0 && it.panel.isShown && it.alternative==null && it.hasWindowFocus()}
+        }
+       }
+       if(!BuildConfig.LITE){
+        failOnce.set(true)
+        scenario.onActivity{it.play(row[0],forcedEngine=0)}
+        awaitState("Media3 failure to VLC"){it.vlcPlayer?.isPlaying==true}
+        assertFalse(failOnce.get())
+       }
+       scenario.onActivity{a->
+        a.prefs.edit().remove("opt.key9").remove("opt.key12").remove("opt.key13").remove("opt.letterA").apply()
+       }
+      }
      }
     }finally{
      db.exec("DELETE FROM guide WHERE src=?",src)

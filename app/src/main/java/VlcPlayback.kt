@@ -16,12 +16,12 @@ val engineTitle=tr("Lector interno|Internal player|Lecteur interne|المشغل 
 val vlcLabel=tr("Reproducir con VLC|Play with VLC|Lire avec VLC|تشغيل بواسطة VLC")
 fun Main.chooseEngine(id:String){
  val selected=if(enabled("rememberEngine"))prefs.getInt("reader.$id",3).coerceIn(0,3) else 3
- menu(engineTitle,engines+auto,selected){i->
+ menu(engineTitle,engines+auto,if(selected in engines.indices)selected else engines.size){i->
   val edit=prefs.edit()
-  if(i==3 || !enabled("rememberEngine"))edit.remove("reader.$id") else edit.putInt("reader.$id",i)
+  if(i==engines.size || !enabled("rememberEngine"))edit.remove("reader.$id") else edit.putInt("reader.$id",i)
   edit.apply()
   alternative?.dismiss()
-  if(i==3)play(id) else play(id,forcedEngine=i)
+  if(i==engines.size)play(id) else play(id,forcedEngine=i)
  }
 }
 fun Main.vlcPlayback(id:String){
@@ -29,7 +29,8 @@ fun Main.vlcPlayback(id:String){
  alternative?.dismiss()
  release()
  browse()
- current=""
+ if(current!=id){previous=current;current=id}
+ inArchive=false
  playbackJob=scope.launch{
   var core:LibVLC?=null
   var reader:VLC?=null
@@ -37,7 +38,7 @@ fun Main.vlcPlayback(id:String){
   var position=0L
   var isMovie=false
   var finished=false
-  val dialog=Dialog(this@vlcPlayback,android.R.style.Theme_Material_NoActionBar_Fullscreen)
+  val dialog=ReaderDialog(this@vlcPlayback,2)
   fun close(){
    if(closed)return
    closed=true
@@ -82,6 +83,7 @@ fun Main.vlcPlayback(id:String){
    val strip=box(false)
    val bar=HorizontalScrollView(this@vlcPlayback).apply{
     setBackgroundColor(0xbb071421.toInt())
+    visibility=View.GONE
     addView(strip)
    }
    container.addView(bar,FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM))
@@ -112,19 +114,18 @@ fun Main.vlcPlayback(id:String){
    output.setOnClickListener{toolbar()}
    dialog.setContentView(container)
    dialog.setOnDismissListener{close()}
-   dialog.setOnKeyListener{_,code,event->
-    if(event.action!=KeyEvent.ACTION_DOWN || event.repeatCount!=0)false
-    else when(code){
-     KeyEvent.KEYCODE_MENU,KeyEvent.KEYCODE_INFO->{toolbar();true}
-     KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE->{togglePlayback();true}
-     KeyEvent.KEYCODE_DPAD_CENTER->if(!bar.isShown){toolbar();true}else false
-     KeyEvent.KEYCODE_CHANNEL_UP,KeyEvent.KEYCODE_CHANNEL_DOWN->{
-      dialog.dismiss()
-      current=id
-      zap(if(code==KeyEvent.KEYCODE_CHANNEL_UP)1 else -1)
-      true
-     }
-     else->false
+   dialog.toolbarVisible={bar.isShown}
+   dialog.toggleBar={toolbar()}
+   dialog.readerAction={action->
+    when(action){
+     9->togglePlayback()
+     11,12,21,22->seek(jumpMillis(action))
+     16->play(id,forcedEngine=2)
+     29->strip.getChildAt(5).performClick()
+     30,31->tracks(action==30)
+     39->if(p.isSeekable && p.length>0)slider(remoteActions[action],(p.position*100).toInt()){if(!closed)p.position=it/100f} else message(w[41])
+     44->if(p.isSeekable)p.setTime(0) else message(w[41])
+     else->message(w[41])
     }
    }
    alternative=dialog

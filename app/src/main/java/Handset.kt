@@ -16,52 +16,63 @@ val remoteCodes=listOf(KEYCODE_CHANNEL_UP,KEYCODE_CHANNEL_DOWN,KEYCODE_MENU,KEYC
  KEYCODE_PAGE_DOWN,KEYCODE_MEDIA_PLAY_PAUSE,KEYCODE_BACK)
 
 fun buttonIndex(code:Int)=when(code){
- KEYCODE_ENTER,KEYCODE_NUMPAD_ENTER->9
+ KEYCODE_ENTER,KEYCODE_NUMPAD_ENTER,KEYCODE_BUTTON_A,KEYCODE_BUTTON_SELECT->9
  KEYCODE_LAST_CHANNEL->17
  else->remoteCodes.indexOf(code)
 }
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-class Handset(private val main:Main){
+class Handset(private val main:Main,private val dialog:ReaderDialog?=null){
+ private fun send(action:Int){
+  if(dialog==null)main.runRemote(action) else dialog.perform(action)
+ }
+ private val timer=android.os.Handler(android.os.Looper.getMainLooper())
  private var down:KeyEvent?=null
  private val timeout=ViewConfiguration.getLongPressTimeout().toLong()
  private var fired=false
  private val hold=Runnable{
   val event=down?:return@Runnable
-  if(!active() || !main.hasWindowFocus())return@Runnable
+  if(!active() || !(dialog?.window?.decorView?.hasWindowFocus()?:main.hasWindowFocus()))return@Runnable
   fired=true
-  main.runRemote(main.opt("key"+(shortNames.size+heldKeys.indexOf(buttonIndex(event.keyCode)))))
+  send(main.opt("key"+(shortNames.size+heldKeys.indexOf(buttonIndex(event.keyCode)))))
  }
- private fun active()=main.player!=null && main.panel.visibility==View.GONE && !main.isInPictureInPictureMode
+ private fun active()=if(dialog!=null)dialog.isShowing && main.alternative===dialog else main.player!=null && main.panel.visibility==View.GONE && !main.isInPictureInPictureMode
  fun cancel(){
-  if(down!=null)main.video.removeCallbacks(hold)
+  if(down!=null)timer.removeCallbacks(hold)
   down=null
  }
  fun handle(e:KeyEvent,pass:(KeyEvent)->Boolean):Boolean{
   val i=buttonIndex(e.keyCode)
-  if(i<0 || !active())return false
+  if(!active())return false
+  if(e.keyCode in KEYCODE_A..KEYCODE_Z && e.hasNoModifiers()){
+   val letter=main.opt("letter"+('A'+(e.keyCode-KEYCODE_A)))
+   if(letter==0)return false
+   if(e.action==ACTION_DOWN && e.repeatCount==0)send(letter)
+   return true
+  }
+  if(i<0)return false
   val action=main.opt("key$i")
   val longIndex=heldKeys.indexOf(i)
   val wait=longIndex>=0 && main.opt("key"+(shortNames.size+longIndex))!=0
   if(!wait && action==0)return false
   if(e.action==ACTION_DOWN){
    if(e.repeatCount>0){
-    if(action==14 || action==15)main.runRemote(action)
+    if(action==14 || action==15)send(action)
     return true
    }
    cancel()
-   if(!wait)main.runRemote(action)
+   if(!wait)send(action)
    else{
     down=KeyEvent(e)
     fired=false
-    main.video.postDelayed(hold,timeout)
+    timer.postDelayed(hold,timeout)
    }
-  }else if(e.action==ACTION_UP && down?.keyCode==e.keyCode){
+  }else if(e.action==ACTION_UP && down?.let{buttonIndex(it.keyCode)}==i){
    val first=down!!
    if(!e.isCanceled && !fired){
-    if(e.eventTime-first.downTime>=timeout)hold.run()
+    if(e.eventTime-first.eventTime>=timeout)hold.run()
     else if(action==0){pass(first);pass(e)}
-    else main.runRemote(action)
+    else send(action)
    }
    cancel()
   }
@@ -71,11 +82,11 @@ class Handset(private val main:Main){
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun Main.runRemote(action:Int){
- val p=player?:return
+ val p=player
  val id=current
  when(action){
-  1->zap(1)
-  2->zap(-1)
+  1->zap(1,0)
+  2->zap(-1,0)
   3->if(previous.isNotEmpty())play(previous) else message(w[41])
   4->audio()
   5->controls()
@@ -89,7 +100,7 @@ fun Main.runRemote(action:Int){
    if(current!=id)return@launch
    if(action==7)return@launch guide(row)
    if(action==40)return@launch context(row)
-   if(action==44 && (movie || inArchive) && p.isCurrentMediaItemSeekable){p.seekTo(0);return@launch}
+   if(action==44 && p!=null && (movie || inArchive) && p.isCurrentMediaItemSeekable){p.seekTo(0);return@launch}
    val show=withContext(Dispatchers.IO){
     db.rows("SELECT title,details,beginAt FROM guide WHERE src=? AND epg=? AND beginAt<=? AND finish>? ORDER BY beginAt DESC LIMIT 1",row[4],row[5],now.toString(),now.toString()).firstOrNull()
    }
@@ -99,6 +110,7 @@ fun Main.runRemote(action:Int){
     23->AlertDialog.Builder(this@runRemote).setTitle(row[1]).setMessage(show?.take(2)?.joinToString("\n")?:w[41]).setPositiveButton("OK",null).show()
     else->{
      val start=show?.get(2)?.toLongOrNull()
+     if(p==null)return@launch message(w[41])
      val offset=p.currentLiveOffset
      val pos=if(start!=null && offset!=C.TIME_UNSET)p.currentPosition+offset-(now-start) else -1
      if(pos>=0 && p.isCurrentMediaItemSeekable)p.seekTo(pos) else message(w[41])
@@ -106,9 +118,9 @@ fun Main.runRemote(action:Int){
    }
   }
   8->settings()
-  9->if(p.playWhenReady)p.pause() else p.play()
+  9->if(p?.playWhenReady==true)p.pause() else p?.play()
   11,12,21,22,39->{
-   if(!p.isCurrentMediaItemSeekable)return message(w[41])
+   if(p==null || !p.isCurrentMediaItemSeekable)return message(w[41])
    if(action==39){
     val duration=p.duration
     if(duration<=0)return message(w[41])
@@ -175,6 +187,7 @@ fun Main.runRemote(action:Int){
    menu(option.title,option.choices,opt(key)){prefs.edit().putInt("opt.$key",it).apply();applyOptions(setOf(key))}
   }
   in 30..32->{
+   if(p==null)return message(w[41])
    val type=listOf(C.TRACK_TYPE_AUDIO,C.TRACK_TYPE_TEXT,C.TRACK_TYPE_VIDEO)[action-30]
    val tracks=p.currentTracks.groups.filter{it.type==type}.flatMap{g->(0 until g.length).filter{g.isTrackSupported(it)}.map{g to it}}
    val base=if(action==31)listOf(auto,off) else listOf(auto)
@@ -201,8 +214,67 @@ fun Main.runRemote(action:Int){
  }
 }
 
-private fun Main.slider(title:String,initial:Int,applyValue:(Int)->Unit){
+fun Main.slider(title:String,initial:Int,applyValue:(Int)->Unit){
  val bar=SeekBar(this).apply{max=100;progress=initial}
  AlertDialog.Builder(this).setTitle(title).setView(bar).setPositiveButton("OK"){_,_->applyValue(bar.progress)}
   .setNegativeButton(android.R.string.cancel,null).show()
+}
+
+fun jumpMillis(action:Int)=when(action){11->-10000L;12->10000L;21->-20000L;else->20000L}
+
+// Each fullscreen dialog owns its input window and cancels pending holds on focus loss.
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+class ReaderDialog(private val host:Main,val engine:Int):
+ android.app.Dialog(host,android.R.style.Theme_Material_NoActionBar_Fullscreen){
+ private val keys=Handset(host,this)
+ var toggleBar:()->Unit={}
+ var toolbarVisible:()->Boolean={false}
+ var readerAction:(Int)->Unit={}
+ override fun onWindowFocusChanged(focused:Boolean){
+  super.onWindowFocusChanged(focused)
+  if(!focused)keys.cancel()
+ }
+ override fun onStop(){
+  keys.cancel()
+  super.onStop()
+ }
+ override fun dispatchKeyEvent(event:KeyEvent):Boolean{
+  val code=event.keyCode
+  if(code==KEYCODE_INFO || (toolbarVisible() && code==KEYCODE_BACK)){
+   if(event.action==ACTION_UP && !event.isCanceled)toggleBar()
+   return true
+  }
+  if(toolbarVisible() && buttonIndex(code) in 9..13)return super.dispatchKeyEvent(event)
+  if(code in KEYCODE_0..KEYCODE_9 && !host.enabled("systemDigits")){
+   if(event.action==ACTION_DOWN)host.dispatchKeyEvent(event)
+   return true
+  }
+  if(keys.handle(event){super.dispatchKeyEvent(it)})return true
+  return super.dispatchKeyEvent(event)
+ }
+ fun perform(action:Int){
+  with(host){
+   when(action){
+    1,2->zap(if(action==1)1 else -1,engine)
+    3->if(previous.isNotEmpty())play(previous,forcedEngine=engine) else message(w[41])
+    5,24->toggleBar()
+    6,10,19,20,25,28,45,47->{dismiss();runRemote(action)}
+    9,11,12,16,21,22,29,30,31,32,39,44->readerAction(action)
+    13,14,15,38->{
+     val audio=getSystemService(android.media.AudioManager::class.java)
+     val stream=android.media.AudioManager.STREAM_MUSIC
+     if(action==38){
+      val max=audio.getStreamMaxVolume(stream).coerceAtLeast(1)
+      slider(remoteActions[action],audio.getStreamVolume(stream)*100/max){audio.setStreamVolume(stream,it*max/100,android.media.AudioManager.FLAG_SHOW_UI)}
+     }else audio.adjustStreamVolume(stream,when(action){13->android.media.AudioManager.ADJUST_TOGGLE_MUTE;14->android.media.AudioManager.ADJUST_RAISE;else->android.media.AudioManager.ADJUST_LOWER},android.media.AudioManager.FLAG_SHOW_UI)
+    }
+    35->{
+     val actions=listOf(1,2,9,10,6,18,34,8)
+     menu(quickTitle,actions.map{remoteActions[it]}){perform(actions[it])}
+    }
+    4,17->message(w[41])
+    else->runRemote(action)
+   }
+  }
+ }
 }

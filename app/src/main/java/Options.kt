@@ -58,7 +58,7 @@ val shelfSizes=listOf(25,50,100,200)
 val archiveDays=listOf(1,2,3,5,7,14)
 
 data class Option(val group:Int,val key:String,val title:String,val choices:List<String>,val default:Int=0)
-val engines=listOf("Media3 · ExoPlayer","Android · MediaPlayer","VLC · LibVLC")
+val engines=listOf("Media3 · ExoPlayer","Android · MediaPlayer","VLC · LibVLC").take(if(BuildConfig.LITE)2 else 3)
 val audioOffsets=listOf(0,-1000,-500,-250,-100,-50,50,100,250,500,1000)
 val options=buildList {
  fun addOption(group:Int,key:String,title:String,choices:List<String> =toggle,default:Int=0){
@@ -83,11 +83,13 @@ val options=buildList {
  addOption(1,"aspect",words[36],listOf("Fit","Fill","Zoom","↔","↕"))
  addOption(1,"max","Resolución máxima|Max resolution|Résolution maximale|دقة قصوى",listOf(auto)+heights.drop(1).map{"${it}p"})
  addOption(1,"hud","Duración de controles|Controls timeout|Durée des commandes|مدة التحكم",timeouts.map{"$it s"},3)
- addOption(2,"engine","Lector interno|Internal player|Lecteur interne|المشغل الداخلي",engines)
+ addOption(2,"engine","Lector interno|Internal player|Lecteur interne|المشغل الداخلي",engines,if(BuildConfig.LITE)0 else 2)
  addOption(2,"rememberEngine","Recordar lector por canal|Remember player per channel|Mémoriser par chaîne|تذكر مشغل القناة",toggle,1)
- addOption(2,"vlcQuality","Calidad VLC|VLC quality|Qualité VLC|جودة VLC",listOf(auto,tr("Velocidad|Speed|Vitesse|السرعة"),tr("Calidad|Quality|Qualité|الجودة")))
- addOption(2,"vlcDelay","Sincronización de audio VLC|VLC audio delay|Décalage audio VLC|تأخير صوت VLC",audioOffsets.map{"$it ms"})
+ if(!BuildConfig.LITE)addOption(2,"vlcQuality","Calidad VLC|VLC quality|Qualité VLC|جودة VLC",listOf(auto,tr("Velocidad|Speed|Vitesse|السرعة"),tr("Calidad|Quality|Qualité|الجودة")))
+ if(!BuildConfig.LITE)addOption(2,"vlcDelay","Sincronización de audio VLC|VLC audio delay|Décalage audio VLC|تأخير صوت VLC",audioOffsets.map{"$it ms"})
  addOption(2,"buffer","Búfer|Buffer|Tampon|المخزن المؤقت",listOf(auto)+bufferSeconds.drop(1).map{"$it s"})
+ addOption(2,"autoReader","Cambiar lector si falla el inicio|Switch player on startup failure|Changer de lecteur en cas d’échec|تبديل المشغل عند فشل البدء",toggle,1)
+ addOption(2,"startLimit","Espera inicial|Startup timeout|Délai de démarrage|مهلة بدء التشغيل",listOf("5 s","8 s","12 s","20 s"),1)
  addOption(2,"retries","Reintentos|Retries|Tentatives|المحاولات",retryCounts.map(Int::toString),3)
  addOption(2,"audioLang",words[6],languages)
  addOption(2,"cc","CC",languages+off)
@@ -119,6 +121,7 @@ val options=buildList {
  addOption(3,"days","Catch-up",archiveDays.map{"$it d"})
  addOption(3,"clock","Reloj|Clock|Horloge|الساعة",listOf("24 h","12 h"))
  keyNames.forEachIndexed{i,name->addOption(4,"key$i",name,remoteActions,remoteDefaults[i])}
+ ('A'..'Z').forEach{addOption(4,"letter$it",it.toString(),remoteActions)}
  addOption(4,"systemDigits","0–9 · "+systemKey)
  addOption(5,"history",words[3],toggle,1)
  addOption(5,"confirm","Confirmar salida|Confirm exit|Confirmer la sortie|تأكيد الخروج",toggle,1)

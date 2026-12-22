@@ -17,10 +17,11 @@ val pages=buildMap<String,Page>{
  page("interface","Interfaz del reproductor|Player interface|Interface du lecteur|واجهة المشغل","@clock hudStyle @hud hideBuffer quality black")
  page("clock","Reloj durante el vídeo|Clock during playback|Horloge en lecture|ساعة الفيديو","corner seconds clockSize clock")
  page("hud","Menú y controles en pantalla|Player menu and HUD|Menu et commandes|قائمة وأدوات المشغل","keepHud hud quality menuStyle timeout")
- page("player","Reproductor|Player|Lecteur|المشغل","engine zapDelay @network @codecs #6 volumeStep @remote tap sleep @subtitles audioLang @scale keep mono backMode")
+ page("player","Reproductor|Player|Lecteur|المشغل","engine autoReader startLimit zapDelay @network @codecs #6 volumeStep @remote tap sleep @subtitles audioLang @scale keep mono backMode")
  page("network","Red|Network|Réseau|الشبكة","buffer retries skipBroken stall retryWait vodBuffer")
- page("codecs","Preferencias de códecs|Codec preferences|Préférences de codecs|برامج فك الترميز","engine rememberEngine software softAudio clean fallback max bitrate vlcQuality vlcDelay")
- page("remote",sections[4],remoteOrder.joinToString(" "){"key$it"}+" systemDigits !resetRemote")
+ page("codecs","Preferencias de códecs|Codec preferences|Préférences de codecs|برامج فك الترميز","engine rememberEngine software softAudio clean fallback max bitrate"+if(BuildConfig.LITE)"" else " vlcQuality vlcDelay")
+ page("remote",sections[4],remoteOrder.joinToString(" "){"key$it"}+" systemDigits @letters !resetRemote")
+ page("letters","Teclado A–Z|Keyboard A–Z|Clavier A–Z|لوحة المفاتيح A–Z",('A'..'Z').joinToString(" "){"letter$it"})
  page("subtitles","Subtítulos|Subtitles|Sous-titres|الترجمة","cc ccStyle ccSize ccMargin")
  page("scale","Escala de vídeo|Video scale|Échelle vidéo|حجم الفيديو","aspect scale !phone")
  page("media","Mediateca|Media library|Médiathèque|مكتبة الوسائط","resume speed step vodBuffer previewSound !resume")
@@ -94,6 +95,7 @@ private fun Main.action(key:String,back:()->Unit){
   "resetRemote"->AlertDialog.Builder(this).setTitle(actions.getValue(key)+"?")
    .setPositiveButton("OK"){_,_->
     val edit=prefs.edit().remove("opt.systemDigits")
+    ('A'..'Z').forEach{edit.remove("opt.letter$it")}
     keyNames.indices.forEach{edit.remove("opt.key$it")}
     edit.apply()
    }.setNegativeButton(android.R.string.cancel,null).setOnDismissListener{back()}.show()

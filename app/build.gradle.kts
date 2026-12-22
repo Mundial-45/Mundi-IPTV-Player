@@ -2,7 +2,11 @@ plugins { id("com.android.application"); kotlin("android") }
 android {
  namespace="com.mundi.iptvplayer"
  compileSdk=35
+ val lite=project.hasProperty("lite")
+ buildFeatures { buildConfig=true }
+ if(lite)packaging.jniLibs.excludes.add("**/libvlc*.so")
  defaultConfig {
+  buildConfigField("boolean","LITE",lite.toString())
   applicationId="com.mundi.iptvplayer"
   minSdk=26
   testInstrumentationRunner="androidx.test.runner.AndroidJUnitRunner"

@@ -227,9 +227,10 @@ class PreferenceChecks{
 
 class ProviderChecks{
  @Test fun readerPrecedence(){
-  assertEquals(2,resolveReader(2,1,0,1))
+  assertEquals(if(BuildConfig.LITE)0 else 2,choice("engine",-1))
+  assertEquals(if(BuildConfig.LITE)1 else 2,resolveReader(2,1,0,1))
   assertEquals(1,resolveReader(null,1,2,0))
-  assertEquals(2,resolveReader(null,-1,2,0))
+  assertEquals(if(BuildConfig.LITE)0 else 2,resolveReader(null,-1,2,0))
   assertEquals(0,resolveReader(null,-1,-1,0))
  }
  @Test fun headers(){

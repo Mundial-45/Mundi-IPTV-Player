@@ -73,6 +73,11 @@ class Main:Activity() {
   setOnClickListener{action()}
  }
  fun menu(title:String,options:List<String>,selected:Int=0,back:(()->Unit)?=null,action:(Int)->Unit){
+  if(BuildConfig.LITE && vlcLabel in options){
+   val indices=options.indices.filter{options[it]!=vlcLabel}
+   menu(title,indices.map{options[it]},indices.indexOf(selected).coerceAtLeast(0),back){action(indices[it])}
+   return
+  }
   val dialog=Dialog(this,android.R.style.Theme_Material_NoActionBar)
   val playerMenu=title.contains(" fps · ")
   val menuMode=if(playerMenu)opt("menuStyle") else 0
@@ -172,6 +177,9 @@ class Main:Activity() {
   super.onCreate(state)
   window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
   prefs.edit().remove("opt.sleep").apply()
+  if(!BuildConfig.LITE && !prefs.contains("vlcDefault21")){
+   prefs.edit().putBoolean("vlcDefault21",true).putInt("opt.engine",2).apply()
+  }
   mode=listOf(0,1,2,3,42)[opt("start")]
   val root=FrameLayout(this)
   video=PlayerView(this)
@@ -648,7 +656,18 @@ class Main:Activity() {
  var playbackJob:Job?=null
  var inArchive=false
  var watch:Job?=null
+ fun startupMillis()=listOf(5000L,8000L,12000L,20000L)[opt("startLimit")]
+ fun switchOnFailure(id:String,from:Int):Boolean{
+  if(!enabled("autoReader") || current!=id || isFinishing || isDestroyed)return false
+  val target=if(BuildConfig.LITE)0 else 2
+  if(target==from)return false
+  message(engines[from]+" → "+engines[target])
+  release()
+  play(id,forcedEngine=target)
+  return true
+ }
  fun play(id:String,archive:String?=null,attempt:Int=0,preferSoftware:Boolean=false,resumeAt:Long?=null,forcedEngine:Int?=null){
+  alternative?.dismiss()
   watch?.cancel()
   reconnect?.cancel()
   pendingZap?.cancel()
@@ -716,9 +735,22 @@ class Main:Activity() {
       .build()
     }
     if(wasBrowsing)browse() else full()
+    val link=archive?:info[0]
+    val fallbackAllowed=attempt==0 && !movie && archive==null && !BuildConfig.LITE
     p.addListener(object:Player.Listener{
+     var triedHls=hlsHint(link)
      var started=false
      override fun onPlayerError(error:PlaybackException){
+      if(player!==p)return
+      if(!started && !triedHls && error.errorCode==PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED &&
+         (link.startsWith("http://") || link.startsWith("https://"))){
+       triedHls=true
+       p.setMediaItem(MediaItem.Builder().setUri(link).setMimeType(MimeTypes.APPLICATION_M3U8).build())
+       p.prepare()
+       p.play()
+       return
+      }
+      if(!started && fallbackAllowed && switchOnFailure(id,0))return
       val decoder=error.errorCode in 4001..4005
       recover(p,id,archive,attempt,preferSoftware || (decoder && enabled("fallback")),error.errorCodeName)
      }
@@ -735,7 +767,6 @@ class Main:Activity() {
       }
      }
     })
-    val link=archive?:info[0]
     val media=MediaItem.Builder().setUri(link)
     if(hlsHint(link))media.setMimeType(MimeTypes.APPLICATION_M3U8)
     p.setMediaItem(media.build())
@@ -751,12 +782,17 @@ class Main:Activity() {
  private fun monitor(p:ExoPlayer,id:String,archive:String?,attempt:Int,software:Boolean){
   watch?.cancel()
   watch=scope.launch{
+   val start=SystemClock.elapsedRealtime()
+   var ready=false
    val check=FrameWatch(listOf(5,10,15,30)[opt("stall")])
    while(player===p){
     delay(2000)
     if(player!==p)break
     showQuality()
     val buffering=p.playbackState==Player.STATE_BUFFERING
+    if(p.playbackState==Player.STATE_READY)ready=true
+    if(!ready && buffering && p.playWhenReady && !movie && archive==null && attempt==0 &&
+       SystemClock.elapsedRealtime()-start>=startupMillis() && switchOnFailure(id,0))break
     val counters=p.videoDecoderCounters
     counters?.ensureUpdated()
     val frames=counters?.renderedOutputBufferCount?:0
@@ -779,7 +815,7 @@ class Main:Activity() {
    browse()
    if(!movie && archive==null && !isFinishing){
     AlertDialog.Builder(this).setTitle(w[22]+" · "+reason)
-     .setNeutralButton(vlcLabel){_,_->vlcPlayback(id)}
+     .apply{if(!BuildConfig.LITE)setNeutralButton(vlcLabel){_,_->vlcPlayback(id)}}
      .setPositiveButton(androidLabel){_,_->androidPlayback(id)}
      .setNegativeButton(android.R.string.cancel,null).show()
    }else message(w[22]+" · "+reason)
@@ -813,7 +849,7 @@ class Main:Activity() {
   p.release()
   player=null
  }
- fun zap(delta:Int){
+ fun zap(delta:Int,reader:Int?=null){
   if(items.isEmpty())return
   val target=pendingId.ifEmpty{current}
   val active=items.indexOfFirst{it[0]==target}
@@ -826,7 +862,7 @@ class Main:Activity() {
    val id=pendingId
    pendingId=""
    pendingZap=null
-   play(id)
+   play(id,forcedEngine=reader)
   }
   list.setSelection(i)
  }
