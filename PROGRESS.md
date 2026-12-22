@@ -161,3 +161,14 @@ La [instrumentación en API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/
 | SmoothStreaming | 40 % | Módulo incluido en la compilación | Reproducción de una fuente de prueba |
 
 Se incorporaron la licencia GPLv3 y los enlaces a las fuentes de las dependencias. La extensión FFmpeg se usa para audio. No hay grabación.
+
+## 0.1.25 · Directo, guía y mando
+
+Estimaciones de implementación para estos cambios. Falta la validación con mando físico, listas reales y hardware TCL Android 8.
+
+|Función|Estado|Implementación|Prueba en API 26|Pendiente|
+|---|---|---:|---|---|
+|Catálogo de Directo|En validación|90 %|Segundo grupo y vuelta desde la segunda fila|Comprobar listas de muchos grupos en TCL|
+|Guía del canal resaltado|En validación|90 %|XMLTV de prueba, límites horarios, cuatro siguientes, datos ausentes|Proveedores reales y descripciones largas|
+|Directo sobre el lector|En validación|90 %|Posición del lector, programa debajo del nombre, panel opaco|El subtítulo de la fila se calcula al cargar el grupo. La columna derecha sí se actualiza mientras permanece abierta|
+|Cambio de canal|En validación|85 %|Flechas y CH± con observación antes del dibujo|Sesión larga de zapping en ARM y red lenta|

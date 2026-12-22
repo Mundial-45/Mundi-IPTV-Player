@@ -57,6 +57,18 @@ Mantén pulsada una fila para asignar un número del 1 al 99999, borrar la asign
 
 ## Mando
 
+### Directo y programación desde 0.1.25
+
+En el catálogo principal de Directo, con un panel de 600 dp o más, la guía aparece a la derecha de los canales. En la primera columna, ← vuelve al grupo activo aunque hayas bajado por la lista. Suelta y vuelve a pulsar ← para pasar a la barra lateral. Desde los grupos, → regresa a los canales.
+
+Con el vídeo a pantalla completa, pulsa **OK**, **↑** o **↓** para abrir Directo. Si has personalizado esos botones, asigna Directo en la sección de mando. El panel cubre la pantalla y la reproducción continúa debajo. Atrás cierra el panel.
+
+- La columna izquierda muestra el programa en curso debajo de cada canal al abrir el grupo. Si falta, indica «Sin programación». Recorre los canales con ↑ y ↓. Izquierda abre las categorías.
+- La derecha sigue al canal resaltado. Muestra el horario, título, progreso y descripción del programa actual y hasta cuatro programas posteriores. Pulsa sobre la descripción para expandirla. En pantalla táctil, mantén pulsado el canal para consultar su guía sin sintonizarlo.
+- Pulsa OK o toca una fila para sintonizar el canal. Si ya está sonando, el panel simplemente se cierra.
+- Se necesita una guía XMLTV asociada al canal. Se respeta la corrección horaria. Si falta la emisión actual, aparecen los próximos espacios disponibles.
+- Con el panel cerrado, ←, →, CH+ y CH− cambian de canal con sus asignaciones de fábrica. El catálogo permanece oculto mientras se prepara la nueva emisión. Puede haber un intervalo negro de carga.
+
 En **Ajustes → Reproductor → Mando** (francés **Réglages → Lecteur → Télécommande**), selecciona la tecla y después la acción. La segunda línea muestra la asignación. La marca verde indica la opción actual. Hay 23 entradas para pulsaciones cortas y seis para largas. Los cambios se guardan por perfil y se incluyen en la exportación cifrada.
 
 | Tecla | Pulsación corta de fábrica | Pulsación larga de fábrica |
@@ -78,7 +90,7 @@ Activa **0–9 · Dejar al sistema** para desactivar la sintonización numérica
 
 La configuración se lee en los tres lectores a pantalla completa. Para asignar varias teclas a Directo, elige la entrada corta de OK, ↑ y ↓ por separado y selecciona Directo en cada una. Las seis entradas largas tienen asignaciones distintas. **Teclado A–Z** permite configurar cada letra sin modificadores y se restablece junto con el mando.
 
-Los menús y el catálogo conservan sus propios controles. En la barra de VLC, las flechas y OK navegan por los botones. INFO permite cerrarla. Android usa su controlador nativo cuando está visible. Los saltos dependen del soporte de la emisión. Directo abre la lista lateral sobre el vídeo sin cambiar de lector. Atrás cierra el panel. Seleccionar el canal que ya está reproduciéndose también cierra la lista. Izquierda abre las categorías. Favoritos e Historial vuelven al catálogo, cuya vista previa solo está disponible con Media3. Los efectos de audio y PiP son de Media3. VLC tiene selección de audio y subtítulos y ajuste de aspecto. Android no incluye esos selectores. El televisor puede reservar teclas. La búsqueda por voz abre el reconocedor instalado, que puede procesar la voz en línea. El brillo afecta a la ventana si la pantalla lo permite. En Media3 el volumen se modifica en el reproductor. VLC y Android modifican el volumen multimedia del sistema. PiP requiere soporte del sistema.
+Los menús y el catálogo conservan sus propios controles. En la barra de VLC, las flechas y OK navegan por los botones. INFO permite cerrarla. Android usa su controlador nativo cuando está visible. Los saltos dependen del soporte de la emisión. Directo abre la lista y la programación sobre el vídeo sin cambiar de lector. Atrás cierra el panel. Seleccionar el canal que ya está reproduciéndose también cierra la lista. Izquierda abre las categorías. Favoritos e Historial vuelven al catálogo, cuya vista previa solo está disponible con Media3. Los efectos de audio y PiP son de Media3. VLC tiene selección de audio y subtítulos y ajuste de aspecto. Android no incluye esos selectores. El televisor puede reservar teclas. La búsqueda por voz abre el reconocedor instalado, que puede procesar la voz en línea. El brillo afecta a la ventana si la pantalla lo permite. En Media3 el volumen se modifica en el reproductor. VLC y Android modifican el volumen multimedia del sistema. PiP requiere soporte del sistema.
 
 El desplazamiento requiere una fuente que permita buscar. Volver al principio usa el inicio del VOD o del archivo, o la hora XMLTV si está dentro de la ventana del directo. El archivo reciente muestra hasta 100 programas terminados del canal con plantilla de reproducción. Recién empezados consulta los últimos diez minutos. Otra fuente busca títulos iguales en los proveedores activos. Ambos selectores muestran hasta 200 resultados y aplican los filtros parentales.
 

@@ -138,3 +138,13 @@ Se ejecutaron 32 pruebas JVM. Lint debug informó de 0 errores y 38 advertencias
 Capturas reales del panel con Media3 en [720p](docs/screenshots/v0.1.24/720x1280-1.jpg), [1080p](docs/screenshots/v0.1.24/1080x1920-1.jpg) y [móvil](docs/screenshots/v0.1.24/720x1280-0.jpg). No se midió la velocidad relativa frente a otros reproductores ni se validaron todas las combinaciones de códecs, proveedores y hardware.
 
 [Publicación 0.1.24](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51141818919). Los cuatro APK descargados y SHA256SUMS coincidieron byte por byte con los archivos locales verificados.
+
+## 0.1.25 · Guía junto a Directo
+
+[Compilación en GitHub](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51156970639). Pasaron 32 pruebas JVM y lintDebug indicó 0 errores y 38 advertencias. [Actualización firmada](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51157110606) en Android 8 x86 de la 0.1.24 a la 0.1.25, seguida de instalación Lite y vuelta a la completa sin desinstalar. Se comprobaron los hashes, arranque, identidad de instalación y un ajuste del sistema.
+
+En la [primera ejecución](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51154026568) se cerró el proceso del emulador de 720p durante VideoTest sin traza que identificase el origen. El caso de 1080p y Lite pasaron. En c4b1813 se desconectan las vistas y se espera de forma asíncrona al cierre de VLC antes de inicializar el siguiente lector. El flujo de CI captura también el registro de fallos del emulador cuando falla la instrumentación. No se pudo atribuir de forma concluyente el cierre a VLC.
+
+En otra ejecución se registró un fallo nativo de EGL en el hilo de vídeo de VLC en el emulador. En cec7e62 se cambió el orden para detener VLC antes de separar su superficie y esperar a su cierre antes de iniciar el nuevo lector. [Repetición tras el cambio](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51155874188). Queda pendiente comprobar el comportamiento del controlador gráfico del TCL real.
+
+[Resultados finales de Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51156970418) y [capturas](docs/screenshots/v0.1.25). Pasaron los tres trabajos, incluidos los recorridos de pantalla en horizontal a 720p y 1080p y en vertical a 720p. Se usaron canales sintéticos, con y sin programación. Las pruebas verifican el avance de reproducción, la segunda línea, el detalle y los cuatro siguientes, y la vuelta al grupo activo. El catálogo principal reserva la columna de guía para paneles de 600 dp o más.
