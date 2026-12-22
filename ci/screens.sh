@@ -19,5 +19,6 @@ for spec in 720x1280:213:1 1080x1920:320:1 720x1280:320:0; do
    [[ "$name" =~ ^[a-z0-9]+\.jpg$ ]] || continue
    adb exec-out run-as "$pkg" cat "files/screens/$name" > "$dir/$name"
  done
+ adb shell run-as "$pkg" ls files/views > "$dir/window-only.txt" || true
 done
 exit "$failed"

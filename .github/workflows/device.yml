@@ -2,7 +2,7 @@ name: Android 8
 on:
   push:
     branches: [main]
-    paths: ['app/**', '.github/workflows/device.yml']
+    paths: ['app/**', 'ci/screens.sh', '.github/workflows/device.yml']
   workflow_dispatch:
 permissions:
   contents: write

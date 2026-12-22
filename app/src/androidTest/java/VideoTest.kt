@@ -58,7 +58,28 @@ class VideoTest {
       val screens=InstrumentationRegistry.getArguments().getString("screens")=="yes"
       fun snap(name:String){
        Thread.sleep(470)
-       val img=checkNotNull(inst.uiAutomation.takeScreenshot())
+       val automation=inst.uiAutomation
+       val img=automation.takeScreenshot() ?: android.os.ParcelFileDescriptor.AutoCloseInputStream(
+        automation.executeShellCommand("screencap -p")
+       ).use{
+        val bytes=it.readBytes()
+        if(bytes.isEmpty())return@use null
+        android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size)
+       } ?: run{
+        // API 26 headless emulators can reject full display capture. Copy the focused window.
+        var bitmap:android.graphics.Bitmap?=null
+        scenario.onActivity{activity->
+         val global=Class.forName("android.view.WindowManagerGlobal")
+         val manager=global.getMethod("getInstance").invoke(null)
+         val views=global.getDeclaredField("mViews").apply{isAccessible=true}.get(manager) as List<*>
+         val decor=views.filterIsInstance<android.view.View>().lastOrNull{it.hasWindowFocus()}?:activity.window.decorView
+         val result=android.graphics.Bitmap.createBitmap(decor.width,decor.height,android.graphics.Bitmap.Config.ARGB_8888)
+         decor.draw(android.graphics.Canvas(result))
+         bitmap=result
+         java.io.File(ctx.filesDir,"views").apply{mkdirs()}.resolve("$name.txt").writeText("View.draw")
+        }
+        checkNotNull(bitmap)
+       }
        val dir=java.io.File(ctx.filesDir,"screens").apply{mkdirs()}
        java.io.File(dir,"$name.jpg").outputStream().use{img.compress(android.graphics.Bitmap.CompressFormat.JPEG,90,it)}
        img.recycle()

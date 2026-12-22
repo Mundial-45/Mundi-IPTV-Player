@@ -2,7 +2,7 @@ name: Android
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'app/src/androidTest/**', '.github/workflows/device.yml']
+    paths-ignore: ['**.md', 'app/src/androidTest/**', '.github/workflows/android.yml', 'ci/screens.sh', '.github/workflows/device.yml']
   workflow_dispatch:
 permissions:
   contents: write
