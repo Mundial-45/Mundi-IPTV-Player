@@ -39,7 +39,7 @@ val remoteActions=listOf(systemKey,"CH +","CH −",words[45],words[6],
  tr("Archivo reciente|Recent catch-up|Replay récent|الأرشيف الأخير"),
  tr("Otra fuente del canal|Alternate source|Autre source de la chaîne|مصدر آخر للقناة"))
 // Los índices originales 0..8 se conservan en las copias de seguridad.
-val shortNames=listOf("CH +","CH −","Menu","◀◀","▶▶","🔴","🟢","🟡","🔵","OK","←","→","↑","↓","VOL −","VOL +","⌕ "+words[4],"⌫","Mute","PgUp","PgDown","▶ / Ⅱ","Back")
+val shortNames=listOf("CH +","CH −","Menu","◀◀","▶▶",tr("Rojo|Red|Rouge|أحمر"),tr("Verde|Green|Vert|أخضر"),tr("Amarillo|Yellow|Jaune|أصفر"),tr("Azul|Blue|Bleu|أزرق"),"OK","←","→","↑","↓","VOL −","VOL +","⌕ "+words[4],"⌫","Mute","PgUp","PgDown","▶ / Ⅱ","Back")
 val heldKeys=listOf(9,10,11,12,13,2)
 val keyNames=shortNames+heldKeys.map{tr("Pulsación larga|Long press|Appui long|ضغط مطول")+" · "+shortNames[it]}
 val remoteOrder=listOf(9,10,11,12,13,5,6,7,8,14,15,16,17,18,2,0,1,19,20,21,22,3,4)+heldKeys.indices.map{shortNames.size+it}
