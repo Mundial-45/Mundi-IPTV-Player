@@ -41,6 +41,8 @@ class Main:Activity() {
  lateinit var list:GridView
  lateinit var status:TextView
  var player:ExoPlayer?=null
+ var alternative:Dialog?=null
+ var cleanAudio=false
  var current=""
  var previous=""
  var page=0
@@ -65,8 +67,49 @@ class Main:Activity() {
   isAllCaps=false
   setOnClickListener{action()}
  }
- fun menu(title:String,options:List<String>,action:(Int)->Unit){
-  AlertDialog.Builder(this).setTitle(title).setItems(options.toTypedArray()){_,i->action(i)}.show()
+ fun menu(title:String,options:List<String>,selected:Int=0,back:(()->Unit)?=null,action:(Int)->Unit){
+  val dialog=Dialog(this,android.R.style.Theme_Material_NoActionBar)
+  val sheet=box().apply{
+   setBackgroundColor(Color.rgb(13,28,48))
+   setPadding(dp(10),dp(10),dp(10),dp(10))
+  }
+  sheet.addView(TextView(this).apply{
+   text=title
+   setTextColor(mint)
+   textSize=19f
+   maxLines=3
+   setPadding(dp(12),dp(8),dp(8),dp(16))
+   accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE
+  })
+  val choices=ListView(this).apply{
+   divider=null
+   dividerHeight=dp(3)
+   adapter=object:ArrayAdapter<String>(this@Main,android.R.layout.simple_list_item_1,options){
+    override fun getView(i:Int,v:View?,parent:ViewGroup):View=((v as? TextView)?:TextView(this@Main)).apply{
+     text=options[i]
+     gravity=Gravity.CENTER_VERTICAL
+     minHeight=dp(48)
+     textSize=prefs.getInt("size",16).toFloat()
+     setPadding(dp(12),dp(8),dp(12),dp(8))
+     paintCell(this,false)
+    }
+   }
+   setOnItemClickListener{_,_,i,_->dialog.dismiss();action(i)}
+  }
+  sheet.addView(choices,LinearLayout.LayoutParams(-1,0,1f))
+  dialog.setContentView(sheet)
+  dialog.setCanceledOnTouchOutside(true)
+  dialog.setOnCancelListener{back?.invoke()}
+  dialog.window?.apply{
+   setGravity(Gravity.END)
+   setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+   setDimAmount(.32f)
+   addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+   setLayout(minOf(dp(420),resources.displayMetrics.widthPixels),-1)
+  }
+  dialog.show()
+  choices.requestFocus()
+  choices.setSelection(selected)
  }
  fun message(t:String)=Toast.makeText(this,t,Toast.LENGTH_SHORT).show()
  fun work(block:()->Unit){
@@ -100,10 +143,12 @@ class Main:Activity() {
   root.addView(clockView,FrameLayout.LayoutParams(-2,-2))
   status=TextView(this).apply{textSize=18f;setTextColor(mint);text="◉   Mundi IPTV Player"}
   panel.addView(status)
-  val tabs=box(false)
-  panel.addView(HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;addView(tabs)})
+  val wide=resources.configuration.screenWidthDp>=700
+  val tabs=box(wide)
+  if(!wide)panel.addView(HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;addView(tabs)})
   val body=box(false).apply{setPadding(0,dp(8),0,0)}
   panel.addView(body,LinearLayout.LayoutParams(-1,0,1f))
+  if(wide)body.addView(ScrollView(this).apply{addView(tabs)},LinearLayout.LayoutParams(dp(64),-1).apply{marginEnd=dp(8)})
   rail=ListView(this).apply{divider=null;dividerHeight=dp(5);isVerticalScrollBarEnabled=false}
   body.addView(rail,LinearLayout.LayoutParams(0,-1,.34f).apply{marginEnd=dp(8)})
   list=GridView(this).apply{horizontalSpacing=dp(6);verticalSpacing=dp(5)}
@@ -121,6 +166,19 @@ class Main:Activity() {
   tabs.addView(tab(w[4]){navigate(4)})
   tabs.addView(tab(w[5]){navigate(5)})
   tabs.addView(tab("⚙ "+settingsTitle){settings()})
+  if(wide){
+   val icons=listOf("☰","▣","★","▦","▶","⌕","＋","⚙")
+   for(i in icons.indices){
+    val cell=tabs.getChildAt(i) as TextView
+    cell.contentDescription=cell.text
+    cell.tooltipText=cell.text
+    cell.text=icons[i]
+    cell.textSize=21f
+    cell.gravity=Gravity.CENTER
+    cell.setPadding(0,0,0,0)
+    cell.layoutParams=LinearLayout.LayoutParams(-1,dp(49)).apply{bottomMargin=dp(4)}
+   }
+  }
   list.setOnItemClickListener{_,_,i,_->if(i<items.size) play(items[i][0]) else turn(i)}
   list.setOnItemLongClickListener{_,_,i,_->if(i<items.size) context(items[i]);true}
   setContentView(root)
@@ -266,10 +324,11 @@ class Main:Activity() {
  }
  fun context(row:Row){
   val id=row[0]
-  menu(row[1],listOf("★ "+w[2],w[7],w[15],if(mode==17)w[9]+" ↩" else w[16],w[37],w[49]+" XMLTV",numberTitle,categoryTitle,numberTitle+" ↺",lockChannel,lockGenre)){
+  menu(row[1],listOf("★ "+w[2],w[7],w[15],if(mode==17)w[9]+" ↩" else w[16],w[37],w[49]+" XMLTV",numberTitle,categoryTitle,numberTitle+" ↺",lockChannel,lockGenre,androidLabel)){
    when(it){
     0->work{db.exec("UPDATE media SET fav=1-fav WHERE id=?",id)}
     1->guide(row)
+    11->androidPlayback(id)
     9,10->toggleLock(row,it==10)
     6->form(numberTitle,listOf("1 – 99999")){fields->
      val n=fields[0].toIntOrNull()
@@ -384,6 +443,10 @@ class Main:Activity() {
  }
  fun tone(i:Int)=if(i<7)presets[i] else Tone(List(10){prefs.getInt("eq$it",0)},prefs.getInt("ratio",2).toDouble(),prefs.getInt("balance",0))
  fun audio(){
+  if(player!=null && cleanAudio){
+   message(tr("Efectos omitidos en modo compatible|Effects bypassed in compatibility mode|Effets désactivés en mode compatible|التأثيرات معطلة في وضع التوافق"))
+   return
+  }
   menu("PCM · "+w[6],listOf("Normal")+w.subList(24,31)){i->
    fun applyTone(){
     dsp.tone=tone(i)
@@ -426,7 +489,7 @@ class Main:Activity() {
  fun controls(){
   val p=player ?: return message(w[41])
   val fmt=p.videoFormat
-  menu("${fmt?.width} × ${fmt?.height} · ${fmt?.frameRate} fps · ${fmt?.codecs} · ${fmt?.bitrate} bps",listOf(w[6],w[34],w[35],w[36],"PiP",w[45],"★ "+w[2],"CH +","CH −",settingsTitle)+remoteActions.drop(13).filterIndexed{i,_->i!=4}){
+  menu("${fmt?.width} × ${fmt?.height} · ${fmt?.frameRate} fps · ${fmt?.codecs} · ${fmt?.bitrate} bps",listOf(w[6],w[34],w[35],w[36],"PiP",w[45],"★ "+w[2],"CH +","CH −",settingsTitle)+remoteActions.drop(13).filterIndexed{i,_->i!=4}+androidLabel){
    when(it){
     0->audio()
     1->{
@@ -450,6 +513,7 @@ class Main:Activity() {
     7->zap(1)
     8->zap(-1)
     9->settings()
+    15->androidPlayback(current)
     else->playerAction(if(it==14)18 else it+3)
    }
   }
@@ -463,9 +527,24 @@ class Main:Activity() {
  }
  fun browse(){
   video.useController=false
-  video.layoutParams=FrameLayout.LayoutParams((resources.displayMetrics.widthPixels*(100-panelWidths[opt("width")])/100.0).toInt(),-1,Gravity.END)
   panel.visibility=View.VISIBLE
-  panel.layoutParams=FrameLayout.LayoutParams((resources.displayMetrics.widthPixels*panelWidths[opt("width")]/100.0).toInt(),-1)
+  val metrics=resources.displayMetrics
+  when{
+   player==null->{
+    video.layoutParams=FrameLayout.LayoutParams(0,0)
+    panel.layoutParams=FrameLayout.LayoutParams(-1,-1)
+   }
+   metrics.heightPixels>metrics.widthPixels->{
+    val preview=minOf(metrics.widthPixels*9/16,metrics.heightPixels/3)
+    video.layoutParams=FrameLayout.LayoutParams(-1,preview,Gravity.TOP)
+    panel.layoutParams=FrameLayout.LayoutParams(-1,-1).apply{topMargin=preview}
+   }
+   else->{
+    val width=metrics.widthPixels*panelWidths[opt("width")]/100
+    video.layoutParams=FrameLayout.LayoutParams(metrics.widthPixels-width,-1,Gravity.END)
+    panel.layoutParams=FrameLayout.LayoutParams(width,-1)
+   }
+  }
   overlay()
   list.requestFocus()
  }
@@ -507,7 +586,10 @@ class Main:Activity() {
     val low=manager.isLowRamDevice || ram.totalMem<=2147483648L
     val buffer=bufferSeconds[if(movie && opt("vodBuffer")!=0)opt("vodBuffer") else opt("buffer")].takeIf{it>0}?:if(low)8 else 12
     val step=seekSteps[opt("step")]*1000L
-    val renderer=Render(this@Main,dsp).setEnableDecoderFallback(enabled("fallback"))
+    val clean=enabled("clean") || attempt>0
+    cleanAudio=clean
+    val renderer=if(clean)DefaultRenderersFactory(this@Main) else Render(this@Main,dsp)
+    renderer.setEnableDecoderFallback(enabled("fallback"))
     if(preferSoftware || enabled("software")){
      renderer.setMediaCodecSelector(MediaCodecSelector{mime,secure,tunnel->
       val codecs=MediaCodecSelector.DEFAULT.getDecoderInfos(mime,secure,tunnel)
@@ -520,6 +602,12 @@ class Main:Activity() {
     player=p
     video.player=p
     configurePlayer()
+    if(clean || !packageManager.hasSystemFeature("android.software.leanback")){
+     p.trackSelectionParameters=p.trackSelectionParameters.buildUpon()
+      .setMaxAudioChannelCount(2)
+      .setPreferredAudioMimeTypes(MimeTypes.AUDIO_AAC,MimeTypes.AUDIO_MPEG)
+      .build()
+    }
     if(wasBrowsing)browse() else full()
     p.addListener(object:Player.Listener{
      var started=false
@@ -576,9 +664,13 @@ class Main:Activity() {
   watch?.cancel()
   val limit=retryCounts[opt("retries")]
   if(attempt>=limit){
-   message(w[22]+" · "+reason)
    release()
    browse()
+   if(!movie && archive==null && !isFinishing){
+    AlertDialog.Builder(this).setTitle(w[22]+" · "+reason)
+     .setPositiveButton(androidLabel){_,_->androidPlayback(id)}
+     .setNegativeButton(android.R.string.cancel,null).show()
+   }else message(w[22]+" · "+reason)
    return
   }
   message("↻ "+(attempt+1)+"/"+limit+" · "+reason)
@@ -671,8 +763,13 @@ class Main:Activity() {
   }
   return true
  }
+ override fun onConfigurationChanged(newConfig:android.content.res.Configuration){
+  super.onConfigurationChanged(newConfig)
+  if(panel.isShown)browse() else full()
+ }
  override fun onStop(){
   super.onStop()
+  alternative?.dismiss()
   if(unlocked && !isChangingConfigurations && !isFinishing)lockNow()
   tune?.cancel()
   digits=""

@@ -52,20 +52,82 @@ class VideoTest {
      assertEquals(listOf("Alpha","Zeta"),titles())
      assertEquals(listOf("A","Z"),db.shelves(false,"").filter{it.source==src}.map{it.category})
      ActivityScenario.launch(Main::class.java).use{scenario->
+      val screens=InstrumentationRegistry.getArguments().getString("screens")=="yes"
+      fun snap(name:String){
+       Thread.sleep(470)
+       val img=checkNotNull(inst.uiAutomation.takeScreenshot())
+       val dir=java.io.File(ctx.filesDir,"screens").apply{mkdirs()}
+       java.io.File(dir,"$name.jpg").outputStream().use{img.compress(android.graphics.Bitmap.CompressFormat.JPEG,90,it)}
+       img.recycle()
+      }
+      fun key(code:Int){inst.sendKeyDownUpSync(code);inst.waitForIdleSync()}
+      if(screens){
+       snap("catalog")
+       scenario.onActivity{it.settings()}
+       snap("settings")
+       key(20)
+       key(23)
+       snap("picture")
+       key(23)
+       snap("choice")
+       key(4)
+       key(4)
+       snap("back")
+       key(4)
+       for(group in listOf(0,2,3,4,5)){
+        scenario.onActivity{it.section(group)}
+        snap("section$group")
+        key(4)
+        key(4)
+       }
+       scenario.onActivity{it.add()}
+       snap("add")
+       key(23)
+       snap("url")
+       key(4)
+      }
       scenario.onActivity{it.play(row[0])}
+      var audio=0
       var frames=0
       var position=0L
       val end=android.os.SystemClock.elapsedRealtime()+25000
-      while(android.os.SystemClock.elapsedRealtime()<end && (frames<30 || position<2500)){
+      while(android.os.SystemClock.elapsedRealtime()<end && (frames<30 || position<2500 || audio<10)){
        Thread.sleep(250)
        scenario.onActivity{
         val player=it.player
         player?.videoDecoderCounters?.ensureUpdated()
+        player?.audioDecoderCounters?.ensureUpdated()
+        audio=player?.audioDecoderCounters?.renderedOutputBufferCount?:0
         frames=player?.videoDecoderCounters?.renderedOutputBufferCount?:0
         position=player?.currentPosition?:0L
        }
       }
-      assertTrue("frames=$frames position=$position",frames>=30 && position>=2500)
+      assertTrue("frames=$frames audio=$audio position=$position",frames>=30 && audio>=10 && position>=2500)
+      println("frames=$frames audio=$audio position=$position")
+      if(screens){
+       snap("video")
+       scenario.onActivity{it.video.showController()}
+       snap("hud")
+       scenario.onActivity{it.controls()}
+       snap("quick")
+       key(23)
+       snap("audio")
+       key(4)
+       scenario.onActivity{it.browse()}
+       snap("preview")
+      }
+      scenario.onActivity{it.androidPlayback(row[0])}
+      val nativeDeadline=android.os.SystemClock.elapsedRealtime()+20000
+      var playing=false
+      while(!playing && android.os.SystemClock.elapsedRealtime()<nativeDeadline){
+       Thread.sleep(250)
+       scenario.onActivity{
+        val view=it.alternative?.window?.decorView?.findViewWithTag<android.widget.VideoView>("native-playback")
+        playing=view!=null && view.isPlaying && view.currentPosition>=1000
+       }
+      }
+      scenario.onActivity{it.alternative?.dismiss()}
+      assertTrue("Android player did not advance",playing)
      }
     }finally{
      db.exec("DELETE FROM media WHERE src=?",src)

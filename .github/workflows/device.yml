@@ -5,7 +5,7 @@ on:
     paths: ['app/**', '.github/workflows/device.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   emulator:
     runs-on: ubuntu-latest
@@ -27,7 +27,16 @@ jobs:
           api-level: 26
           arch: x86
           target: default
-          script: ./gradlew -PdeviceTest connectedDebugAndroidTest
+          script: ./gradlew -PdeviceTest connectedDebugAndroidTest && bash ci/screens.sh
       - name: Informe de pruebas
         if: always()
         run: find app/build/outputs/androidTest-results -name '*.xml' -exec cat {} +
+      - name: Evidencias del emulador con contenido sintético
+        if: always() && github.ref == 'refs/heads/main'
+        run: |
+          test -d evidence || exit 1
+          git config user.name github-actions
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add -f evidence
+          git commit -m "Android 8 emulator evidence [skip ci]" -- evidence
+          git push origin HEAD:refs/heads/evidence/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT

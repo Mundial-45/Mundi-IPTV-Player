@@ -9,15 +9,15 @@ import kotlinx.coroutines.*
 fun Main.opt(key:String):Int=choice(key,prefs.getInt("opt.$key",-1))
 fun Main.enabled(key:String)=opt(key)==1
 fun Main.guideTime()=System.currentTimeMillis()-corrections[opt("shift")]*60000L
-fun Main.settings(){
- menu(settingsTitle,sections){section(it)}
+fun Main.settings(selected:Int=0){
+ menu(settingsTitle,sections,selected){section(it)}
 }
-fun Main.section(group:Int){
+fun Main.section(group:Int,selected:Int=0){
  val entries=options.filter{it.group==group}
  val actions=if(group==5)listOf(w[14]+" · "+w[3],w[14]+" · "+w[42]) else emptyList()
  val reset=tr("Restablecer sección|Reset section|Réinitialiser la section|إعادة ضبط القسم")
  val labels=entries.map{it.title+"   ·   "+it.choices[opt(it.key)]}+actions+reset
- menu(sections[group],labels){i->
+ menu(sections[group],labels,selected,{settings(group)}){i->
   if(i>=entries.size){
    AlertDialog.Builder(this).setTitle(labels[i]+"?").setPositiveButton("OK"){_,_->
     if(i==labels.lastIndex){
@@ -32,12 +32,12 @@ fun Main.section(group:Int){
    }.setNegativeButton(android.R.string.cancel,null).show()
   } else {
    val entry=entries[i]
-   AlertDialog.Builder(this).setTitle(entry.title).setSingleChoiceItems(entry.choices.toTypedArray(),opt(entry.key)){d,n->
-    d.dismiss()
+   val active=opt(entry.key)
+   menu(entry.title,entry.choices.mapIndexed{n,label->if(active==n)"✓  $label" else label},active,{section(group,i)}){n->
     prefs.edit().putInt("opt."+entry.key,n).apply()
     applyOptions(setOf(entry.key))
-    section(group)
-   }.setOnCancelListener{section(group)}.show()
+    section(group,i)
+   }
   }
  }
 }
@@ -56,7 +56,7 @@ fun Main.applyOptions(keys:Set<String>){
  if("history" in keys && !enabled("history"))prefs.edit().remove("last").apply()
  if("width" in keys && player!=null && panel.visibility==View.VISIBLE)browse()
  if("page" in keys || "sort" in keys)page=0
- if(keys.any{it in listOf("buffer","vodBuffer","software","fallback","step")})
+ if(keys.any{it in listOf("buffer","vodBuffer","clean","software","fallback","step")})
   message(tr("Se aplicará al abrir otra emisión|Applies to the next stream|Au prochain flux|عند البث التالي"))
  if(keys.any{it in listOf("aspect","audioLang","cc","mono","max","speed","keep","hud")})configurePlayer()
  refresh()
