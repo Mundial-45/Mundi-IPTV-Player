@@ -1,0 +1,19 @@
+set -eu
+pkg=com.mundi.iptvplayer
+adb install base.apk
+adb shell am start -W -n "$pkg/.Main"
+sleep 2
+adb shell dumpsys package "$pkg" > before
+grep 'versionCode=17 ' before
+grep -E 'firstInstallTime=|userId=' before > identity
+test -s identity
+adb shell appops set "$pkg" VIBRATE ignore
+adb install -r upgrade.apk
+adb shell dumpsys package "$pkg" > after
+grep 'versionCode=18 ' after
+grep -E 'firstInstallTime=|userId=' after > identity2
+diff identity identity2
+adb shell appops get "$pkg" VIBRATE | grep -i ignore
+adb shell am start -W -n "$pkg/.Main"
+sleep 3
+adb shell pidof "$pkg"
