@@ -40,6 +40,23 @@ class Main:Activity() {
  lateinit var tabs:LinearLayout
  lateinit var qualityView:TextView
  val brokenUntil=mutableMapOf<String,Long>()
+ private lateinit var catalogGuide:LiveGuide
+ private var returningToGroup=false
+ private fun updateGuide(index:Int=list.selectedItemPosition.coerceAtLeast(0)){
+  val show=mode==0 && panel.width>=dp(600) && panel.isShown
+  if(catalogGuide.view.isShown!=show || !show && catalogGuide.view.visibility==View.VISIBLE){
+   catalogGuide.view.visibility=if(show)View.VISIBLE else View.GONE
+   val lp=rail.layoutParams as LinearLayout.LayoutParams
+   lp.weight=if(show).51f else .34f
+   rail.layoutParams=lp
+  }
+  if(show)catalogGuide.show(items.getOrNull(index)) else catalogGuide.close()
+ }
+ private fun focusGroup(){
+  val index=(0 until rail.count).firstOrNull{rail.getItemAtPosition(it)==selectedShelf}?:0
+  rail.requestFocus()
+  rail.setSelection(index)
+ }
  lateinit var rail:ListView
  var selectedShelf:Shelf?=null
  lateinit var list:GridView
@@ -219,6 +236,14 @@ class Main:Activity() {
   body.addView(rail,LinearLayout.LayoutParams(0,-1,.34f).apply{marginEnd=dp(8)})
   list=GridView(this).apply{horizontalSpacing=dp(6);verticalSpacing=dp(5)}
   body.addView(list,LinearLayout.LayoutParams(0,-1,.66f))
+  catalogGuide=LiveGuide(this,true)
+  body.addView(catalogGuide.view,LinearLayout.LayoutParams(0,-1,.61f).apply{marginStart=dp(8)})
+  catalogGuide.view.visibility=View.GONE
+  panel.addOnLayoutChangeListener{_,l,_,r,_,oldL,_,oldR,_->if(r-l!=oldR-oldL)updateGuide()}
+  list.onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
+   override fun onItemSelected(parent:AdapterView<*>?,v:View?,position:Int,id:Long)=updateGuide(position)
+   override fun onNothingSelected(parent:AdapterView<*>?)=Unit
+  }
   val extra=listOf(5,3,42,6,32,17,33,44,46,47,48,50,52)
   tabs.addView(tab("☰"){
    menu("Mundi",listOf(settingsTitle,parentTitle)+extra.map{w[it]}){n->
@@ -426,7 +451,8 @@ class Main:Activity() {
     if(!rail.hasFocus())list.requestFocus()
     val restored=items.indexOfFirst{it[0]==focusId}
     if(restored>=0)list.setSelection(restored)
-   }
+    updateGuide(restored.coerceAtLeast(0))
+   }else updateGuide()
   }
  }
  fun context(row:Row){
@@ -625,6 +651,7 @@ class Main:Activity() {
   }
  }
  fun full(){
+  catalogGuide.close()
   panel.visibility=View.GONE
   video.layoutParams=FrameLayout.LayoutParams(-1,-1)
   video.useController=true
@@ -634,6 +661,7 @@ class Main:Activity() {
  fun browse(){
   video.useController=false
   panel.visibility=View.VISIBLE
+  updateGuide()
   val metrics=resources.displayMetrics
   when{
    player==null || !enabled("preview")->{
@@ -903,8 +931,24 @@ class Main:Activity() {
   if(!hasFocus)handset.cancel()
  }
  override fun dispatchKeyEvent(event:KeyEvent):Boolean{
+  if(event.keyCode==KeyEvent.KEYCODE_DPAD_LEFT && returningToGroup){
+   if(event.action==KeyEvent.ACTION_UP || event.repeatCount==0)returningToGroup=false
+   if(event.action==KeyEvent.ACTION_UP || event.repeatCount>0)return true
+  }
   if(handset.handle(event){super.dispatchKeyEvent(it)})return true
   if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0){
+   if(mode==0 && rail.isShown && rail.count>0){
+    if(event.keyCode==KeyEvent.KEYCODE_DPAD_LEFT && list.hasFocus() &&
+       list.selectedItemPosition.coerceAtLeast(0)%list.numColumns.coerceAtLeast(1)==0){
+     returningToGroup=true
+     focusGroup()
+     return true
+    }
+    if(event.keyCode==KeyEvent.KEYCODE_DPAD_RIGHT && rail.hasFocus() && items.isNotEmpty()){
+     list.requestFocus()
+     return true
+    }
+   }
    if(list.hasFocus() && enabled("pageKeys") && event.keyCode in listOf(KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT)){
     if(event.keyCode==KeyEvent.KEYCODE_DPAD_LEFT && page>0){page--;refresh();return true}
     if(event.keyCode==KeyEvent.KEYCODE_DPAD_RIGHT && list.count>items.size+(if(page>0)1 else 0)){page++;refresh();return true}
@@ -943,7 +987,7 @@ class Main:Activity() {
      }else browse()
      else->browse()
     }
-   } else if(rail.isShown && list.hasFocus())rail.requestFocus() else if(enabled("confirm")){
+   } else if(rail.isShown && list.hasFocus())focusGroup() else if(enabled("confirm")){
     AlertDialog.Builder(this).setTitle(tr("¿Salir de Mundi?|Exit Mundi?|Quitter Mundi ?|خروج؟")).setPositiveButton("OK"){_,_->finish()}.setNegativeButton(android.R.string.cancel,null).show()
    }else return super.onKeyDown(k,e)
    else->return super.onKeyDown(k,e)
@@ -960,6 +1004,7 @@ class Main:Activity() {
  }
  override fun onStop(){
   super.onStop()
+  catalogGuide.close()
   alternative?.dismiss()
   if(unlocked && !isChangingConfigurations && !isFinishing)lockNow()
   tune?.cancel()
@@ -969,6 +1014,7 @@ class Main:Activity() {
  }
  override fun onStart(){
   super.onStart()
+  updateGuide()
   if(current.isNotBlank() && player==null && panel.visibility==View.GONE)play(current)
  }
  override fun onDestroy(){

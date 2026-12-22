@@ -94,6 +94,20 @@ class VideoTest {
        key(20)
        key(23)
        snap("group")
+       key(22)
+       scenario.onActivity{it.list.setSelection(1)}
+       snap("catalogguide")
+       scenario.onActivity{
+        assertTrue(it.list.hasFocus())
+        if(it.panel.width>=it.dp(600)){
+         assertEquals("Demo 1",it.panel.findViewWithTag<android.widget.TextView>("epg-now").text.toString())
+         assertTrue(it.panel.findViewWithTag<android.view.View>("epg-next-3").isShown)
+        }
+       }
+       key(21)
+       scenario.onActivity{assertTrue(it.rail.hasFocus());assertEquals(1,it.rail.selectedItemPosition)}
+       key(22)
+       scenario.onActivity{assertTrue(it.list.hasFocus())}
        scenario.onActivity{it.select(2)}
        snap("favorites")
        scenario.onActivity{it.context(it.items.first())}

@@ -19,8 +19,8 @@ fun Library.liveSchedule(src:String,epg:String,now:Long):LiveSchedule{
  return LiveSchedule(current,next)
 }
 
-class LiveGuide(private val host:Main){
- private val narrow=host.resources.configuration.screenWidthDp<550
+class LiveGuide(private val host:Main,compact:Boolean=false){
+ private val narrow=compact || host.resources.configuration.screenWidthDp<550
  private val scale=if(narrow).81f else 1f
  private val body=host.box()
  val view=ScrollView(host).apply{
