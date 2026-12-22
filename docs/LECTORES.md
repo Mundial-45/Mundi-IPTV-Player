@@ -10,6 +10,18 @@
 | Android · MediaPlayer | VideoView con controles nativos. Usa los códecs del sistema. | Puede fallar con los mismos formatos que el hardware de Media3. Sin filtros de voz de Mundi. |
 | VLC · LibVLC | Predeterminado en la edición completa desde 0.1.21. Motor de VideoLAN integrado. No requiere instalar otra aplicación. Selección de audio y subtítulos, formato, pausa, saltos en medios que admitan búsqueda y ajuste del desfase de audio. | Sin ecualizador de Mundi, vista previa ni PiP propios. Puede necesitar más memoria y CPU. |
 
+## Perfiles de Media3 desde 0.1.24
+
+En **Ajustes → Reproductor → Lector interno** hay tres perfiles adicionales. Comparten Media3 1.5.1. Son configuraciones propias de Mundi. La edición completa conserva VLC como valor inicial.
+
+| Perfil | Red y reproducción |
+|---|---|
+| Mundi Fast | OkHttp con conexiones reutilizables, inicio del directo a partir de 450 ms de datos y recuperación a partir de 1200 ms. Son umbrales de búfer, no tiempos de arranque garantizados. |
+| Mundi Classic | HTTP de Media3, búfer inicial de 900 ms y preferencia por el decodificador de audio FFmpeg en formatos compatibles. |
+| Automático · Mundi | Comienza con la configuración Fast. Si está activado el cambio al fallar el inicio, prueba Classic y después VLC en la edición completa. Lite termina en Classic. |
+
+Media3 también admite SmoothStreaming y el decodificador FFmpeg de audio como alternativa en los otros perfiles. El nombre del decodificador activo se consulta en Diagnóstico. Los formatos de vídeo siguen dependiendo de los decodificadores disponibles. El modo automático de Mundi es diferente de heredar el lector del proveedor. Los accesos de Directo permiten navegar sobre el vídeo sin volver al catálogo.
+
 ## Inicio del directo en 0.1.21
 
 La edición completa selecciona VLC una vez al abrir cada perfil tras la actualización. Las excepciones de canal y proveedor siguen teniendo prioridad. Puedes volver a seleccionar Media3 o Android. Para el archivo de la guía se usa Media3.

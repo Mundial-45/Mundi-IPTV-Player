@@ -151,3 +151,13 @@ La [instrumentación en API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/
 | Edición ligera | 90 % | Sin bibliotecas nativas de VLC. Se probaron los dos motores y el cambio de edición sin desinstalar | Validación en ARM físico |
 
 [Pruebas, alcance y límites](QA.md) · [Selección de motor](docs/LECTORES.md)
+
+## 0.1.24 · Panel de Directo y perfiles de Media3
+
+| Área | Avance estimado | Evidencia en Android 8 | Pendiente |
+|---|---|---|---|
+| Panel sobre vídeo | 90 % | [Pruebas y capturas](QA.md), reproducción continua en los tres motores | Mando TCL, categorías muy grandes y equipos ARM |
+| Fast, Classic y automático | 85 % | HLS, zapping, fallo inicial y audio FFmpeg | Medir arranque en redes reales y probar más formatos |
+| SmoothStreaming | 40 % | Módulo incluido en la compilación | Reproducción de una fuente de prueba |
+
+Se incorporaron la licencia GPLv3 y los enlaces a las fuentes de las dependencias. La extensión FFmpeg se usa para audio. No hay grabación.

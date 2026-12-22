@@ -126,3 +126,15 @@ Las pruebas de reproducción se sirven desde un servidor HTTP local con una señ
 [Android 8 en 6fac0a2](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51095995298). Los tres trabajos pasaron las cinco pruebas cada uno. Se probaron Media3 y Android en Lite y los tres motores en los dos AVD de la edición completa. También pasaron los tres recorridos adicionales con capturas. Pasaron 32 pruebas JVM y lintDebug informó de 0 errores y 38 advertencias. El fallo sintético cubre una respuesta inválida, no todos los códecs, errores de red o demoras del proveedor.
 
 [Publicación 0.1.21](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51097212756). Las cuatro descargas y SHA256SUMS coincidieron byte por byte con los archivos locales verificados.
+
+## 0.1.24 · Directo sobre vídeo
+
+Se ejecutaron 32 pruebas JVM. Lint debug informó de 0 errores y 38 advertencias. [Compilación en GitHub](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51140537374) tras reintentar una respuesta HTTP 429 de Maven Central.
+
+[Instalación en Android 8 x86](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51140973036). Se comprobó el SHA-256 de ambas ediciones y se instaló la versión 20, se actualizó a la 24 universal, se pasó a Lite 24 y se volvió a la 24 universal con adb install -r. El ensayo comprueba la identidad de instalación, un ajuste de sistema y el arranque. No incluye credenciales reales.
+
+[Pruebas instrumentadas](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51140537347) en Android 8 x86. Las cinco pruebas pasaron en cada uno de los tres trabajos, incluidos Lite y los dos emuladores de la edición completa. Se verificaron los lectores disponibles en cada edición y los perfiles Fast, Classic y automático con dos canales HLS sintéticos. Se enviaron derecha e izquierda, además de OK, abajo, arriba y A asignados a Directo. Con el panel abierto se verificaron dos filas, la identidad del reproductor y un avance de más de 100 ms. Atrás cerró el panel y se comprobó la reproducción. Classic informó de un decodificador FFmpeg y búferes de audio renderizados. Con una respuesta HLS inválida se verificó el paso del modo automático a Classic y de Media3 estándar a VLC en la edición completa.
+
+Capturas reales del panel con Media3 en [720p](docs/screenshots/v0.1.24/720x1280-1.jpg), [1080p](docs/screenshots/v0.1.24/1080x1920-1.jpg) y [móvil](docs/screenshots/v0.1.24/720x1280-0.jpg). No se midió la velocidad relativa frente a otros reproductores ni se validaron todas las combinaciones de códecs, proveedores y hardware.
+
+[Publicación 0.1.24](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51141818919). Los cuatro APK descargados y SHA256SUMS coincidieron byte por byte con los archivos locales verificados.
