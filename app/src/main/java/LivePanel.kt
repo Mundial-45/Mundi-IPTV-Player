@@ -10,6 +10,7 @@ import kotlinx.coroutines.*
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun Main.livePanel(){
  if(liveWindow?.isShowing==true)return
+ clearBanner()
  val reader=(alternative as? ReaderDialog)?.engine?:activeReader
  val dialog=Dialog(this,android.R.style.Theme_Material_NoActionBar)
  val narrow=resources.configuration.screenWidthDp<550
@@ -109,7 +110,10 @@ fun Main.livePanel(){
    rows(entries.mapIndexed{i,r->(if(r[3]=="1")"★ " else "")+r[2].ifBlank{(i+1).toString()}+"   "+r[1]},active,entries){i->
     val id=entries[i][0]
     dialog.dismiss()
-    if(id!=current){
+    if(id==current){
+     val parent=(alternative?.window?.findViewById<FrameLayout>(android.R.id.content)?.getChildAt(0) as? FrameLayout)?:video.parent as FrameLayout
+     channelBanner(parent,id)
+    }else{
      mode=0
      selectedShelf=group
      page=i/shelfSizes[opt("page")]

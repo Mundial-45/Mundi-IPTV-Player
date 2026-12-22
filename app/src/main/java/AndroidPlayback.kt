@@ -32,7 +32,8 @@ fun Main.androidPlayback(id:String){
    val controller=MediaController(this@androidPlayback)
    controller.setAnchorView(screen)
    controller.setMediaPlayer(screen)
-   screen.setOnClickListener{dialog.toggleBar()}
+   screen.setOnClickListener{if(details[3]=="1")dialog.toggleBar() else livePanel()}
+   screen.setOnLongClickListener{clearBanner();dialog.toggleBar();true}
    dialog.toggleBar={if(controller.isShowing)controller.hide() else controller.show()}
    dialog.toolbarVisible={controller.isShowing}
    dialog.readerAction={action->
@@ -58,6 +59,7 @@ fun Main.androidPlayback(id:String){
    }
    screen.setOnPreparedListener{
     started=true
+    if(details[3]!="1")channelBanner(container,id)
     screen.removeCallbacks(timeout)
     spinner.visibility=View.GONE
     screen.start()

@@ -654,11 +654,14 @@ class Main:Activity() {
   catalogGuide.close()
   panel.visibility=View.GONE
   video.layoutParams=FrameLayout.LayoutParams(-1,-1)
+  video.controllerAutoShow=movie
   video.useController=true
+  if(!movie)video.hideController()
   overlay()
   video.requestFocus()
  }
  fun browse(){
+  clearBanner()
   video.useController=false
   panel.visibility=View.VISIBLE
   updateGuide()
@@ -734,6 +737,7 @@ class Main:Activity() {
     }
     if(engine==activeReader && attempt==0 && id==current && player!=null && !inArchive && archive==null && player?.playerError==null && player?.playbackState==Player.STATE_READY){
      full()
+     if(!movie)channelBanner(video.parent as FrameLayout,id)
      player?.play()
      monitor(player!!,id,null,0,preferSoftware)
      return@launch
@@ -816,6 +820,7 @@ class Main:Activity() {
       }
       if(state==Player.STATE_READY && !started){
        started=true
+       if(!movie && archive==null && panel.visibility==View.GONE)channelBanner(video.parent as FrameLayout,id)
        brokenUntil.remove(id)
        showQuality()
        if(!movie && enabled("history"))prefs.edit().putString("last",id).apply()
@@ -887,7 +892,10 @@ class Main:Activity() {
    }else if(player===p)monitor(p,id,archive,attempt,software)
   }
  }
+ var bannerJob:Job?=null
+ fun clearBanner(){bannerJob?.cancel();bannerJob=null}
  fun release(){
+  clearBanner()
   liveWindow?.dismiss()
   watch?.cancel()
   pendingZap?.cancel()

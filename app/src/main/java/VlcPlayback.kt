@@ -119,7 +119,8 @@ fun Main.vlcPlayback(id:String){
     bar.visibility=if(bar.isShown)View.GONE else View.VISIBLE
     if(bar.isShown)strip.getChildAt(0).requestFocus()
    }
-   output.setOnClickListener{toolbar()}
+   output.setOnClickListener{if(isMovie)toolbar() else livePanel()}
+   output.setOnLongClickListener{clearBanner();toolbar();true}
    dialog.setContentView(container)
    dialog.beforeSwitch={close()}
    dialog.setOnDismissListener{close()}
@@ -154,7 +155,7 @@ fun Main.vlcPlayback(id:String){
         if(!isMovie)prefs.edit().putString("last",id).apply()
         scope.launch(Dispatchers.IO){db.exec("UPDATE media SET seen=? WHERE id=?",System.currentTimeMillis(),id)}
        }
-       bar.postDelayed({if(!closed && !bar.hasFocus())bar.visibility=View.GONE},4000)
+       if(!isMovie)channelBanner(container,id)
       }
      }
      VLC.Event.TimeChanged->position=event.timeChanged

@@ -1,0 +1,54 @@
+package com.mundi.iptvplayer
+
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.view.*
+import android.widget.*
+import java.text.SimpleDateFormat
+import java.util.*
+import kotlinx.coroutines.*
+
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+fun Main.channelBanner(parent:FrameLayout,id:String){
+ clearBanner()
+ bannerJob=scope.launch{
+  val now=guideTime()
+  val data=withContext(Dispatchers.IO){
+   val row=db.rows("SELECT title,src,epg FROM media WHERE id=? AND movie=0",id).firstOrNull()?:return@withContext null
+   row[0] to db.liveSchedule(row[1],row[2],now)
+  }?:return@launch
+  if(current!=id || !parent.isShown || liveWindow?.isShowing==true || (alternative as? ReaderDialog)?.toolbarVisible?.invoke()==true)return@launch
+  val shift=corrections[opt("shift")]*60000L
+  val fmt=SimpleDateFormat(if(opt("clock")==0)"HH:mm" else "hh:mm a",Locale.getDefault())
+  fun stamp(value:String)=fmt.format(Date(value.toLong()+shift))
+  val sheet=box().apply{
+   tag="channel-banner"
+   background=GradientDrawable().apply{setColor(0xd9111b2c.toInt());cornerRadius=dp(10).toFloat()}
+   setPadding(dp(16),dp(8),dp(16),dp(9))
+  }
+  fun line(value:String,size:Int,color:Int)=TextView(this@channelBanner).apply{
+   text=value
+   textSize=size.toFloat()
+   setTextColor(color)
+   maxLines=1
+   ellipsize=android.text.TextUtils.TruncateAt.END
+  }
+  val header=box(false)
+  header.addView(line(data.first,18,mint).apply{setTypeface(typeface,android.graphics.Typeface.BOLD)},LinearLayout.LayoutParams(0,-2,1f))
+  header.addView(line(fmt.format(Date()),16,Color.WHITE))
+  sheet.addView(header)
+  fun event(r:Row?)=if(r==null)tr("Sin programación|No guide data|Programme indisponible|لا توجد بيانات") else stamp(r[0])+" – "+stamp(r[1])+"    "+r[2]
+  val currentShow=data.second.now
+  sheet.addView(line(event(currentShow),16,Color.WHITE))
+  if(currentShow!=null){
+   val begin=currentShow[0].toLong()
+   sheet.addView(ProgressBar(this@channelBanner,null,android.R.attr.progressBarStyleHorizontal).apply{
+    progressTintList=android.content.res.ColorStateList.valueOf(mint)
+    progress=((now-begin)*100/(currentShow[1].toLong()-begin).coerceAtLeast(1)).toInt()
+   },-1,dp(8))
+  }
+  data.second.next.firstOrNull()?.let{sheet.addView(line(event(it),14,0xffc7d7ec.toInt()))}
+  parent.addView(sheet,FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM).apply{setMargins(dp(10),0,dp(10),dp(12))})
+  try{delay(3000)}finally{parent.removeView(sheet)}
+ }
+}

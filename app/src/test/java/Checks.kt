@@ -108,7 +108,7 @@ class GuideChecks {
   assertEquals(shortNames.size,remoteCodes.distinct().size)
   assertEquals(29,remoteDefaults.size)
   for(i in listOf(9,12,13))assertEquals(10,choice("key$i",-1))
-  assertEquals(23,choice("key23",-1))
+  assertEquals(5,choice("key23",-1))
   assertEquals(9,buttonIndex(66))
   assertEquals(49,remoteActions.lastIndex)
  }

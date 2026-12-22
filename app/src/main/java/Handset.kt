@@ -34,7 +34,11 @@ class Handset(private val main:Main,private val dialog:ReaderDialog?=null){
   val event=down?:return@Runnable
   if(!active() || !(dialog?.window?.decorView?.hasWindowFocus()?:main.hasWindowFocus()))return@Runnable
   fired=true
-  send(main.opt("key"+(shortNames.size+heldKeys.indexOf(buttonIndex(event.keyCode)))))
+  val action=main.opt("key"+(shortNames.size+heldKeys.indexOf(buttonIndex(event.keyCode))))
+  if(buttonIndex(event.keyCode)==9 && action==5){
+   main.clearBanner()
+   if(dialog!=null)dialog.toggleBar() else main.controls()
+  }else send(action)
  }
  private fun active()=if(dialog!=null)dialog.isShowing && main.alternative===dialog else main.player!=null && main.panel.visibility==View.GONE && !main.isInPictureInPictureMode
  fun cancel(){
@@ -242,10 +246,11 @@ class ReaderDialog(private val host:Main,val engine:Int):
  }
  override fun dispatchKeyEvent(event:KeyEvent):Boolean{
   val code=event.keyCode
-  if(code==KEYCODE_INFO || (toolbarVisible() && code==KEYCODE_BACK)){
+  if(toolbarVisible() && code==KEYCODE_BACK){
    if(event.action==ACTION_UP && !event.isCanceled)toggleBar()
    return true
   }
+  if(code==KEYCODE_INFO){if(event.action==ACTION_UP)perform(24);return true}
   if(toolbarVisible() && buttonIndex(code) in 9..13)return super.dispatchKeyEvent(event)
   if(code in KEYCODE_0..KEYCODE_9 && !host.enabled("systemDigits")){
    if(event.action==ACTION_DOWN)host.dispatchKeyEvent(event)
@@ -259,7 +264,8 @@ class ReaderDialog(private val host:Main,val engine:Int):
    when(action){
     1,2->zap(if(action==1)1 else -1,engine)
     3->if(previous.isNotEmpty())play(previous,forcedEngine=engine) else message(w[41])
-    5,24->toggleBar()
+    5->perform(35)
+    24->host.runRemote(23)
     6,19,20,25,28,45,47->{dismiss();runRemote(action)}
     9,11,12,16,21,22,29,30,31,32,39,44->readerAction(action)
     13,14,15,38->{

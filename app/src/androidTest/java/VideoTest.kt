@@ -208,6 +208,23 @@ class VideoTest {
        dismissForm()
       }
       scenario.onActivity{it.play(row[0],forcedEngine=0)}
+      fun banner(a:Main)=(a.alternative?.window?:a.window).decorView.findViewWithTag<android.widget.LinearLayout>("channel-banner")
+      var shown=false
+      val limit=android.os.SystemClock.elapsedRealtime()+15000
+      while(!shown && android.os.SystemClock.elapsedRealtime()<limit){
+       Thread.sleep(100)
+       scenario.onActivity{a->
+        banner(a)?.let{b->
+         assertTrue((b.getChildAt(1) as android.widget.TextView).text.endsWith("Demo 1"))
+         assertTrue((b.getChildAt(3) as android.widget.TextView).text.endsWith("Demo 2"))
+         shown=true
+        }
+       }
+      }
+      assertTrue("EPG banner",shown)
+      if(screens)snap("channelbanner")
+      Thread.sleep(3100)
+      scenario.onActivity{assertNull(banner(it))}
       var audio=0
       var frames=0
       var position=0L
@@ -352,6 +369,18 @@ class VideoTest {
            scenario.onActivity{assertFalse(it.panel.isShown || it.liveWindow?.isShowing==true)}
           }
           scenario.onActivity{it.panel.viewTreeObserver.removeOnPreDrawListener(observer)}
+          if(engine==2){
+           awaitState("VLC banner"){banner(it)!=null}
+           scenario.onActivity{a->
+            val d=a.alternative as ReaderDialog
+            assertFalse(d.toolbarVisible())
+            val t=android.os.SystemClock.uptimeMillis()
+            for(kind in 0..1)d.dispatchKeyEvent(android.view.KeyEvent(t,t+kind*2000,kind,23,0))
+            assertTrue(d.toolbarVisible())
+            assertNull(banner(a))
+           }
+           key(4)
+          }
           assertFalse("Catalog appeared between channels, engine=$engine",leaked)
          }
          fun position(a:Main)=when(engine){
