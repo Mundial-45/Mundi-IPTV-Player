@@ -288,7 +288,7 @@ class VideoTest {
          if(ok)return
          Thread.sleep(100)
         }
-        fail(label)
+        scenario.onActivity{a->fail("$label current=${a.current} engine=${(a.alternative as? ReaderDialog)?.engine} focus=${a.hasWindowFocus()} menu=${(a.alternative as? ReaderDialog)?.toolbarVisible?.invoke()} items=${a.items.size} exo=${a.player?.playbackState}")}
        }
        scenario.onActivity{a->
         val edit=a.prefs.edit()
@@ -302,7 +302,7 @@ class VideoTest {
        for(engine in engines.indices){
         fun playing(id:String){
          awaitState("engine=$engine id=$id"){a->
-          a.current==id && when(engine){
+          a.current==id && (if(engine==0)a.hasWindowFocus() else a.alternative?.window?.decorView?.hasWindowFocus()==true) && when(engine){
            0->a.panel.visibility==android.view.View.GONE && a.player?.isPlaying==true
            1->a.alternative?.window?.decorView?.findViewWithTag<android.widget.VideoView>("native-playback")?.isPlaying==true
            else->a.vlcPlayer?.isPlaying==true

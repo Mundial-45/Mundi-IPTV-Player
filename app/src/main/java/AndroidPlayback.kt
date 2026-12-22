@@ -31,7 +31,8 @@ fun Main.androidPlayback(id:String){
    dialog.setContentView(container)
    val controller=MediaController(this@androidPlayback)
    controller.setAnchorView(screen)
-   screen.setMediaController(controller)
+   controller.setMediaPlayer(screen)
+   screen.setOnClickListener{dialog.toggleBar()}
    dialog.toggleBar={if(controller.isShowing)controller.hide() else controller.show()}
    dialog.toolbarVisible={controller.isShowing}
    dialog.readerAction={action->
