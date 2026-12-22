@@ -1,0 +1,19 @@
+
+com.mundi.iptvplayer.VideoTest:
+Error in groupedHlsVideo(com.mundi.iptvplayer.VideoTest):
+java.lang.IllegalStateException: Required value was null.
+	at com.mundi.iptvplayer.VideoTest.groupedHlsVideo$lambda$25$lambda$24$lambda$23$snap(VideoTest.kt:58)
+	at com.mundi.iptvplayer.VideoTest.groupedHlsVideo(VideoTest.kt:65)
+
+
+Time: 1.331
+There was 1 failure:
+1) groupedHlsVideo(com.mundi.iptvplayer.VideoTest)
+java.lang.IllegalStateException: Required value was null.
+	at com.mundi.iptvplayer.VideoTest.groupedHlsVideo$lambda$25$lambda$24$lambda$23$snap(VideoTest.kt:58)
+	at com.mundi.iptvplayer.VideoTest.groupedHlsVideo(VideoTest.kt:65)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
