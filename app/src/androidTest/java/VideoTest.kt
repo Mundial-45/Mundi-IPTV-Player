@@ -73,6 +73,14 @@ class VideoTest {
        img.recycle()
       }
       fun key(code:Int){inst.sendKeyDownUpSync(code);inst.waitForIdleSync()}
+      fun dismissForm(){
+       key(4)
+       Thread.sleep(400)
+       var focused=false
+       scenario.onActivity{focused=it.hasWindowFocus()}
+       if(!focused)key(4)
+       Thread.sleep(300)
+      }
       if(screens){
        snap("catalog")
        key(21)
@@ -96,12 +104,7 @@ class VideoTest {
        snap("history")
        scenario.onActivity{it.navigate(4)}
        snap("search")
-       key(4)
-       Thread.sleep(400)
-       var focused=false
-       scenario.onActivity{focused=it.hasWindowFocus()}
-       if(!focused)key(4)
-       Thread.sleep(300)
+       dismissForm()
        scenario.onActivity{it.profiles()}
        snap("profiles")
        key(4)
@@ -135,22 +138,12 @@ class VideoTest {
        }
        scenario.onActivity{it.providerForm(4)}
        snap("xtream")
-       key(4)
-       Thread.sleep(400)
-       var focused=false
-       scenario.onActivity{focused=it.hasWindowFocus()}
-       if(!focused)key(4)
-       Thread.sleep(300)
+       dismissForm()
        scenario.onActivity{it.add()}
        snap("add")
        key(23)
        snap("url")
-       key(4)
-       Thread.sleep(400)
-       var focused=false
-       scenario.onActivity{focused=it.hasWindowFocus()}
-       if(!focused)key(4)
-       Thread.sleep(300)
+       dismissForm()
       }
       scenario.onActivity{it.play(row[0])}
       var audio=0
