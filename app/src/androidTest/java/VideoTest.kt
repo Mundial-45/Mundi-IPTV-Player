@@ -59,7 +59,7 @@ class VideoTest {
       fun snap(name:String){
        Thread.sleep(470)
        val automation=inst.uiAutomation
-       val img=automation.takeScreenshot() ?: android.os.ParcelFileDescriptor.AutoCloseInputStream(
+       val img=android.os.ParcelFileDescriptor.AutoCloseInputStream(
         automation.executeShellCommand("screencap -p")
        ).use{
         val bytes=it.readBytes()
