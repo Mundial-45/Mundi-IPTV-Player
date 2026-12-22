@@ -128,7 +128,7 @@ class Main:Activity() {
   video=PlayerView(this)
   video.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
   video.useController=false
-  video.setOnLongClickListener{controls();true}
+  video.setOnLongClickListener{wheel();true}
   root.addView(video)
   panel=box()
   panel.setBackgroundColor(Color.rgb(8,20,39))
@@ -289,6 +289,7 @@ class Main:Activity() {
     (SELECT title FROM guide g WHERE g.src=m.src AND g.epg=m.epg AND beginAt>$now ORDER BY beginAt LIMIT 1)
     FROM media m JOIN sources s ON m.src=s.id WHERE enabled=1 AND hidden=${if(mode==17)1 else 0} AND $filter ${limitSql()}
     ORDER BY $order,m.id LIMIT ${size+1} OFFSET ${page*size}""",*args)}
+   val itemsBefore=items
    items=data.take(size)
    val labels=items.mapIndexed{i,row->
     val num=if(enabled("numbers"))row[8].ifEmpty{(page*size+i+1).toString()}+"   " else ""
@@ -308,6 +309,7 @@ class Main:Activity() {
    status.setPadding(0,0,0,dp(8))
    status.text="◉  Mundi   /   "+w[mode]+"   ·   "+if(labels.isEmpty())w[41] else
     (shelf?.name?.plus("   ") ?: "")+if(page>0 || data.size>size)"  "+(page+1) else ""
+   val focusId=itemsBefore.getOrNull(list.selectedItemPosition)?.firstOrNull()?:current
    list.adapter=object:ArrayAdapter<String>(this@Main,android.R.layout.simple_list_item_1,labels){
     override fun getView(i:Int,v:View?,parent:ViewGroup)= (super.getView(i,v,parent) as TextView).apply {
      layoutParams=AbsListView.LayoutParams(-1,-2)
@@ -319,7 +321,11 @@ class Main:Activity() {
      paintCell(this,i<items.size && items[i][0]==current)
     }
    }
-   if(items.isNotEmpty() && panel.isShown)list.requestFocus()
+   if(items.isNotEmpty() && panel.isShown){
+    if(!rail.hasFocus())list.requestFocus()
+    val restored=items.indexOfFirst{it[0]==focusId}
+    if(restored>=0)list.setSelection(restored)
+   }
   }
  }
  fun context(row:Row){
@@ -489,7 +495,7 @@ class Main:Activity() {
  fun controls(){
   val p=player ?: return message(w[41])
   val fmt=p.videoFormat
-  menu("${fmt?.width} × ${fmt?.height} · ${fmt?.frameRate} fps · ${fmt?.codecs} · ${fmt?.bitrate} bps",listOf(w[6],w[34],w[35],w[36],"PiP",w[45],"★ "+w[2],"CH +","CH −",settingsTitle)+remoteActions.drop(13).filterIndexed{i,_->i!=4}+androidLabel){
+  menu("${fmt?.width} × ${fmt?.height} · ${fmt?.frameRate} fps · ${fmt?.codecs} · ${fmt?.bitrate} bps",listOf(w[6],w[34],w[35],w[36],"PiP",w[45],"★ "+w[2],"CH +","CH −",settingsTitle)+remoteActions.drop(13).filterIndexed{i,_->i!=4}+androidLabel+quickTitle+diagnosticsTitle){
    when(it){
     0->audio()
     1->{
@@ -514,6 +520,8 @@ class Main:Activity() {
     8->zap(-1)
     9->settings()
     15->androidPlayback(current)
+    16->wheel()
+    17->diagnostics()
     else->playerAction(if(it==14)18 else it+3)
    }
   }
@@ -746,7 +754,8 @@ class Main:Activity() {
    KeyEvent.KEYCODE_CHANNEL_UP->zap(1)
    KeyEvent.KEYCODE_CHANNEL_DOWN->zap(-1)
    KeyEvent.KEYCODE_LAST_CHANNEL->if(previous.isNotEmpty())play(previous)
-   KeyEvent.KEYCODE_MENU->controls()
+   KeyEvent.KEYCODE_INFO->if(player!=null)wheel() else diagnostics()
+   KeyEvent.KEYCODE_MENU->if(player!=null)controls() else settings()
    KeyEvent.KEYCODE_BACK->if(panel.visibility==View.GONE){
     when(opt("backMode")){
      1->{release();current="";browse()}

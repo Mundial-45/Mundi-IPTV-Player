@@ -10,7 +10,15 @@ fun Main.opt(key:String):Int=choice(key,prefs.getInt("opt.$key",-1))
 fun Main.enabled(key:String)=opt(key)==1
 fun Main.guideTime()=System.currentTimeMillis()-corrections[opt("shift")]*60000L
 fun Main.settings(selected:Int=0){
- menu(settingsTitle,sections,selected){section(it)}
+ val shortcuts=listOf(5,50,6,44,48,46,47,52)
+ menu(settingsTitle,sections+shortcuts.map{w[it]}+parentTitle+diagnosticsTitle,selected){i->
+  when(val index=i-sections.size){
+   in shortcuts.indices->navigate(shortcuts[index])
+   shortcuts.size->parental()
+   shortcuts.size+1->diagnostics()
+   else->section(i)
+  }
+ }
 }
 fun Main.section(group:Int,selected:Int=0){
  val entries=options.filter{it.group==group}

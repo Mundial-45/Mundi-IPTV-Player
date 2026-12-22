@@ -51,6 +51,9 @@ class VideoTest {
      db.load("Grouped",base+"list","","",src)
      assertEquals(listOf("Alpha","Zeta"),titles())
      assertEquals(listOf("A","Z"),db.shelves(false,"").filter{it.source==src}.map{it.category})
+     val now=System.currentTimeMillis()
+     db.exec("UPDATE media SET epg='demo',fav=1,seen=? WHERE id=?",now,row[0])
+     for(i in 0..4)db.exec("INSERT INTO guide VALUES(?,?,?,?,?,?)",src,"demo",now-900000+1800000*i,now+900000+1800000*i,"Demo ${i+1}","Mundi · HLS / AAC")
      ActivityScenario.launch(Main::class.java).use{scenario->
       val screens=InstrumentationRegistry.getArguments().getString("screens")=="yes"
       fun snap(name:String){
@@ -63,6 +66,42 @@ class VideoTest {
       fun key(code:Int){inst.sendKeyDownUpSync(code);inst.waitForIdleSync()}
       if(screens){
        snap("catalog")
+       key(21)
+       key(20)
+       key(23)
+       snap("group")
+       scenario.onActivity{it.select(2)}
+       snap("favorites")
+       scenario.onActivity{it.context(it.items.first())}
+       snap("context")
+       key(20)
+       key(23)
+       snap("guide")
+       key(23)
+       snap("program")
+       key(4)
+       scenario.onActivity{it.timetable()}
+       snap("grid")
+       key(4)
+       scenario.onActivity{it.select(3)}
+       snap("history")
+       scenario.onActivity{it.navigate(4)}
+       snap("search")
+       key(4)
+       scenario.onActivity{it.profiles()}
+       snap("profiles")
+       key(4)
+       scenario.onActivity{it.sources()}
+       snap("sources")
+       key(4)
+       scenario.onActivity{it.navigate(50)}
+       snap("interval")
+       key(4)
+       scenario.onActivity{it.navigate(44)}
+       snap("size")
+       key(4)
+       scenario.onActivity{it.select(0)}
+       Thread.sleep(400)
        scenario.onActivity{it.settings()}
        snap("settings")
        key(20)
@@ -80,6 +119,9 @@ class VideoTest {
         key(4)
         key(4)
        }
+       scenario.onActivity{it.providerForm(4)}
+       snap("xtream")
+       key(4)
        scenario.onActivity{it.add()}
        snap("add")
        key(23)
@@ -108,6 +150,12 @@ class VideoTest {
        snap("video")
        scenario.onActivity{it.video.showController()}
        snap("hud")
+       key(165)
+       snap("wheel")
+       key(4)
+       scenario.onActivity{it.diagnostics()}
+       snap("diagnostics")
+       key(4)
        scenario.onActivity{it.controls()}
        snap("quick")
        key(23)
@@ -130,6 +178,7 @@ class VideoTest {
       assertTrue("Android player did not advance",playing)
      }
     }finally{
+     db.exec("DELETE FROM guide WHERE src=?",src)
      db.exec("DELETE FROM media WHERE src=?",src)
      db.exec("DELETE FROM sources WHERE id=?",src)
     }
