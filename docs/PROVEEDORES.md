@@ -21,3 +21,10 @@ La elección puntual tiene prioridad. Después se consulta la excepción guardad
 - El límite de una reproducción activa es informativo. No representa una consulta de las conexiones contratadas. Quedan pendientes el estado de vencimiento, límites configurables para multipantalla, más tipos de catch-up y descubrimiento de guías automáticas del proveedor. Las fuentes XMLTV son las que configura el usuario.
 
 Los ajustes nuevos se guardan en la base de datos de cada perfil. Los campos sensibles se cifran con Android Keystore y se incluyen en la copia cifrada de configuración. La versión 3 del formato ampliado admite restaurar las copias anteriores.
+
+## Comprobaciones manuales de la versión 0.1.28
+
+1. En un perfil de prueba, elige Fuentes → Añadir → M3U · Imagen QR. Usa una imagen propia con un enlace autorizado. Comprueba que se muestra el formulario con la URL oculta y que Cancelar no crea ninguna fuente. Repite con texto sin URL y confirma que se rechaza. Después importa una lista válida.
+2. En la raíz de una carpeta de prueba coloca dos imágenes distintas, una con el identificador de guía del canal y otra con su nombre. Selecciona la carpeta desde Canales. Verifica que gana el identificador, que al volver a elegir la carpeta sin ese archivo aparece la imagen por nombre y que Solo carpeta funciona sin acceso a la red para las imágenes.
+3. Configura el intervalo general desactivado, M3U a una hora, VOD Xtream desactivado y XMLTV a tres horas. Con el perfil abierto y fuentes de prueba activas, verifica los accesos por tipo en el proveedor de prueba sin registrar las direcciones ni las credenciales. Tras la primera ejecución, a la hora solo debe actualizarse la lista. A las tres horas debe actualizarse también la guía. Confirma que las fuentes desactivadas quedan fuera.
+4. Reinicia el dispositivo, abre el mismo perfil y verifica que se mantienen los intervalos y se conserva la autorización de lectura de la carpeta. Prueba el mando y el modo táctil. Si Android TV carece de selector de documentos, anota el modelo y la versión.

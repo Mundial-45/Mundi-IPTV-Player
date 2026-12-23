@@ -4,7 +4,7 @@ Claude, actúa como ingeniero Android sénior y continúa el desarrollo real en 
 
 ## Antes de cambiar código
 
-- Verifica acceso, rama, HEAD, cambios locales, PR abiertas, Actions y última Release pública. No dupliques trabajo en curso. Comprueba especialmente las PR 4 a 7 de la versión 0.1.27. Si faltan cambios de esas ramas, inspecciona el estado antes de continuar. Crea una copia de seguridad del estado inicial. Si no puedes leer el repositorio, pídeme los archivos.
+- Verifica acceso, rama, HEAD, cambios locales, PR abiertas, Actions y última Release pública. No dupliques trabajo en curso. Comprueba las PR 4 a 7 de la versión 0.1.27 y la PR 8 de la 0.1.28. Si faltan cambios de esas ramas, inspecciona el estado antes de continuar. Crea una copia de seguridad del estado inicial. Si no puedes leer el repositorio, pídeme los archivos.
 - Lee README.md, AJUSTES.md, PROGRESS.md, CHANGELOG.md, DEPENDENCIES.md, COMPARATIVA.md, docs/LECTORES.md, docs/PROVEEDORES.md y docs/ott-navigator-references/ con sus imágenes y las 80 comprobaciones. Revisa el código completo y las pruebas. Comprueba la matriz de la PR 1 si sigue disponible. El código y las pruebas prevalecen sobre documentos antiguos. Actualiza la matriz de diferencias con archivo, estado, prueba y fase. No esperes nueva aprobación para continuar con las fases 2, 3 y 4.
 - Implementación propia GPLv3, sin copiar ni descompilar recursos o binarios de OTT Navigator o TiviMate. Sin grabaciones de ningún tipo, listas incluidas, publicidad, servidores propios ni suscripciones. No registres credenciales ni enlaces privados. Usa únicamente medios sintéticos o autorizados.
 
@@ -19,7 +19,7 @@ Claude, actúa como ingeniero Android sénior y continúa el desarrollo real en 
 
 - Fase 2. Validar MediaSession, pantalla apagada, confirmación de reanudación, vista previa, ajustes de imagen y audio, gestos y mando. Revisar recorte de bandas, frecuencia fraccionaria, resolución opcional y restauración en TCL. Completar los controles compatibles de cada motor. Mantén la mejora de voces mediante DSP y documenta sus límites.
 - Fase 3. Completar ajustes visuales y navegación de las capturas que aún falten, foco de grupo, inicio, personalización de listas y accesibilidad. Conserva el español, inglés, francés y árabe RTL.
-- Fase 4. Revisar logotipos HTTPS de M3U, Xtream y XMLTV, orden por frecuencia y etiqueta del proveedor. Completar carpeta local de logotipos, importación QR, portal Stalker autorizado, filtros de calidad, duplicados, zonas y eventos, combinación de categorías e intervalos separados de actualización. Probar migración SQLite 7 a 8 y restauración con datos. No cambies identificadores ni pierdas favoritos.
+- Fase 4. Revisar logotipos HTTPS de M3U, Xtream y XMLTV, orden por frecuencia y etiqueta del proveedor. La 0.1.28 añade selección de carpeta local, lectura QR desde imagen y plazos separados de actualización. Valida en hardware los permisos de carpeta y el selector de imágenes, así como la ejecución prolongada de las actualizaciones. Quedan la lectura con cámara, el portal Stalker autorizado, filtros de calidad, duplicados, zonas y eventos y la combinación de categorías. Probar migración SQLite 7 a 8 y restauración con datos. No cambies identificadores ni pierdas favoritos.
 - Mantén en cola las fases 5 a 8 de guía y archivo, biblioteca y red local, PiP y multipantalla, integración Android TV, parental y actualizaciones. Al terminar el bloque autorizado, presenta pruebas y solicita confirmación para el siguiente bloque.
 
 ## Entrega
