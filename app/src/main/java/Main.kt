@@ -345,29 +345,6 @@ class Main:Activity() {
   }
  }
  var updating:Job?=null
- fun schedule(){
-  updating?.cancel()
-  val hours=prefs.getInt("hours",0)
-  if(hours==0)return
-  updating=scope.launch{
-   while(isActive){
-    val due=prefs.getLong("sync",0L)+hours*3600000L-System.currentTimeMillis()
-    if(due>0)delay(due)
-    val failures=withContext(Dispatchers.IO){
-     var errors=0
-     for(row in db.rows("SELECT id,label,addr,agent,ref,direct,xml FROM sources WHERE enabled=1")){
-      ensureActive()
-      if(row[5]=="0")runCatching{db.load(row[1],db.open(row[2]),db.open(row[3]),db.open(row[4]),row[0])}.onFailure{errors++}
-      if(db.hasGuide(row[0]))runCatching{db.reloadGuides(row[0])}.onFailure{errors++}
-     }
-     errors
-    }
-    prefs.edit().putLong("sync",System.currentTimeMillis()).apply()
-    if(failures>0)message(w[22]+" × "+failures)
-    refresh()
-   }
-  }
- }
  fun select(m:Int){if(mode!=m)selectedShelf=null;mode=m;page=0;refresh()}
  fun turn(i:Int){page+=if(i==items.size && page>0)-1 else 1;refresh()}
  fun refresh(){

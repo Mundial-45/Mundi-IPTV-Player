@@ -80,6 +80,10 @@ val options=buildList {
  fun addOption(group:Int,key:String,title:String,choices:List<String> =toggle,default:Int=0){
   add(Option(group,key,tr(title),choices,default))
  }
+ val periods=listOf(tr("Intervalo general|General interval|Intervalle général|الفاصل العام"),off)+updateHours.drop(1).map{"$it h"}
+ addOption(0,"syncChannels","Actualizar canales y M3U|Refresh channels and M3U|Actualiser les chaînes et M3U|تحديث القنوات وM3U",periods)
+ addOption(0,"syncLibrary","Actualizar VOD Xtream|Refresh Xtream VOD|Actualiser la VOD Xtream|تحديث مكتبة Xtream",periods)
+ addOption(3,"syncGuide","Actualizar guía XMLTV|Refresh XMLTV guide|Actualiser le guide XMLTV|تحديث دليل XMLTV",periods)
  addOption(0,"navPosition","Barra de inicio|Home bar|Barre d’accueil|شريط البداية",listOf(auto,tr("Izquierda|Left|Gauche|اليسار"),tr("Abajo|Bottom|Bas|أسفل")))
  addOption(0,"columnsHome","Botones por fila inferior|Bottom buttons per row|Boutons par ligne en bas|أزرار السطر السفلي",(3..8).map(Int::toString),2)
  addOption(0,"hints","Mostrar consejos de mando|Remote hints|Aide télécommande|تلميحات التحكم")

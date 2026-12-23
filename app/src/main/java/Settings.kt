@@ -40,6 +40,7 @@ fun Main.section(group:Int,selected:Int=0){
 }
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun Main.applyOptions(keys:Set<String>){
+ if(Feed.entries.any{it.key in keys})schedule()
  if(keys.any{it in listOf("navPosition","columnsHome","hints")}){recreate();return}
  if("sleep" in keys){
   timer?.cancel()
