@@ -1,4 +1,6 @@
 # Mundi IPTV Player 0.1 · preliminar
+- En desarrollo · Franja de tres segundos con canal y programación al sintonizar. Mantén OK para abrir los controles del lector.
+- Fase 1 · El directo en Android y VLC reintenta después de un corte, un error o la falta de avance de la posición. Se respetan los límites de reintento y el lector elegido. Las películas siguen terminando normalmente.
 - 0.1.25 · Directo cubre el vídeo con la lista de canales y la guía del canal resaltado. Programa actual, descripción y cuatro siguientes. Se oculta el catálogo durante el zapping. La lista incluye el programa debajo de cada canal. El catálogo de Directo en TV también muestra la guía lateral y la flecha izquierda vuelve al grupo activo.
 - 0.1.24 · Directo sobre vídeo, perfiles Fast, Classic y automático, extensión de audio FFmpeg, OkHttp y SmoothStreaming. Mundi se distribuye bajo GPLv3. Código fuente y dependencias en el repositorio.
 - 0.1.21 · Mando compartido, VLC predeterminado en la edición completa, edición Lite con Media3 y Android. Cambio de lector al fallar el inicio del directo.

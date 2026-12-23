@@ -172,3 +172,20 @@ Estimaciones de implementación para estos cambios. Falta la validación con man
 |Guía del canal resaltado|En validación|90 %|XMLTV de prueba, límites horarios, cuatro siguientes, datos ausentes|Proveedores reales y descripciones largas|
 |Directo sobre el lector|En validación|90 %|Posición del lector, programa debajo del nombre, panel opaco|El subtítulo de la fila se calcula al cargar el grupo. La columna derecha sí se actualiza mientras permanece abierta|
 |Cambio de canal|En validación|85 %|Flechas y CH± con observación antes del dibujo|Sesión larga de zapping en ARM y red lenta|
+
+## Fase 1 · Recuperación de reproducción en directo
+
+Rama `fix/phase1-playback`, código `cce88f2`. Porcentajes estimados de implementación de este alcance, sin certificar dispositivos físicos.
+
+|Función|Estado|Implementación|Pruebas|Pendiente en Android 8|
+|---|---|---:|---|---|
+|Reconexión tras fin de señal en Android y VLC|Validada en emulador|90 %|HLS sintético de 8 segundos. Se verifica el mismo canal, nueva instancia del mismo lector y posición superior a 250 ms|Conexión real y TCL ARM|
+|Detección de bloqueo y pausa|Parcial|75 %|Pruebas JVM de umbral inicial, posición detenida, pausa y avance|Flujo con reloj activo pero vídeo inmóvil, pausa durante carga, red intermitente en TV|
+|Límite y espera de reintentos|Parcial|85 %|Espera fija y exponencial en JVM, reapertura con un reintento en API 26|Agotar varias tentativas con el mando físico|
+|Media3 y cambio de lector|Regresión en emulador|90 %|HLS generado, error de apertura, paso de Fast a Classic y de Media3 a VLC en edición completa|Comprobar el audio audible y el consumo sostenido de RAM en TCL|
+
+**Prueba manual pendiente**. En un perfil de prueba usar un canal autorizado de laboratorio. Elegir un reintento, fijar la espera en cinco segundos y cortar la fuente. Restaurarla durante la espera y comprobar audio y movimiento. Repetir cambiando de canal antes de cinco segundos. El anterior no debe reaparecer. Pausar más tiempo que el límite de carga y comprobar que el canal no se reinicia. Repetir con cero reintentos, con el cambio automático desactivado y con una película que llegue al final. No registrar enlaces ni credenciales.
+
+35 pruebas JVM sin fallos. El análisis local terminó con 46 advertencias y cero errores. [Compilación en GitHub](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51266045128) y [ejecución en Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51266040556).
+
+Pasaron los tres trabajos de API 26 en x86. Las ediciones completas a 720p y 1080p y la edición Lite ejecutaron cinco pruebas instrumentadas cada una. Se repitió el recorrido visual en horizontal a ambas resoluciones y en vertical a 720p. No se ha publicado una versión nueva.

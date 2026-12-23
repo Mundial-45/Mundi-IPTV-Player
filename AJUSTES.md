@@ -139,3 +139,22 @@ Las acciones añadidas al mando son silencio, subir y bajar volumen, volver al p
 En **Ajustes → Buscar**, escribe parte del nombre de una preferencia en el idioma de la aplicación. La búsqueda admite varias palabras y también compara el nombre de la sección. Elige un resultado para situarte sobre el ajuste. Pulsa OK para cambiar su valor.
 
 En **Ajustes de listas → Presentación de listas → Lista compacta** puedes desactivar la presentación de dos líneas y recuperar el espaciado anterior. La opción compacta se aplica en una columna. Para mostrar el título del programa, asocia la guía XMLTV y activa el programa actual en Guía.
+
+### Franja al sintonizar en la rama de desarrollo
+
+En directo, al comenzar la reproducción aparece durante tres segundos el nombre del canal, el reloj y, si hay guía asociada, los horarios, el título actual, su progreso y el siguiente programa. La franja no recibe el foco. Cambiar de canal reinicia el tiempo. Al volver a elegir el canal en curso se muestra de nuevo.
+
+OK breve abre Directo. Mantén OK para abrir los controles de VLC, Android o el menú de Media3. En VLC y Android también puedes mantener el dedo sobre el vídeo. Si habías personalizado el mando, elige **Abrir menú** para **Pulsación larga · OK**. En VLC y Android la tecla Menú abre acciones rápidas e INFO consulta la información.
+
+### Fase 1 · Recuperación de canales en directo
+
+En **Ajustes → Reproductor**, la **Espera inicial** limita el tiempo hasta que Android indica que el canal está preparado o VLC anuncia reproducción. Si falla el arranque en Android con el cambio automático activado, el siguiente lector es VLC en la edición completa o Media3 en Lite. VLC es el último lector de la cadena.
+
+En **Reproductor → Red** puedes elegir los siguientes valores.
+
+- **Reintentos** permite 0, 1, 2, 3, 5 u 8 reaperturas por sintonización. El valor 0 desactiva los reintentos, independientemente de la alternativa automática de inicio.
+- **Espera para reintentar** admite un intervalo fijo o automático de 1, 2, 4, 8 y hasta 16 segundos. Cambiar de canal o cerrar la reproducción evita que vuelva el canal anterior.
+- **Límite de carga** determina cuánto tiempo puede permanecer detenida la posición del directo en VLC y Android. Se comprueba cada segundo. La pausa se excluye cuando el lector la comunica. Media3 conserva su vigilancia de fotogramas y carga.
+- **Omitir canales fallidos** permite saltar temporalmente un canal al agotar los intentos. Se puede volver a elegir manualmente.
+
+En VLC y Android, un fin de emisión de un canal clasificado como directo también activa la recuperación. Si un vídeo tiene imagen fija pero su contador sigue avanzando, esta comprobación de posición puede no detectarlo. Las películas no usan esta recuperación de directo.
