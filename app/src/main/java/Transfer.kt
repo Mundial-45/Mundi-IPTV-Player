@@ -26,7 +26,7 @@ fun Library.export(output:OutputStream,password:String,prefs:SharedPreferences){
    }
   }
   // Appendix after original tables. Backups without it retain their old defaults.
-  out.writeByte(4)
+  out.writeByte(5)
   val extra=options.filter{it.key!="sleep"}
   out.writeInt(extra.size)
   extra.forEach{
@@ -68,6 +68,10 @@ fun Library.export(output:OutputStream,password:String,prefs:SharedPreferences){
   out.writeBoolean(false)
   rows("SELECT title FROM follows").forEach{out.writeBoolean(true);out.writeUTF(it[0])}
   out.writeBoolean(false)
+  for(row in rows("SELECT id,epgMask,epgAuto FROM sources")){
+   out.writeBoolean(true);out.writeLong(row[0].toLong());out.writeInt(row[1].toInt());out.writeBoolean(row[2]=="1")
+  }
+  out.writeBoolean(false)
  }
 }
 fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
@@ -96,7 +100,7 @@ fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
    }
    val extension=data.read()
    if(extension!=-1){
-    require(extension in 1..4)
+    require(extension in 1..5)
     val count=data.readInt()
     require(count in 0..500)
     repeat(count){
@@ -133,6 +137,10 @@ fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
       exec("INSERT INTO marks(src,token,stamp,title,saved,seen,pos) VALUES(?,?,?,?,?,?,?)",*values)
      }
      while(data.readBoolean())exec("INSERT INTO follows(title) VALUES(?)",data.readUTF())
+    }
+    if(extension>=5)while(data.readBoolean()){
+     val id=data.readLong()
+     exec("UPDATE sources SET epgMask=?,epgAuto=? WHERE id=?",data.readInt(),if(data.readBoolean())1 else 0,id)
     }
     require(data.read()==-1)
    }

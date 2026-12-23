@@ -30,7 +30,7 @@ fun Library.secret(id:String,column:String):String{
  require(column in sourceSecrets || column in listOf("xml","agent","ref","addr"))
  return rows("SELECT $column FROM sources WHERE id=?",id).single()[0].takeIf{it.isNotEmpty()}?.let(::open).orEmpty()
 }
-fun Library.hasGuide(id:String)=rows("SELECT id FROM sources WHERE id=? AND ("+xmlColumns.joinToString(" OR "){"length($it)>0"}+")",id).isNotEmpty()
+fun Library.hasGuide(id:String)=automaticFeed(id)!=null || publicFeeds(id).isNotEmpty() || xmlColumns.any{secret(id,it).isNotBlank()}
 fun Library.timeOffset(id:String,minutes:Int){
  require(minutes in corrections)
  val sql=writableDatabase
@@ -161,13 +161,14 @@ fun Main.sourceProperties(id:String,selected:Int=0){
    if(row[1]=="0")add("attributes")
    add("connections")
    addAll(listOf("flatList","alphabetic","minuteShift"))
+   add("epgSources")
    addAll(xmlColumns)
    add("file")
   }
   val dayOptions=listOf(0,1,2,3,5,7,10,14,30)
   val choices=mapOf("reader" to (listOf(auto)+engines),"archiveLimit" to dayOptions.map{if(it==0)auto else "$it d"},
    "archiveMode" to listOf("M3U · catchup-source",off),"minuteShift" to corrections.map{"$it min"})
-  val names=mapOf("reader" to engineTitle,"liveEnabled" to w[0],"refresh" to w[12],"archiveLimit" to tr("Días de catch-up|Catch-up days|Jours de replay|أيام الإعادة"),
+  val names=mapOf("epgSources" to epgTitle,"reader" to engineTitle,"liveEnabled" to w[0],"refresh" to w[12],"archiveLimit" to tr("Días de catch-up|Catch-up days|Jours de replay|أيام الإعادة"),
    "archiveMode" to tr("Tipo de catch-up|Catch-up type|Type de replay|نوع الإعادة"),
    "agent" to "HTTP User-Agent","ref" to "HTTP Referer",
    "attributes" to tr("Cabeceras HTTP de lista|Playlist HTTP headers|En-têtes HTTP de liste|ترويسات القائمة"),
@@ -201,6 +202,7 @@ fun Main.sourceProperties(id:String,selected:Int=0){
    when{
     list!=null->menu(title(key),list.mapIndexed{n,v->(if(n==index(key))"✓  " else "○  ")+v},index(key),back){save(it)}
     key in values->save(1-index(key))
+    key=="epgSources"->epgPicker(id,back)
     key=="refresh"->sourceWork(back){db.load(row[0],db.secret(id,"addr"),db.secret(id,"agent"),db.secret(id,"ref"),id)}
     key=="connections"->AlertDialog.Builder(this@sourceProperties).setTitle(title(key)).setMessage(tr("Mundi reproduce un canal a la vez. El proveedor puede aplicar otros límites.|Mundi plays one channel at a time. Provider limits may differ.|Mundi lit une chaîne à la fois. Les limites du fournisseur peuvent varier.|يعرض موندي قناة واحدة في كل مرة. قد تختلف حدود المزود.")).setPositiveButton("OK"){_,_->back()}.setOnCancelListener{back()}.show()
     key=="file"->pick(id)
