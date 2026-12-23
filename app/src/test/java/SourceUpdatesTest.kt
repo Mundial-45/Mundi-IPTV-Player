@@ -29,3 +29,12 @@ class LogoFileTest{
   assertNull(logoStem(".jpg"))
  }
 }
+
+class ChannelRuleTest{
+ @Test fun preserveDefault(){
+  assertEquals("",channelFilters(false,false,false,0))
+  assertFalse(Shelf("1","TV","A",1).matches("2","TV"))
+  assertTrue(Shelf("0","TV","",2).matches("2","TV "))
+  assertEquals(1,Shelf("0","TV","",2).args.size)
+ }
+}

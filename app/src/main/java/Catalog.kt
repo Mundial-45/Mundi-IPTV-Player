@@ -16,7 +16,7 @@ data class Shelf(val source:String,val category:String,val provider:String,val c
 
 fun Library.shelves(movie:Boolean,guard:String,merge:Boolean=false):List<Shelf>{
  val source=if(merge)"CASE WHEN s.flatList=0 AND trim(m.genre)<>'' THEN 0 ELSE m.src END" else "m.src"
- val category=if(merge)"trim(m.genre)" else "m.genre"
+ val category=if(merge)"CASE WHEN trim(m.genre)='' THEN m.genre ELSE trim(m.genre) END" else "m.genre"
  return rows("""SELECT $source,CASE WHEN s.flatList=1 THEN '' ELSE $category END,min(s.label),count(*) FROM media m JOIN sources s ON m.src=s.id
    WHERE s.enabled=1 AND m.hidden=0 AND m.movie=? $guard
    GROUP BY 1,2 ORDER BY min(m.src),min(coalesce(m.ordinal,m.id))""",if(movie)"1" else "0")

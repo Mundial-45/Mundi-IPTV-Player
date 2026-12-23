@@ -159,3 +159,37 @@ class FilterTest {
   }finally{ctx.deleteDatabase("mundi"+name)}
  }
 }
+
+class ProviderFiltersTest {
+ @Test fun mergedGuideAndQuality(){
+  val ctx=InstrumentationRegistry.getInstrumentation().targetContext
+  val name=java.util.UUID.randomUUID().toString()
+  try{
+   Library(ctx,name).use{db->
+    for(id in 1..2)db.exec("INSERT INTO sources(id,label) VALUES(?,?)",id,"Demo $id")
+    fun channel(src:Int,title:String,group:String="Sport"){
+     db.exec("INSERT INTO media(src,title,genre,epg,movie,token) VALUES(?,?,?,?,0,?)",src,title,group,title,title)
+    }
+    channel(1,"Demo SD")
+    channel(1,"Demo HD")
+    channel(1,"Only SD")
+    channel(2,"Only HD")
+    channel(2,"Delayed +1")
+    channel(2,"Event 1","Events")
+    val guard=channelFilters(true,true,true,100)
+    assertEquals(2,db.shelves(false,guard).size)
+    val combined=db.shelves(false,guard,true).single()
+    assertEquals(3,combined.count)
+    assertTrue(combined.matches("2","Sport"))
+    val found=db.rows("SELECT m.title FROM media m JOIN sources s ON s.id=m.src WHERE ${combined.condition} $guard",*combined.args)
+    assertEquals(setOf("Demo HD","Only SD","Only HD"),found.map{it[0]}.toSet())
+    db.exec("UPDATE media SET hidden=1 WHERE title='Demo HD'")
+    db.exec("INSERT INTO guide VALUES(2,'Event 1',101,201,'Match','')")
+    assertEquals(2,db.shelves(false,guard,true).size)
+    assertEquals(3,db.shelves(false,guard,true).first{it.name=="Sport"}.count)
+    db.exec("UPDATE sources SET enabled=0 WHERE id=2")
+    assertEquals(2,db.shelves(false,guard,true).single().count)
+   }
+  }finally{ctx.deleteDatabase("mundi"+name)}
+ }
+}

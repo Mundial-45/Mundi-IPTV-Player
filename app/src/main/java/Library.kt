@@ -13,7 +13,7 @@ import javax.crypto.*
 import javax.crypto.spec.GCMParameterSpec
 import org.xmlpull.v1.XmlPullParser
 
-class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,8),java.io.Closeable {
+class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,9),java.io.Closeable {
  private val prefs by lazy{ctx.getSharedPreferences("ui"+profile,0)}
  private val lockTable="CREATE TABLE locks(kind TEXT,value TEXT,PRIMARY KEY(kind,value))"
  override fun onCreate(db:SQLiteDatabase) {
@@ -22,11 +22,14 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
   addProperties(db)
   db.execSQL("CREATE TABLE media(id INTEGER PRIMARY KEY, src INTEGER, title TEXT, genre TEXT, epg TEXT, addr TEXT, movie INTEGER, fav INTEGER DEFAULT 0, seen INTEGER DEFAULT 0, pos INTEGER DEFAULT 0, tone INTEGER DEFAULT -1, hidden INTEGER DEFAULT 0, token TEXT, ordinal INTEGER, replay TEXT, channelNo INTEGER,customEpg INTEGER DEFAULT 0,customGenre INTEGER DEFAULT 0, UNIQUE(src,token))")
   addChannelFields(db)
+  indexQuality(db)
   db.execSQL("CREATE INDEX channels ON media(src,epg)")
   db.execSQL("CREATE TABLE guide(src INTEGER, epg TEXT, beginAt INTEGER, finish INTEGER, title TEXT, details TEXT)")
   db.execSQL("CREATE INDEX programs ON guide(src,epg,finish)")
  }
+ private fun indexQuality(db:SQLiteDatabase)=db.execSQL("CREATE INDEX IF NOT EXISTS quality ON media(src,title COLLATE NOCASE)")
  override fun onUpgrade(db:SQLiteDatabase,old:Int,new:Int){
+  if(old<9)indexQuality(db)
   if(old<8)addChannelFields(db)
   if(old<7)addProperties(db)
   if(old<6)db.execSQL("ALTER TABLE media ADD COLUMN ordinal INTEGER")

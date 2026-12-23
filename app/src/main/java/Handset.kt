@@ -146,13 +146,13 @@ fun Main.runRemote(action:Int){
   26->work{db.exec("UPDATE media SET fav=1-fav WHERE id=?",id)}
   27->form(categoryTitle,listOf(categoryTitle)){fields->work{db.exec("UPDATE media SET genre=?,customGenre=1 WHERE id=?",fields[0],id)}}
   28,45,47->scope.launch{
-   val groups=withContext(Dispatchers.IO){db.shelves(false,limitSql())}
+   val groups=withContext(Dispatchers.IO){db.shelves(false,limitSql(),action!=45 && enabled("mergeGroups"))}
    if(groups.isEmpty())return@launch message(w[41])
    fun open(group:Shelf){
-    if(enabled("plain")){
+    if(enabled("plain") || action==45 && enabled("mergeGroups")){
      scope.launch{
       val channels=withContext(Dispatchers.IO){db.rows("""SELECT m.id,m.title FROM media m JOIN sources s ON m.src=s.id
-       WHERE m.src=? AND (s.flatList=1 OR m.genre=?) AND m.movie=0 AND m.hidden=0 AND s.enabled=1 ${limitSql()} ORDER BY m.ordinal,m.id""",group.source,group.category)}
+       WHERE ${group.condition} AND m.movie=0 AND m.hidden=0 AND s.enabled=1 ${limitSql()} ORDER BY m.ordinal,m.id""",*group.args)}
       if(channels.isNotEmpty())menu(group.name,channels.map{it[1]}){play(channels[it][0])} else message(w[41])
      }
     }else{browse();mode=0;selectedShelf=group;page=0;refresh()}
@@ -163,7 +163,7 @@ fun Main.runRemote(action:Int){
      val providers=groups.distinctBy{it.source}
      menu(remoteActions[action],providers.map{it.provider}){open(providers[it])}
     }
-    else->menu(w[18],groups.map{it.provider+" · "+it.name}){open(groups[it])}
+    else->menu(w[18],groups.map{if(it.provider.isBlank())it.name else it.provider+" · "+it.name}){open(groups[it])}
    }
   }
   46,49->scope.launch{

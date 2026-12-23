@@ -40,6 +40,11 @@ fun Main.section(group:Int,selected:Int=0){
 }
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun Main.applyOptions(keys:Set<String>){
+ if(keys.any{it in setOf("hideSD","preferHD","hideEvents","hideDelayed")})page=0
+ if(keys.size==1){
+  val quality=keys.first()
+  if(quality in listOf("hideSD","preferHD") && enabled(quality))prefs.edit().putInt(if(quality=="hideSD")"opt.preferHD" else "opt.hideSD",0).apply()
+ }
  if(Feed.entries.any{it.key in keys})schedule()
  if(keys.any{it in listOf("navPosition","columnsHome","hints")}){recreate();return}
  if("sleep" in keys){

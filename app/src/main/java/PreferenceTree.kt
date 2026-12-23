@@ -28,7 +28,7 @@ val pages=buildMap<String,Page>{
  page("guide",words[7],"#50 syncGuide !reload !last #5 missing retention days shift window now next !clear")
  page("advanced","Ajustes avanzados|Extended settings|Réglages avancés|إعدادات متقدمة","#48 @manage @provider #33 !parent @backup pipHome @system @home @privacy #52")
  page("manage","Gestionar canales|Manage channels|Gérer les chaînes|إدارة القنوات","@categories @channels #17 !unused")
- page("provider","Ajustes de proveedor|Provider settings|Réglages du fournisseur|إعدادات المزود","mergeGroups hideSD unique !removeAffix !renameAffix fileLimit #5 #50 syncChannels syncLibrary syncGuide !refresh !reload")
+ page("provider","Ajustes de proveedor|Provider settings|Réglages du fournisseur|إعدادات المزود","mergeGroups hideSD preferHD hideDelayed hideEvents unique !removeAffix !renameAffix fileLimit #5 #50 syncChannels syncLibrary syncGuide !refresh !reload")
  page("backup","Copia y restauración|Backup and restore|Sauvegarde et restauration|النسخ والاستعادة","#46 #47")
  page("system","Sistema|System|Système|النظام","shift navBar !agent !info !resetAll")
  page("home","Pantalla principal|Main screen|Écran principal|الرئيسية","navPosition columnsHome hints !shortcut !refresh @modules start showIp portrait")
