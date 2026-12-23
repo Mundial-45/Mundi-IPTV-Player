@@ -264,3 +264,7 @@ Stalker y MAG quedan fuera del proyecto por petición del propietario. Se mantie
 |Filtros SD, desfase y eventos|En validación|85 %|Prueba SQLite añadida con datos sintéticos|Variantes de nombres y coste en listas grandes|
 
 48 pruebas JVM correctas y lint local correcto. La migración SQLite 9 añade un índice por proveedor y nombre. Los filtros se basan en etiquetas y datos de guía.
+
+- [Actualización firmada](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51398854098) desde 0.1.28 y cambio de edición en API 26 correctos. Los cuatro manifiestos declaran cámara opcional. Prueba física de cámara pendiente.
+- [Pruebas de Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51398607211). La prueba mergedGuideAndQuality comprueba dos fuentes, grupo común, ocultación de HD, programación de eventos y desactivación de un proveedor.
+- SQLite en el entorno de compilación con 10 000 canales sintéticos. Se conservaron los favoritos y contadores al crear el índice. El filtro mostró las 5000 versiones HD y recuperó una SD al bloquear su alternativa. Reproducción de la prueba con JDK 17 y Python 3 mediante `./gradlew :app:compileDebugKotlin` y `python3 scripts/check-channel-filters.py`.
