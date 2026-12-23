@@ -18,9 +18,11 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
  playbackJob=scope.launch{
   try{
    val details=withContext(Dispatchers.IO){
-    db.rows("""SELECT m.addr,s.agent,s.ref,m.movie FROM media m JOIN sources s ON m.src=s.id
-     WHERE m.id=? AND s.enabled=1 AND m.hidden=0 ${limitSql()}""",id).firstOrNull()?.let{it.take(3).map(db::open)+it[3]}
+    db.rows("""SELECT m.addr,s.agent,s.ref,m.movie,m.pos FROM media m JOIN sources s ON m.src=s.id
+     WHERE m.id=? AND s.enabled=1 AND m.hidden=0 ${limitSql()}""",id).firstOrNull()?.let{it.take(3).map(db::open)+it.drop(3)}
    }?:run{browse();return@launch message(w[41])}
+   val resume=if(details[3]=="1")resumePoint(details[4].toLong()) else 0L
+   var finished=false
    val dialog=ReaderDialog(this@androidPlayback,1)
    dialog.live=details[3]=="0"
    val container=FrameLayout(this@androidPlayback).apply{setBackgroundColor(Color.BLACK)}
@@ -41,7 +43,7 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
    dialog.toolbarVisible={controller.isShowing}
    dialog.readerAction={action->
     when(action){
-     9->if(screen.isPlaying)screen.pause() else screen.start()
+     9->{if(screen.isPlaying)screen.pause() else screen.start();systemPlayback.update(screen.isPlaying,dialog.live)}
      11,12,21,22,39,44->if(screen.duration>0){
       val duration=screen.duration
       if(action==39)slider(remoteActions[action],(screen.currentPosition*100L/duration).toInt()){
@@ -65,7 +67,9 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
     recovery?.ready()
     if(live)channelBanner(container,id)
     spinner.visibility=View.GONE
+    if(resume>0)screen.seekTo(resume.toInt())
     screen.start()
+    systemPlayback.update(true,live)
     if(enabled("history"))scope.launch(Dispatchers.IO){db.exec("UPDATE media SET seen=? WHERE id=?",System.currentTimeMillis(),id)}
    }
    screen.setOnErrorListener{_,what,extra->
@@ -75,12 +79,16 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
     dialog.dismiss()
     true
    }
-   screen.setOnCompletionListener{if(recovery!=null)recovery.fail("Android · EOF") else dialog.dismiss()}
+   screen.setOnCompletionListener{if(recovery!=null)recovery.fail("Android · EOF") else {finished=true;dialog.dismiss()}}
    dialog.setOnDismissListener{
     controller.hide()
+    val saved=if(finished)0 else screen.currentPosition
+    if(!live && (finished || saved>0))scope.launch(Dispatchers.IO){db.exec("UPDATE media SET pos=? WHERE id=?",saved,id)}
     screen.stopPlayback()
-    if(alternative===dialog){alternative=null;liveWindow?.dismiss();browse()}
+    if(alternative===dialog){systemPlayback.close();alternative=null;liveWindow?.dismiss();browse()}
    }
+   dialog.playing={screen.isPlaying}
+   systemPlayback.start(live,1)
    alternative=dialog
    dialog.show()
    screen.requestFocus()
@@ -89,7 +97,7 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
    recovery?.monitor({!screen.isPlaying && !buffering},{screen.currentPosition.toLong()})
    if(details[2].isNotBlank())headers["Referer"]=details[2]
    screen.setVideoURI(Uri.parse(details[0]),headers)
-  }catch(e:CancellationException){throw e}
+  }catch(e:CancellationException){if(alternative==null && player==null && !isFinishing)browse();throw e}
   catch(e:Exception){alternative?.dismiss();browse();message(w[22]+" · Android")}
  }
 }

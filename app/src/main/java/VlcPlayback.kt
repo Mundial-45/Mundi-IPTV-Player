@@ -40,7 +40,7 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
   fun close(){
    if(closed)return
    closed=true
-   if(alternative===dialog){alternative=null;liveWindow?.dismiss();browse()}
+   if(alternative===dialog){systemPlayback.close();alternative=null;liveWindow?.dismiss();browse()}
    if(vlcPlayer===reader)vlcPlayer=null
    val p=reader
    val lib=core
@@ -72,6 +72,7 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
    val uri=Uri.parse(row[0])
    require(uri.scheme?.lowercase() in listOf("https","http","rtsp","rtmp","udp","rtp"))
    isMovie=row[3]=="1"
+   val resume=if(isMovie)resumePoint(row[4].toLong()) else 0L
    dialog.live=!isMovie
    val container=FrameLayout(this@vlcPlayback).apply{setBackgroundColor(Color.BLACK);keepScreenOn=enabled("keep")}
    val output=VLCVideoLayout(this@vlcPlayback)
@@ -143,6 +144,8 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
      else->message(w[41])
     }
    }
+   dialog.playing={p.isPlaying}
+   systemPlayback.start(!isMovie,2)
    alternative=dialog
    dialog.show()
    p.attachViews(output,null,true,false)
@@ -152,14 +155,15 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
    var first=true
    p.setEventListener{event->
     if(!closed)when(event.type){
-     VLC.Event.Paused->paused=true
+     VLC.Event.Paused->{paused=true;systemPlayback.update(false,!isMovie)}
      VLC.Event.Playing->{
+      systemPlayback.update(true,!isMovie)
       paused=false
       recovery?.ready()
       spinner.visibility=View.GONE
       if(first){
        first=false
-       if(isMovie && enabled("resume") && row[4].toLong()>0)p.setTime(row[4].toLong())
+       if(resume>0)p.setTime(resume)
        p.setAudioDelay(audioOffsets[opt("vlcDelay")]*1000L)
        if(isMovie)p.rate=speeds[opt("speed")]
        if(enabled("history")){
@@ -181,7 +185,7 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
     p.media=media
    }finally{media.release()}
    p.play()
-  }catch(e:CancellationException){dialog.dismiss();close();throw e}
+  }catch(e:CancellationException){dialog.dismiss();close();if(alternative==null && player==null && !isFinishing)browse();throw e}
   catch(e:Exception){dialog.dismiss();close();browse();message("VLC · "+w[22])}
   catch(e:LinkageError){dialog.dismiss();close();browse();message("VLC · ABI")}
  }

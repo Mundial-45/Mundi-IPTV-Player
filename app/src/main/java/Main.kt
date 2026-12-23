@@ -29,6 +29,9 @@ class Main:Activity() {
  val prefs by lazy{getSharedPreferences("ui"+profile,0)}
  val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main)
  val dsp=Dsp()
+ val systemPlayback by lazy{SystemPlayback(this)}
+ var previewJob:Job?=null
+ var listening=false
  lateinit var clockView:TextClock
  var volumePercent=100
  var muted=false
@@ -202,6 +205,7 @@ class Main:Activity() {
   val root=FrameLayout(this)
   video=PlayerView(this)
   video.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+  video.videoSurfaceView?.addOnLayoutChangeListener{_,_,_,_,_,_,_,_,_->pictureEffects()}
   video.useController=false
   video.setOnLongClickListener{if(isLive())controls() else wheel();true}
   video.setOnClickListener{if(isLive() && panel.visibility==View.GONE)livePanel()}
@@ -242,7 +246,7 @@ class Main:Activity() {
   catalogGuide.view.visibility=View.GONE
   panel.addOnLayoutChangeListener{_,l,_,r,_,oldL,_,oldR,_->if(r-l!=oldR-oldL)updateGuide()}
   list.onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
-   override fun onItemSelected(parent:AdapterView<*>?,v:View?,position:Int,id:Long)=updateGuide(position)
+   override fun onItemSelected(parent:AdapterView<*>?,v:View?,position:Int,id:Long){updateGuide(position);previewOnFocus(position)}
    override fun onNothingSelected(parent:AdapterView<*>?)=Unit
   }
   val extra=listOf(5,3,42,6,32,17,33,44,46,47,48,50,52)
@@ -676,8 +680,10 @@ class Main:Activity() {
   if(!video.useController)video.hideController()
   overlay()
   video.requestFocus()
+  matchRefresh(player?.videoFormat?.frameRate?:-1f)
  }
  fun browse(){
+  restoreDisplay()
   if(notice!=null && player!=null)release()
   clearNotice()
   historyDown=false
@@ -716,10 +722,11 @@ class Main:Activity() {
    .readTimeout(12,java.util.concurrent.TimeUnit.SECONDS).build()
  }
  fun startupMillis()=listOf(5000L,8000L,12000L,20000L)[opt("startLimit")]
- fun switchOnFailure(id:String,from:Int):Boolean{
-  if(!enabled("autoReader") || current!=id || isFinishing || isDestroyed)return false
-  val source=if(from==0)activeReader else from
-  val target=profileFallback(source,BuildConfig.LITE)?:return false
+ private var readyAt=0L
+ private fun switchOnFailure(id:String):Boolean{
+  if(current!=id || isFinishing || isDestroyed)return false
+  val source=activeReader
+  val target=profileFallback(source)?:return false
   message(readerNames[source]+" → "+readerNames[target])
   release()
   play(id,forcedEngine=target)
@@ -734,7 +741,8 @@ class Main:Activity() {
    if(reader?.engine==2)reader.beforeSwitch() else it.dismiss()
   }
  }
- fun play(id:String,archive:String?=null,attempt:Int=0,preferSoftware:Boolean=false,resumeAt:Long?=null,forcedEngine:Int?=null){
+ fun play(id:String,archive:String?=null,attempt:Int=0,preferSoftware:Boolean=false,resumeAt:Long?=null,forcedEngine:Int?=null,previewOnly:Boolean=false){
+  previewJob?.cancel()
   clearNotice()
   if(alternative!=null)switchingReader()
   watch?.cancel()
@@ -750,7 +758,7 @@ class Main:Activity() {
       WHERE m.id=? AND enabled=1 AND hidden=0 ${limitSql()}""",id).first()
      r.take(3).map{db.open(it)}+r.drop(3)
     }
-    val engine=if(archive!=null)0 else if(attempt>0)forcedEngine?:activeReader else resolveReader(forcedEngine,if(enabled("rememberEngine"))prefs.getInt("reader.$id",-1) else -1,info[6].toInt(),readerIds[opt("engine")])
+    val engine=if(archive!=null)0 else if(attempt>0)forcedEngine?:activeReader else if(enabled("fixedReader") && forcedEngine==null && prefs.contains("opt.engine"))readerIds[opt("engine")] else resolveReader(forcedEngine,if(enabled("rememberEngine"))prefs.getInt("reader.$id",-1) else -1,info[6].toInt(),readerIds[opt("engine")])
     if(engine==1 || engine==2){
       playbackJob=null
       if(engine==1)androidPlayback(id,attempt) else vlcPlayback(id,attempt)
@@ -763,10 +771,11 @@ class Main:Activity() {
      monitor(player!!,id,null,0,preferSoftware)
      return@launch
     }
+    val resume=resumeAt?:if(info[3]=="1" && archive==null)resumePoint(info[4].toLong()) else 0L
     activeReader=engine
     decoderName=""
     val fast=engine==FAST || engine==ADAPTIVE
-    val wasBrowsing=attempt>0 && panel.visibility==View.VISIBLE
+    val wasBrowsing=previewOnly || attempt>0 && panel.visibility==View.VISIBLE
     release()
     if(current!=id){previous=current;current=id}
     inArchive=archive!=null
@@ -802,6 +811,9 @@ class Main:Activity() {
      .setSeekBackIncrementMs(step).setSeekForwardIncrementMs(step).setMediaSourceFactory(factory)
      .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(3000,buffer*1000,if(fast && !movie)450 else 900,if(fast)1200 else 2000).setTargetBufferBytes((if(low)10 else 16)*1024*1024).build()).build()
     player=p
+    if(enabled("listenOff"))p.setWakeMode(C.WAKE_MODE_NETWORK)
+    systemPlayback.start(!movie && archive==null,engine)
+    readyAt=0L
     p.addAnalyticsListener(object:androidx.media3.exoplayer.analytics.AnalyticsListener{
      override fun onAudioDecoderInitialized(eventTime:androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,decoderName:String,initializedTimestampMs:Long,initializationDurationMs:Long){
       if(player===p)this@Main.decoderName=decoderName
@@ -817,12 +829,26 @@ class Main:Activity() {
     }
     if(wasBrowsing)browse() else full()
     val link=archive?:info[0]
-    val fallbackAllowed=attempt==0 && !movie && archive==null && profileFallback(engine,BuildConfig.LITE)!=null
+    val fallbackAllowed=attempt==0 && !movie && archive==null && profileFallback(engine)!=null
     p.addListener(object:Player.Listener{
+     val edge=LiveEdge()
+     override fun onIsPlayingChanged(isPlaying:Boolean){
+      if(player===p)systemPlayback.update(isPlaying,!movie && archive==null)
+     }
+     override fun onVideoSizeChanged(size:VideoSize){
+      if(player===p)pictureEffects()
+      if(player===p && panel.visibility==View.GONE)matchRefresh(p.videoFormat?.frameRate?:-1f)
+     }
      var triedHls=hlsHint(link)
      var started=false
      override fun onPlayerError(error:PlaybackException){
       if(player!==p)return
+      if(error.errorCode==PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW && edge.rejoin(!movie && archive==null,engine)){
+       readyAt=0L
+       p.seekToDefaultPosition()
+       p.prepare()
+       return
+      }
       if(!started && !triedHls && error.errorCode==PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED &&
          (link.startsWith("http://") || link.startsWith("https://"))){
        triedHls=true
@@ -831,7 +857,7 @@ class Main:Activity() {
        p.play()
        return
       }
-      if(!started && fallbackAllowed && switchOnFailure(id,0))return
+      if(!started && fallbackAllowed && switchOnFailure(id))return
       val decoder=error.errorCode in 4001..4005
       recover(p,id,archive,attempt,preferSoftware || (decoder && enabled("fallback")),errorCode(error))
      }
@@ -839,6 +865,10 @@ class Main:Activity() {
       if(player!==p)return
       if(state==Player.STATE_ENDED && !movie && archive==null && p.playWhenReady){
        recover(p,id,null,attempt,preferSoftware,"LIVE · EOF")
+      }
+      if(state==Player.STATE_READY){
+       if(p.playWhenReady && readyAt==0L)readyAt=SystemClock.elapsedRealtime()
+       if(panel.visibility==View.GONE)matchRefresh(p.videoFormat?.frameRate?:-1f)
       }
       if(state==Player.STATE_READY && !started){
        started=true
@@ -853,8 +883,7 @@ class Main:Activity() {
     val media=MediaItem.Builder().setUri(link)
     if(hlsHint(link))media.setMimeType(MimeTypes.APPLICATION_M3U8)
     p.setMediaItem(media.build())
-    if(resumeAt!=null)p.seekTo(resumeAt)
-    else if(movie && enabled("resume"))p.seekTo(info[4].toLong())
+    if(resume>0)p.seekTo(resume)
     p.prepare()
     p.play()
     monitor(p,id,archive,attempt,preferSoftware)
@@ -875,13 +904,16 @@ class Main:Activity() {
     val buffering=p.playbackState==Player.STATE_BUFFERING
     if(p.playbackState==Player.STATE_READY)ready=true
     if(!ready && buffering && p.playWhenReady && !movie && archive==null && attempt==0 &&
-       SystemClock.elapsedRealtime()-start>=startupMillis() && switchOnFailure(id,0))break
+       SystemClock.elapsedRealtime()-start>=startupMillis()){
+     if(!switchOnFailure(id))recover(p,id,archive,attempt,software,"START")
+     break
+    }
     val counters=p.videoDecoderCounters
     counters?.ensureUpdated()
     val frames=counters?.renderedOutputBufferCount?:0
     val active=p.playWhenReady && p.playbackSuppressionReason==Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
      (buffering || p.playbackState==Player.STATE_READY)
-    if(check.tick(active,buffering,p.videoFormat!=null && !enabled("mono"),frames)){
+    if(check.tick(active,buffering,p.videoFormat!=null && !listening && !enabled("mono"),frames)){
      recover(p,id,archive,attempt,software || (!buffering && enabled("fallback")),if(buffering)"BUFFER" else "VIDEO")
      break
     }
@@ -892,24 +924,25 @@ class Main:Activity() {
   if(player!==p || reconnect?.isActive==true)return
   watch?.cancel()
   val limit=retryCounts[opt("retries")]
+  val used=if(!movie && archive==null && activeReader==RESILIENT)retriesUsed(attempt,readyAt,SystemClock.elapsedRealtime()) else attempt
   val live=!movie && archive==null
   if(live){
    p.pause()
-   liveError(id,activeReader,reason,attempt,limit)
+   liveError(id,activeReader,reason,used,limit)
   }
-  if(attempt>=limit){
+  if(used>=limit){
    if(live)markBroken(id)
    else {release();browse();message(w[22]+" · "+reason)}
    return
   }
-  if(!live)message("↻ "+(attempt+1)+"/"+limit+" · "+reason)
+  if(!live)message("↻ "+(used+1)+"/"+limit+" · "+reason)
   reconnect=scope.launch{
-   delay(retryDelay(attempt,opt("retryWait")))
+   delay(retryDelay(used,opt("retryWait")))
    if(player===p && (live || p.playWhenReady)){
     val pos=if(movie || archive!=null)p.currentPosition else null
     reconnect=null
-    play(id,archive,attempt+1,software,pos)
-   }else if(player===p)monitor(p,id,archive,attempt,software)
+    play(id,archive,used+1,software,pos)
+   }else if(player===p)monitor(p,id,archive,used,software)
   }
  }
  var historyDown=false
@@ -927,6 +960,8 @@ class Main:Activity() {
   bannerHeader=null
  }
  fun release(){
+  systemPlayback.close()
+  restoreDisplay()
   clearNotice()
   clearBanner()
   liveWindow?.dismiss()
@@ -1046,6 +1081,12 @@ class Main:Activity() {
  override fun onStop(){
   super.onStop()
   catalogGuide.close()
+  previewJob?.cancel()
+  if(systemPlayback.keepAudio()){
+   listening=true
+   player?.let{it.trackSelectionParameters=it.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO,true).build()}
+   return
+  }
   alternative?.dismiss()
   if(unlocked && !isChangingConfigurations && !isFinishing)lockNow()
   tune?.cancel()
@@ -1055,10 +1096,12 @@ class Main:Activity() {
  }
  override fun onStart(){
   super.onStart()
+  if(listening){listening=false;configurePlayer()}
   updateGuide()
   if(current.isNotBlank() && player==null && panel.visibility==View.GONE)play(current)
  }
  override fun onDestroy(){
+  release()
   val job=scope.coroutineContext[Job]!!
   job.invokeOnCompletion{db.close()}
   scope.cancel()

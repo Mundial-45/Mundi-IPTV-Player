@@ -170,3 +170,13 @@ En directo no se muestran controles de reproducción, pausa ni desplazamiento te
 En **Interfaz del reproductor → Menú y controles en pantalla** puedes elegir la duración y el formato de la franja. Barra muestra los dos programas, compacto prioriza el actual, grande añade descripción, línea reúne nombre y emisión, placa ocupa parte del ancho, unificado llega a los bordes y arriba y abajo separa cabecera de programación.
 
 En **Reproductor** puedes activar por separado gestos opcionales. Desliza verticalmente a la izquierda para modificar el brillo de la ventana y a la derecha para ajustar el volumen multimedia del sistema. Pellizca con dos dedos para ampliar o reducir la imagen. Un doble toque lateral en directo cambia de canal. El doble toque para pausar solo está disponible fuera del directo.
+
+## 0.1.27 · Lector fijo y Mundi Live+
+
+Elige un lector en **Ajustes → Reproductor → Lector interno**. Con **Priorizar lector global** activo, la elección explícita prevalece sobre canal y proveedor. Si lo desactivas se recupera su prioridad habitual. Los reintentos conservan el lector. Únicamente **Automático** permite pasar de Fast a Classic al fallar el inicio. La selección manual puntual sigue disponible. El archivo usa Media3.
+
+**Mundi Live+** usa Media3 y vuelve al borde del directo hasta tres veces por instancia si se queda fuera de su ventana. Tras 60 segundos desde la preparación del canal vuelve a disponer de los intentos configurados. **Ajustar frecuencia** es opcional para Media3. Solo solicita un modo de la misma resolución y restaura la preferencia del sistema al salir.
+
+**Reproductor → Escala** incluye corrección 16∶9, ampliación vertical para retirar líneas de los bordes y textura de grano estática en Media3. **Audio con pantalla apagada** activa una notificación en Media3. Apaga la pantalla mientras reproduce, sin salir de la aplicación. Esta opción no mantiene abierta una sesión parental desbloqueada. La sesión multimedia permite cambiar de canal y detener, o reproducir y pausar contenido bajo demanda.
+
+**Listas** permite elegir la vista previa automática tras 850 ms de foco y su perfil Media3. Requiere tener la vista previa activa y sustituye la emisión anterior. **Mediateca** permite preguntar si se desea reanudar, con la reanudación activada.
