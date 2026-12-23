@@ -223,3 +223,17 @@ En Ajustes → Ajustes avanzados → Ajustes de proveedor hay cuatro opciones nu
 - **Ocultar eventos sin guía actual o futura** usa palabras indicativas de evento en el nombre o la categoría y exige algún programa con título y hora de fin futura. Con XMLTV ausente o desactualizado puede ocultar eventos válidos. Desactívalo para recuperarlos.
 
 Los tres filtros de programación y calidad se aplican al directo. La combinación de categorías también funciona en la biblioteca.
+
+## 0.1.30 · Guía y archivo
+
+Abre **Guía** y pulsa **☰** en la fila superior para buscar por título o descripción y abrir Ver después, Seguimiento, Archivo reciente, Próximos a caducar o Recordatorios. Cada consulta muestra hasta 150 resultados del perfil y de los canales disponibles. La comparación de mayúsculas de SQLite es limitada para caracteres con acento. Mantén pulsado el nombre del canal para ver la programación como lista.
+
+- Selecciona un programa para consultar la hora inicial y final, duración, descripción, progreso actual, año y clasificación si están disponibles. Actualiza XMLTV para que se lean los nuevos datos.
+- **Desde el inicio** requiere una plantilla HTTP o HTTPS de Catch-up, archivo habilitado y una emisión ya comenzada dentro de los días configurados. Para el programa en curso se solicita el tramo transcurrido al abrir la ficha. La disponibilidad que muestra Mundi es una estimación y depende del proveedor. **Directo** vuelve al canal en vivo.
+- **Reanudar** usa la posición guardada al cerrar una reproducción de archivo si la opción de reanudación está activa. El lector de archivo es Media3. La fuente debe admitir desplazamiento. Si Android conserva la actividad, al volver desde el fondo se intenta abrir el mismo enlace desde su posición. Si el enlace caduca, vuelve a abrir la ficha.
+- **Ver después** guarda esa emisión. **Seguimiento** reúne programas actuales y futuros con el mismo título exacto. Pulsa el signo menos para quitar la selección. Los resultados requieren que las emisiones sigan en la guía. **Archivo reciente** usa el historial habilitado. **Próximos a caducar** muestra emisiones terminadas cuya ventana estimada finaliza en las próximas 24 horas.
+- En una emisión futura pulsa **＋ Recordatorios**. En Android 13 o posterior acepta las notificaciones. Pulsa **− Recordatorios** para cancelarlo. El aviso se pide para el inicio por hora local y puede retrasarse por ahorro energético. Se muestra solo si el perfil sigue activo. El título se oculta con PIN. Tras reiniciar el equipo, abre Mundi para reprogramar los avisos futuros. Si cambias la corrección horaria o la guía cambia de hora, vuelve a crear el aviso. La notificación abre Mundi sin cambiar automáticamente de canal.
+
+En **Ajustes → Guía** configura de 0 a 100 programas anteriores por canal, de 1 a 8 siguientes en Directo (4 inicialmente), opacidad de la cuadrícula y franjas opcionales de 30 minutos para canales sin guía en el intervalo visible. Estas franjas indican únicamente la hora. Permiten pedir archivo si hay plantilla. La vista previa opcional de TV aprovecha el vídeo Media3 en pantalla completa al abrir la cuadrícula en pantallas de al menos 700 dp de ancho. No abre otra conexión.
+
+Los marcadores, posiciones de archivo y títulos seguidos se incluyen en la copia cifrada de esta versión. Los avisos son locales al dispositivo y deben volver a crearse tras restaurar. La app no guarda ninguna emisión.
