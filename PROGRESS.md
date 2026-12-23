@@ -280,3 +280,5 @@ Stalker y MAG quedan fuera del proyecto por petición del propietario. Se mantie
 |Avisos locales|Parcial|70 %|Compilación y lint|Permisos Android 13+, suspensión y notificaciones físicas|
 
 SQLite 10 añade marcadores, seguimiento, avisos e índice temporal. Copia cifrada con apéndice 4 y lectura de versiones anteriores. No contiene archivos de vídeo. Los marcadores de emisiones anteriores a 90 días pueden limpiarse al actualizar la guía. Se mantienen pendientes la validación física TCL y los ajustes de ahorro de energía por fabricante.
+
+[Regresión de la fase 5 en Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51432164099) superada en Lite, 720p y 1080p. Siete pruebas instrumentadas por trabajo, sin fallos ni omisiones. Se usaron señales sintéticas para comprobar reproducción de archivo antes y después de detener y reanudar la actividad. También se verificaron plantilla, exclusión de proveedor inactivo, lectura XMLTV de año y clasificación, recuperación de marcadores y títulos seguidos desde copia cifrada. No se midió la exactitud del segundo de reanudación ni el disparo real de una alarma en reposo.
