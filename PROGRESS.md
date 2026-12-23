@@ -221,3 +221,12 @@ No se garantiza que cada TV acepte el cambio de frecuencia. No se implementó de
 ### Navegación y selección de canal · fase 3
 
 Barra automática, lateral o inferior con 3–8 columnas, acceso a otra aplicación, ayudas, zoom, foco y fondo HTTPS opcional. Al confirmar otro canal se retira la imagen anterior antes de consultar la fuente. Falta validar la transición en un TCL físico.
+
+|Función|Estado|Estimación|Prueba|Pendiente API 26|
+|---|---|---:|---|---|
+|Inicio y navegación|Parcial|80 %|JVM, compilación y lint|Mando físico, orientación y fondos|
+|Guía actual y cuatro siguientes|En validación|90 %|Emuladores API 26 en fase 2|Ajuste compacto y transición en TCL|
+|Logotipos y etiquetas|Parcial|65 %|JVM de URL, M3U y etiquetas|Carpeta local, imágenes de red en TV|
+|Frecuencia de uso|Parcial|80 %|JVM de ordenación|Comprobar contadores con fuentes reales|
+
+La migración 8 añade dos direcciones de imágenes cifradas y un contador. Tras restaurar una copia hay que volver a actualizar los orígenes para regenerar los logotipos. Los contadores son locales. Siguen pendientes Stalker, QR y filtros avanzados de calidad y eventos.
