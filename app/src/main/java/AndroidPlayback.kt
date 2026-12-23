@@ -27,6 +27,7 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
    screen.tag="native-playback"
    val spinner=ProgressBar(this@androidPlayback)
    container.addView(screen,FrameLayout.LayoutParams(-1,-1,Gravity.CENTER))
+   dialog.spinner=spinner
    container.addView(spinner,FrameLayout.LayoutParams(-2,-2,Gravity.CENTER))
    dialog.setContentView(container)
    val controller=MediaController(this@androidPlayback)

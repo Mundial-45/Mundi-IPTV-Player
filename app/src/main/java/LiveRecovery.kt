@@ -58,15 +58,11 @@ internal class LiveRecovery(
   host.watch?.cancel()
   if(!prepared && attempt==0 && host.switchOnFailure(id,owner.engine))return
   val limit=retryCounts[host.opt("retries")]
+  host.liveError(id,owner.engine,reason,attempt,limit)
   if(attempt>=limit){
    host.markBroken(id)
-   host.message(host.w[22]+" · "+reason)
-   host.switchingReader()
-   host.liveWindow?.dismiss()
-   host.browse()
    return
   }
-  host.message("↻ "+(attempt+1)+"/"+limit+" · "+reason)
   host.reconnect=host.scope.launch{
    delay(retryDelay(attempt,host.opt("retryWait")))
    if(ownsStream()){

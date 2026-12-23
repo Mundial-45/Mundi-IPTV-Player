@@ -131,7 +131,8 @@ fun Main.livePanel(history:Boolean=false){
    rows(entries.mapIndexed{i,r->(if(r[3]=="1")"★ " else "")+r[2].ifBlank{(i+1).toString()}+"   "+r[1]},active,entries){i->
     val id=entries[i][0]
     dialog.dismiss()
-    if(id==current){
+    if(id==current && retryChannel!=null)retryChannel?.invoke()
+    else if(id==current){
      val parent=(alternative?.window?.findViewById<FrameLayout>(android.R.id.content)?.getChildAt(0) as? FrameLayout)?:video.parent as FrameLayout
      channelBanner(parent,id)
     }else{

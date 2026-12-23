@@ -24,6 +24,7 @@ fun buttonIndex(code:Int)=when(code){
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class Handset(private val main:Main,private val dialog:ReaderDialog?=null){
  private fun send(action:Int){
+  if(action==9 && main.retryChannel!=null){main.retryChannel?.invoke();return}
   if(dialog==null)main.runRemote(action) else dialog.perform(action)
  }
  private val timer=android.os.Handler(android.os.Looper.getMainLooper())
@@ -50,6 +51,10 @@ class Handset(private val main:Main,private val dialog:ReaderDialog?=null){
  fun handle(e:KeyEvent,pass:(KeyEvent)->Boolean):Boolean{
   val i=buttonIndex(e.keyCode)
   if(!active())return false
+  if(main.retryChannel!=null && e.keyCode in listOf(KEYCODE_MEDIA_PLAY,KEYCODE_MEDIA_PLAY_PAUSE)){
+   if(e.action==ACTION_DOWN && e.repeatCount==0)main.retryChannel?.invoke()
+   return true
+  }
   if(e.action==ACTION_DOWN && e.repeatCount==0 && i!=13)main.historyDown=false
   if(e.keyCode in KEYCODE_A..KEYCODE_Z && e.hasNoModifiers()){
    val letter=main.opt("letter"+('A'+(e.keyCode-KEYCODE_A)))
@@ -235,6 +240,7 @@ fun jumpMillis(action:Int)=when(action){11->-10000L;12->10000L;21->-20000L;else-
 class ReaderDialog(private val host:Main,val engine:Int):
  android.app.Dialog(host,android.R.style.Theme_Material_NoActionBar_Fullscreen){
  private val keys=Handset(host,this)
+ var spinner:android.view.View?=null
  var beforeSwitch:()->Unit={}
  var toggleBar:()->Unit={}
  var toolbarVisible:()->Boolean={false}

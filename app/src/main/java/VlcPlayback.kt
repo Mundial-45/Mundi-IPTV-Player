@@ -76,6 +76,7 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
    val output=VLCVideoLayout(this@vlcPlayback)
    val spinner=ProgressBar(this@vlcPlayback)
    container.addView(output,FrameLayout.LayoutParams(-1,-1))
+   dialog.spinner=spinner
    container.addView(spinner,FrameLayout.LayoutParams(-2,-2,Gravity.CENTER))
    val cache=bufferSeconds[opt(if(isMovie && opt("vodBuffer")!=0)"vodBuffer" else "buffer")]
    val args=arrayListOf("--quiet","--network-caching=${if(cache==0)1500 else cache*1000}")

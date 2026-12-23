@@ -677,6 +677,8 @@ class Main:Activity() {
   video.requestFocus()
  }
  fun browse(){
+  if(notice!=null && player!=null)release()
+  clearNotice()
   historyDown=false
   clearBanner()
   video.useController=false
@@ -732,6 +734,7 @@ class Main:Activity() {
   }
  }
  fun play(id:String,archive:String?=null,attempt:Int=0,preferSoftware:Boolean=false,resumeAt:Long?=null,forcedEngine:Int?=null){
+  clearNotice()
   if(alternative!=null)switchingReader()
   watch?.cancel()
   reconnect?.cancel()
@@ -829,9 +832,10 @@ class Main:Activity() {
       }
       if(!started && fallbackAllowed && switchOnFailure(id,0))return
       val decoder=error.errorCode in 4001..4005
-      recover(p,id,archive,attempt,preferSoftware || (decoder && enabled("fallback")),error.errorCodeName)
+      recover(p,id,archive,attempt,preferSoftware || (decoder && enabled("fallback")),errorCode(error))
      }
      override fun onPlaybackStateChanged(state:Int){
+      if(player!==p)return
       if(state==Player.STATE_ENDED && !movie && archive==null && p.playWhenReady){
        recover(p,id,null,attempt,preferSoftware,"LIVE · EOF")
       }
@@ -887,22 +891,20 @@ class Main:Activity() {
   if(player!==p || reconnect?.isActive==true)return
   watch?.cancel()
   val limit=retryCounts[opt("retries")]
+  val live=!movie && archive==null
+  if(live){
+   p.pause()
+   liveError(id,activeReader,reason,attempt,limit)
+  }
   if(attempt>=limit){
-   if(!movie && archive==null)markBroken(id)
-   release()
-   browse()
-   if(!movie && archive==null && !isFinishing){
-    AlertDialog.Builder(this).setTitle(w[22]+" · "+reason)
-     .apply{if(!BuildConfig.LITE)setNeutralButton(vlcLabel){_,_->vlcPlayback(id)}}
-     .setPositiveButton(androidLabel){_,_->androidPlayback(id)}
-     .setNegativeButton(android.R.string.cancel,null).show()
-   }else message(w[22]+" · "+reason)
+   if(live)markBroken(id)
+   else {release();browse();message(w[22]+" · "+reason)}
    return
   }
-  message("↻ "+(attempt+1)+"/"+limit+" · "+reason)
+  if(!live)message("↻ "+(attempt+1)+"/"+limit+" · "+reason)
   reconnect=scope.launch{
    delay(retryDelay(attempt,opt("retryWait")))
-   if(player===p && p.playWhenReady){
+   if(player===p && (live || p.playWhenReady)){
     val pos=if(movie || archive!=null)p.currentPosition else null
     reconnect=null
     play(id,archive,attempt+1,software,pos)
@@ -911,6 +913,8 @@ class Main:Activity() {
  }
  var historyDown=false
  var bannerView:View?=null
+ var notice:TextView?=null
+ var retryChannel:(()->Unit)?=null
  var bannerJob:Job?=null
  fun clearBanner(){
   bannerJob?.cancel()
@@ -919,6 +923,7 @@ class Main:Activity() {
   bannerView=null
  }
  fun release(){
+  clearNotice()
   clearBanner()
   liveWindow?.dismiss()
   watch?.cancel()
