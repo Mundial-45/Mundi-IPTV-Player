@@ -416,9 +416,20 @@ class VideoTest {
            title?.text=="Demo 1" && desc?.text=="Mundi · HLS / AAC" &&
            (0..3).all{root?.findViewWithTag<android.view.View>("epg-next-$it")?.visibility==android.view.View.VISIBLE}
          }
-         key(4)
-         awaitState("Return to player"){it.liveWindow==null}
-         playing(row[0])
+         if(code==23){
+          fun channelList(a:Main)=a.liveWindow?.window?.decorView?.findViewWithTag<android.widget.ListView>("live-list")
+          var start=-1
+          scenario.onActivity{start=channelList(it)!!.selectedItemPosition}
+          key(if(start==0)20 else 19)
+          awaitState("highlight other channel engine=$engine"){channelList(it)?.selectedItemPosition==1-start}
+          key(23)
+          awaitState("confirm other channel engine=$engine"){it.liveWindow==null && it.current==alpha}
+          playing(alpha)
+         }else{
+          key(4)
+          awaitState("Return to player"){it.liveWindow==null}
+          playing(row[0])
+         }
         }
        }
        // The generated eight-second HLS ends cleanly but is registered as live.

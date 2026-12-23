@@ -70,6 +70,7 @@ fun Main.livePanel(history:Boolean=false){
     }
     val name=cell.getChildAt(0) as TextView
     val program=cell.getChildAt(1) as TextView
+    logos.bind(name,entries.getOrNull(i)?.get(0))
     name.text=labels[i]
     name.maxLines=if(entries.isEmpty())2 else 1
     program.maxLines=1
@@ -117,7 +118,7 @@ fun Main.livePanel(history:Boolean=false){
     val filter=if(history)"m.seen>0" else "m.src=? AND (s.flatList=1 OR m.genre=?)"
     val sort=if(history)"m.seen DESC,m.id DESC LIMIT 50" else "CASE WHEN s.alphabetic=1 THEN m.title END COLLATE NOCASE,$order,m.id"
     val args=if(history || chosen==null)emptyArray() else arrayOf(chosen.source,chosen.category)
-    val entries=if(chosen==null)emptyList() else db.rows("""SELECT m.id,m.title,m.channelNo,m.fav,m.src,m.epg,g.title,g.beginAt,g.finish,m.genre
+    val entries=if(chosen==null)emptyList() else db.rows("""SELECT m.id,m.title,m.channelNo,m.fav,m.src,m.epg,g.title,g.beginAt,g.finish,m.genre,s.label
      FROM media m JOIN sources s ON m.src=s.id LEFT JOIN guide g ON g.rowid=(
      SELECT h.rowid FROM guide h WHERE h.src=m.src AND h.epg=m.epg AND h.epg<>'' AND h.beginAt<=$now AND h.finish>$now ORDER BY h.beginAt DESC LIMIT 1)
      WHERE $filter AND m.movie=0 AND m.hidden=0 AND s.enabled=1 ${limitSql()}
@@ -129,7 +130,7 @@ fun Main.livePanel(history:Boolean=false){
    val entries=data.second
    title.text=if(history)w[3]+if(entries.isEmpty())" · "+w[41] else "" else group?.let{w[0]+" · "+it.name}?:w[41]
    val active=entries.indexOfFirst{it[0]==current}.coerceAtLeast(0)
-   rows(entries.mapIndexed{i,r->(if(r[3]=="1")"★ " else "")+r[2].ifBlank{(i+1).toString()}+"   "+r[1]},active,entries){i->
+   rows(entries.mapIndexed{i,r->(if(r[3]=="1")"★ " else "")+r[2].ifBlank{(i+1).toString()}+"   "+channelLabel(r[1],r[10],opt("providerName"))},active,entries){i->
     val id=entries[i][0]
     if(id==current)dialog.dismiss()
     if(id==current && retryChannel!=null)retryChannel?.invoke()

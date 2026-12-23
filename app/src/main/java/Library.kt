@@ -13,7 +13,7 @@ import javax.crypto.*
 import javax.crypto.spec.GCMParameterSpec
 import org.xmlpull.v1.XmlPullParser
 
-class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,7),java.io.Closeable {
+class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,8),java.io.Closeable {
  private val prefs by lazy{ctx.getSharedPreferences("ui"+profile,0)}
  private val lockTable="CREATE TABLE locks(kind TEXT,value TEXT,PRIMARY KEY(kind,value))"
  override fun onCreate(db:SQLiteDatabase) {
@@ -21,11 +21,13 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
   db.execSQL("CREATE TABLE sources(id INTEGER PRIMARY KEY, label TEXT, addr TEXT, agent TEXT, ref TEXT, enabled INTEGER DEFAULT 1,direct INTEGER DEFAULT 0,xml TEXT)")
   addProperties(db)
   db.execSQL("CREATE TABLE media(id INTEGER PRIMARY KEY, src INTEGER, title TEXT, genre TEXT, epg TEXT, addr TEXT, movie INTEGER, fav INTEGER DEFAULT 0, seen INTEGER DEFAULT 0, pos INTEGER DEFAULT 0, tone INTEGER DEFAULT -1, hidden INTEGER DEFAULT 0, token TEXT, ordinal INTEGER, replay TEXT, channelNo INTEGER,customEpg INTEGER DEFAULT 0,customGenre INTEGER DEFAULT 0, UNIQUE(src,token))")
+  addChannelFields(db)
   db.execSQL("CREATE INDEX channels ON media(src,epg)")
   db.execSQL("CREATE TABLE guide(src INTEGER, epg TEXT, beginAt INTEGER, finish INTEGER, title TEXT, details TEXT)")
   db.execSQL("CREATE INDEX programs ON guide(src,epg,finish)")
  }
  override fun onUpgrade(db:SQLiteDatabase,old:Int,new:Int){
+  if(old<8)addChannelFields(db)
   if(old<7)addProperties(db)
   if(old<6)db.execSQL("ALTER TABLE media ADD COLUMN ordinal INTEGER")
   if(old<5)db.execSQL(lockTable)
@@ -36,6 +38,11 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
   }
   if(old<3)db.execSQL("ALTER TABLE media ADD COLUMN replay TEXT")
   if(old<2)db.execSQL("ALTER TABLE sources ADD COLUMN xml TEXT")
+ }
+ private fun addChannelFields(db:SQLiteDatabase){
+  db.execSQL("ALTER TABLE media ADD COLUMN logo TEXT")
+  db.execSQL("ALTER TABLE media ADD COLUMN guideLogo TEXT")
+  db.execSQL("ALTER TABLE media ADD COLUMN plays INTEGER NOT NULL DEFAULT 0")
  }
  private fun addProperties(db:SQLiteDatabase){
   for((key,value) in sourceDefaults)db.execSQL("ALTER TABLE sources ADD COLUMN $key INTEGER NOT NULL DEFAULT $value")
@@ -74,12 +81,12 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    if(id.isNotEmpty())exec("UPDATE sources SET label=?,addr=?,agent=?,ref=? WHERE id=?",label,seal(url),seal(agent),seal(ref),id)
    val src=id.ifEmpty{rows("SELECT last_insert_rowid()").first()[0]}
    val attributes=customHeaders(secret(src,"attributes"))
-   exec("CREATE TEMP TABLE pending(title,genre,epg,addr,movie,hash TEXT PRIMARY KEY,replay TEXT)")
-   val insert=db.compileStatement("INSERT OR IGNORE INTO pending VALUES(?,?,?,?,?,?,?)")
+   exec("CREATE TEMP TABLE pending(title,genre,epg,addr,movie,hash TEXT PRIMARY KEY,replay TEXT,logo TEXT)")
+   val insert=db.compileStatement("INSERT OR IGNORE INTO pending VALUES(?,?,?,?,?,?,?,?)")
    var count=0
    fun add(e:Entry){
     val hash=Base64.encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(e.url.toByteArray()),2)
-    listOf(e.title,e.group,e.epg,seal(e.url),if(vod(e.url))"1" else "0",hash,if(e.catchup.isBlank())"" else seal(e.catchup)).forEachIndexed{i,v->insert.bindString(i+1,v)}
+    listOf(e.title,e.group,e.epg,seal(e.url),if(vod(e.url))"1" else "0",hash,if(e.catchup.isBlank())"" else seal(e.catchup),if(e.logo.isBlank())"" else seal(e.logo)).forEachIndexed{i,v->insert.bindString(i+1,v)}
     insert.executeInsert()
     count++
    }
@@ -101,8 +108,8 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     }
    }
    if(count==0)throw SourceError(Issue.EMPTY)
-   exec("UPDATE media SET ordinal=(SELECT rowid FROM pending WHERE hash=token),replay=(SELECT replay FROM pending WHERE hash=token),epg=CASE WHEN customEpg=1 THEN epg ELSE (SELECT epg FROM pending WHERE hash=token) END,genre=CASE WHEN customGenre=1 THEN genre ELSE (SELECT genre FROM pending WHERE hash=token) END WHERE src=? AND token IN (SELECT hash FROM pending)",src)
-   exec("INSERT OR IGNORE INTO media(src,title,genre,epg,addr,movie,token,replay,ordinal) SELECT ?,title,genre,epg,addr,movie,hash,replay,rowid FROM pending ORDER BY rowid",src)
+   exec("UPDATE media SET logo=(SELECT logo FROM pending WHERE hash=token),ordinal=(SELECT rowid FROM pending WHERE hash=token),replay=(SELECT replay FROM pending WHERE hash=token),epg=CASE WHEN customEpg=1 THEN epg ELSE (SELECT epg FROM pending WHERE hash=token) END,genre=CASE WHEN customGenre=1 THEN genre ELSE (SELECT genre FROM pending WHERE hash=token) END WHERE src=? AND token IN (SELECT hash FROM pending)",src)
+   exec("INSERT OR IGNORE INTO media(src,title,genre,epg,addr,movie,token,replay,ordinal,logo) SELECT ?,title,genre,epg,addr,movie,hash,replay,rowid,logo FROM pending ORDER BY rowid",src)
    exec("DELETE FROM media WHERE src=? AND token NOT IN (SELECT hash FROM pending)",src)
    val counts=rows("SELECT count(*),coalesce(sum(movie),0) FROM media WHERE src=?",src).single()
    exec("DROP TABLE pending")
@@ -126,6 +133,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    val urls=xmlColumns.map{secret(src,it)}.filter(String::isNotBlank).distinct()
    val shift=rows("SELECT minuteShift FROM sources WHERE id=?",src).single()[0].toLong()*60000L
    exec("DELETE FROM guide WHERE src=?",src)
+   exec("UPDATE media SET guideLogo=NULL WHERE src=?",src)
    for(link in urls){
    var count=0
    stream(link,"","").buffered().use { raw ->
@@ -135,6 +143,15 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     val p=Xml.newPullParser()
     p.setInput(if(gz) GZIPInputStream(raw) else raw,null)
     while(p.next()!=XmlPullParser.END_DOCUMENT) {
+     if(p.eventType==2 && p.name=="channel"){
+      val key=p.getAttributeValue(null,"id").orEmpty()
+      while(p.next()!=1 && !(p.eventType==3 && p.name=="channel")){
+       if(key.isNotBlank() && p.eventType==2 && p.name=="icon"){
+        val icon=logoUrl(p.getAttributeValue(null,"src").orEmpty(),link)
+        if(icon.isNotBlank())exec("UPDATE media SET guideLogo=? WHERE src=? AND epg=?",seal(icon),src,key)
+       }
+      }
+     }
      if(p.eventType!=2 || p.name!="programme") continue
      val channel=p.getAttributeValue(null,"channel") ?: continue
      val start=runCatching{millis(p.getAttributeValue(null,"start"))}.getOrNull() ?: continue

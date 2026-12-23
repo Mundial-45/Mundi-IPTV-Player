@@ -21,12 +21,14 @@ fun Library.liveSchedule(src:String,epg:String,now:Long):LiveSchedule{
 
 class LiveGuide(private val host:Main,compact:Boolean=false){
  private val narrow=compact || host.resources.configuration.screenWidthDp<550
- private val scale=if(narrow).81f else 1f
+ private val short=host.resources.configuration.screenHeightDp<=540
+ private val scale=if(short).80f else if(narrow).81f else 1f
+ private val lines=if(short)3 else if(narrow)6 else 4
  private val body=host.box()
  val view=ScrollView(host).apply{
   isFillViewport=true
   setBackgroundColor(Color.rgb(13,24,40))
-  val pad=host.dp(if(narrow)10 else 22)
+  val pad=host.dp(if(short)6 else if(narrow)10 else 22)
   setPadding(pad,pad,pad,pad)
   addView(body)
  }
@@ -34,7 +36,8 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
   textSize=size*scale
   setTextColor(color)
   if(weight)setTypeface(typeface,android.graphics.Typeface.BOLD)
-  setPadding(0,host.dp(3),0,host.dp(4))
+  includeFontPadding=false
+  setPadding(0,host.dp(if(short)2 else 3),0,host.dp(if(short)2 else 4))
   body.addView(this,LinearLayout.LayoutParams(-1,-2))
  }
  private val soft=Color.rgb(178,198,219)
@@ -49,25 +52,26 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
  private val description=label(16,soft).apply{
   tag="epg-description"
   setLineSpacing(0f,1.1f)
-  maxLines=if(narrow)6 else 4
+  maxLines=lines
   ellipsize=android.text.TextUtils.TruncateAt.END
-  setOnClickListener{maxLines=if(maxLines>6)if(narrow)6 else 4 else Int.MAX_VALUE}
+  setOnClickListener{maxLines=if(maxLines>lines)lines else Int.MAX_VALUE}
  }
  private val heading=label(15,host.mint,true).apply{
   text=tr("A continuación|Up next|À suivre|التالي")
-  setPadding(0,host.dp(14),0,host.dp(6))
+  setPadding(0,host.dp(if(short)6 else 14),0,host.dp(6))
  }
  private val upcoming=List(4){i->
-  val row=host.box(narrow).apply{
+  val stacked=narrow && !short
+  val row=host.box(stacked).apply{
    tag="epg-next-$i"
-   setPadding(host.dp(9),host.dp(7),host.dp(9),host.dp(7))
+   setPadding(host.dp(9),host.dp(if(short)3 else 7),host.dp(9),host.dp(if(short)3 else 7))
    setBackgroundColor(if(i%2==0)0xff192e46.toInt() else 0xff14263b.toInt())
    body.addView(this,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=host.dp(2)})
   }
   val stamp=TextView(host).apply{textSize=15*scale;setTextColor(host.mint)}
-  val name=TextView(host).apply{textSize=16*scale;setTextColor(Color.WHITE)}
-  row.addView(stamp,if(narrow)-1 else host.dp(140),-2)
-  row.addView(name,if(narrow)LinearLayout.LayoutParams(-1,-2) else LinearLayout.LayoutParams(0,-2,1f))
+  val name=TextView(host).apply{textSize=16*scale;setTextColor(Color.WHITE);maxLines=if(short)2 else 3;ellipsize=android.text.TextUtils.TruncateAt.END;setOnClickListener{maxLines=if(maxLines>3)if(short)2 else 3 else Int.MAX_VALUE}}
+  row.addView(stamp,if(stacked)-1 else host.dp(if(short && host.opt("clock")==0)94 else 140),-2)
+  row.addView(name,if(stacked)LinearLayout.LayoutParams(-1,-2) else LinearLayout.LayoutParams(0,-2,1f))
   Triple(row,stamp,name)
  }
  private var job:Job?=null
@@ -79,7 +83,7 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
   time.text=""
   title.text=if(entry==null)missing else "…"
   description.text=""
-  description.maxLines=if(narrow)6 else 4
+  description.maxLines=lines
   progress.visibility=View.GONE
   heading.visibility=View.GONE
   upcoming.forEach{it.first.visibility=View.GONE}

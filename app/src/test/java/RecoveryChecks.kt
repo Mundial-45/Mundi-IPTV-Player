@@ -24,3 +24,13 @@ class RecoveryChecks {
   assertFalse(edge.rejoin(true,RESILIENT))
  }
 }
+
+class BarChecks{
+ @Test fun edges(){
+  fun image(top:Int,bottom:Int)=IntArray(96*54){if(it/96 in top until 54-bottom)0xffffff else 0}
+  assertEquals(6,blackRows(image(6,6),96,54))
+  assertNull(blackRows(image(4,8),96,54))
+  assertEquals(0,blackRows(image(0,0),96,54))
+  assertNull(blackRows(IntArray(96*54),96,54))
+ }
+}

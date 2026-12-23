@@ -18,15 +18,16 @@ En **Ajustes → Reproductor → Lector interno** hay tres perfiles adicionales.
 |---|---|
 | Mundi Fast | OkHttp con conexiones reutilizables, inicio del directo a partir de 450 ms de datos y recuperación a partir de 1200 ms. Son umbrales de búfer, no tiempos de arranque garantizados. |
 | Mundi Classic | HTTP de Media3, búfer inicial de 900 ms y preferencia por el decodificador de audio FFmpeg en formatos compatibles. |
-| Automático · Mundi | Comienza con la configuración Fast. Si está activado el cambio al fallar el inicio, prueba Classic y después VLC en la edición completa. Lite termina en Classic. |
+| Automático · Mundi | Comienza en Fast y puede probar Classic ante un fallo inicial. |
+| Mundi Live+ | Perfil de Media3 con tres retornos al directo y recuperación del presupuesto de reintentos tras un minuto estable. |
 
 Media3 también admite SmoothStreaming y el decodificador FFmpeg de audio como alternativa en los otros perfiles. El nombre del decodificador activo se consulta en Diagnóstico. Los formatos de vídeo siguen dependiendo de los decodificadores disponibles. El modo automático de Mundi es diferente de heredar el lector del proveedor. Los accesos de Directo permiten navegar sobre el vídeo sin volver al catálogo.
 
 ## Inicio del directo en 0.1.21
 
-La edición completa selecciona VLC una vez al abrir cada perfil tras la actualización. Las excepciones de canal y proveedor siguen teniendo prioridad. Puedes volver a seleccionar Media3 o Android. Para el archivo de la guía se usa Media3.
+La edición completa selecciona VLC una vez al abrir cada perfil tras la actualización. Para dar prioridad al canal y al proveedor, desactiva Priorizar lector global. Puedes volver a seleccionar Media3 o Android. Para el archivo de la guía se usa Media3.
 
-En **Ajustes → Reproductor**, **Cambiar lector si falla el inicio** y **Espera inicial** controlan el cambio automático. Si un directo no alcanza el estado preparado en Media3 o Android, la edición completa prueba VLC una vez. La edición Lite permite pasar de Android a Media3. El límite inicial es de 8 segundos y se puede elegir 5, 8, 12 o 20. Media3 comprueba el estado cada dos segundos. El límite mide la preparación del lector. No garantiza una imagen en ese plazo. Ante un contenedor desconocido en una URL HTTP sin indicación HLS, Media3 vuelve a intentarlo como HLS. Los fallos posteriores a la preparación tienen un tratamiento distinto. Se mantienen los reintentos y el control de bloqueo de Media3.
+Con lector fijo, la selección global explícita tiene prioridad sobre preferencias guardadas por canal y proveedor. Un error mantiene el lector manual elegido durante los reintentos. Solo Automático permite pasar de Fast a Classic. El número de reintentos es configurable entre 0 y 30. La espera inicial admite 5, 8, 12 o 20 segundos.
 
 **Lite** se compila con `./gradlew -Plite assembleRelease`. Comparte paquete y certificado con la edición completa. Se excluyen las bibliotecas nativas de VLC y se conservan Media3, Android y RTMP. En Lite, los valores de lector VLC guardados se omiten al resolver el motor. Ambas ediciones son alternativas para una misma instalación. Exporta el perfil antes de cambiar de edición.
 

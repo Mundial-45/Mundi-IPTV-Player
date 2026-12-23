@@ -175,7 +175,7 @@ En **Reproductor** puedes activar por separado gestos opcionales. Desliza vertic
 
 Elige un lector en **Ajustes → Reproductor → Lector interno**. Con **Priorizar lector global** activo, la elección explícita prevalece sobre canal y proveedor. Si lo desactivas se recupera su prioridad habitual. Los reintentos conservan el lector. Únicamente **Automático** permite pasar de Fast a Classic al fallar el inicio. La selección manual puntual sigue disponible. El archivo usa Media3.
 
-**Mundi Live+** usa Media3 y vuelve al borde del directo hasta tres veces por instancia si se queda fuera de su ventana. Tras 60 segundos desde la preparación del canal vuelve a disponer de los intentos configurados. **Ajustar frecuencia** es opcional para Media3. Solo solicita un modo de la misma resolución y restaura la preferencia del sistema al salir.
+**Mundi Live+** usa Media3 y vuelve al borde del directo hasta tres veces por instancia si se queda fuera de su ventana. Tras 60 segundos desde la preparación del canal vuelve a disponer de los intentos configurados. **Ajustar frecuencia** es opcional para Media3. Por defecto solicita un modo de la misma resolución y restaura la preferencia del sistema al salir.
 
 **Reproductor → Escala** incluye corrección 16∶9, ampliación vertical para retirar líneas de los bordes y textura de grano estática en Media3. **Audio con pantalla apagada** activa una notificación en Media3. Apaga la pantalla mientras reproduce, sin salir de la aplicación. Esta opción no mantiene abierta una sesión parental desbloqueada. La sesión multimedia permite cambiar de canal y detener, o reproducir y pausar contenido bajo demanda.
 
@@ -184,3 +184,11 @@ Elige un lector en **Ajustes → Reproductor → Lector interno**. Con **Prioriz
 ### Navegación y selección de canal · fase 3
 
 Barra automática, lateral o inferior con 3–8 columnas, acceso a otra aplicación, ayudas, zoom, foco y fondo HTTPS opcional. Al confirmar otro canal se retira la imagen anterior antes de consultar la fuente. Falta validar la transición en un TCL físico.
+
+### Canales y guía de Directo
+
+En Ajustes → Ajustes de listas → Canales, activa los logotipos HTTPS y elige qué origen se consulta primero. Actualiza la lista y XMLTV para importar los enlaces. Las imágenes se descargan al mostrar cada fila, sin reenviar las cabeceras del proveedor. El servidor de imágenes verá tu IP. Puedes añadir el proveedor al principio o al final del nombre. Ordenación admite frecuencia de uso con el historial habilitado. Al borrar recientes se borran los contadores.
+
+Con OK abre Directo. El foco cambia la guía sin sintonizar. Arriba se muestran el programa actual, horas, progreso y descripción ampliable. Debajo se muestran hasta cuatro emisiones con horario. OK en otro canal inicia el cambio. Atrás cancela.
+
+En Media3, Escala de vídeo → Detectar bandas negras analiza en memoria hasta seis muestras de 96 × 54 al abrir la imagen. Solo actúa con bordes horizontales simétricos estables. El zoom puede cortar los laterales y se limita a 1,35× antes de aplicar la escala manual. No almacena capturas. Con Ajustar frecuencia de pantalla puedes solicitar 720p, 1080p o 2160p cuando haya una frecuencia compatible. Mantener conserva la resolución actual. El sistema decide si aplica el modo. Volver al catálogo retira la preferencia.

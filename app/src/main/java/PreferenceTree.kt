@@ -13,17 +13,17 @@ val pages=buildMap<String,Page>{
  page("categories",words[18],"plain moduleFav moduleRecent moduleResume adult cyclic")
  page("layout","Presentación de listas|List presentation|Présentation des listes|عرض القوائم","cards compact grid cyclic listRight width gap page")
  page("sort","Ordenación|Sort order|Tri|الترتيب","sort favFirst !restoreOrder")
- page("channels","Canales|Channels|Chaînes|القنوات","numbers larger now position favNumbers unique noCountry wrap reverse")
+ page("channels","Canales|Channels|Chaînes|القنوات","logos providerName numbers larger now position favNumbers unique noCountry wrap reverse")
  page("interface","Interfaz del reproductor|Player interface|Interface du lecteur|واجهة المشغل","@clock hudStyle @hud hideBuffer quality black")
  page("clock","Reloj durante el vídeo|Clock during playback|Horloge en lecture|ساعة الفيديو","corner seconds clockSize clock")
  page("hud","Menú y controles en pantalla|Player menu and HUD|Menu et commandes|قائمة وأدوات المشغل","bannerType bannerTime keepHud hud quality menuStyle timeout")
- page("player","Reproductor|Player|Lecteur|المشغل","engine fixedReader frameRate listenOff startLimit zapDelay @network @codecs #6 volumeStep @remote tap swipes pinch zones sleep @subtitles audioLang @scale keep mono backMode")
+ page("player","Reproductor|Player|Lecteur|المشغل","engine fixedReader frameRate screenMode listenOff startLimit zapDelay @network @codecs #6 volumeStep @remote tap swipes pinch zones sleep @subtitles audioLang @scale keep mono backMode")
  page("network","Red|Network|Réseau|الشبكة","buffer retries skipBroken stall retryWait vodBuffer")
  page("codecs","Preferencias de códecs|Codec preferences|Préférences de codecs|برامج فك الترميز","engine rememberEngine software softAudio clean fallback max bitrate"+if(BuildConfig.LITE)"" else " vlcQuality vlcDelay")
  page("remote",sections[4],remoteOrder.joinToString(" "){"key$it"}+" systemDigits @letters !resetRemote")
  page("letters","Teclado A–Z|Keyboard A–Z|Clavier A–Z|لوحة المفاتيح A–Z",('A'..'Z').joinToString(" "){"letter$it"})
  page("subtitles","Subtítulos|Subtitles|Sous-titres|الترجمة","cc ccStyle ccSize ccMargin")
- page("scale","Escala de vídeo|Video scale|Échelle vidéo|حجم الفيديو","aspect scale forceWide cropLines grain !phone")
+ page("scale","Escala de vídeo|Video scale|Échelle vidéo|حجم الفيديو","aspect scale forceWide autoCrop cropLines grain !phone")
  page("media","Mediateca|Media library|Médiathèque|مكتبة الوسائط","resume askResume speed step vodBuffer previewSound !resume")
  page("guide",words[7],"#50 !reload !last #5 missing retention days shift window now next !clear")
  page("advanced","Ajustes avanzados|Extended settings|Réglages avancés|إعدادات متقدمة","#48 @manage @provider #33 !parent @backup pipHome @system @home @privacy #52")
@@ -135,7 +135,7 @@ private fun Main.action(key:String,back:()->Unit){
     when(key){
      "clear"->{db.exec("DELETE FROM guide");prefs.edit().remove("xmlStamp").apply()}
      "unused"->db.exec("DELETE FROM guide WHERE NOT EXISTS (SELECT 1 FROM sources s WHERE s.id=guide.src)")
-     "recent"->{db.exec("UPDATE media SET seen=0");prefs.edit().remove("last").apply()}
+     "recent"->{db.exec("UPDATE media SET seen=0,plays=0");prefs.edit().remove("last").apply()}
      "resume"->db.exec("UPDATE media SET pos=0")
     }
    }

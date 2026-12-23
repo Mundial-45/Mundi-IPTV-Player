@@ -88,7 +88,7 @@ class OptionsChecks {
   assertEquals(0,corrections[byKey.getValue("shift").default])
  }
  @Test fun sortSelection(){
-  assertEquals(8,byKey.getValue("sort").choices.indices.map(::sortOrder).distinct().size)
+  assertEquals(9,byKey.getValue("sort").choices.indices.map(::sortOrder).distinct().size)
   assertEquals(sortOrder(0),sortOrder(-1))
  }
 }
@@ -240,6 +240,18 @@ class ProviderChecks{
   assertEquals(mapOf("X-A" to "one:two","X-B" to "three"),customHeaders("X-A: one:two\nX-B: three"))
   for(value in listOf("Host: bad","Accept","Connection: close","X-A: a\nx-a: b","a: \u0000b")){
    assertThrows(IllegalArgumentException::class.java){customHeaders(value)}
+  }
+ }
+}
+
+class ChannelChecks {
+ @org.junit.Test fun labelsAndIcons(){
+  check(channelLabel("TV","Demo",1)=="Demo · TV")
+  check(channelLabel("TV","Demo",2)=="TV · Demo")
+  check(logoUrl("http://demo.invalid/icon","")=="")
+  check(logoUrl("https://user@demo.invalid/icon","")=="")
+  playlist("#EXTM3U\n#EXTINF:-1 tvg-logo=\"tv.png\",TV\nstream".reader(),"https://demo.invalid/list"){
+   check(it.logo=="https://demo.invalid/tv.png")
   }
  }
 }

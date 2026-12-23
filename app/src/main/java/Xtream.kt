@@ -46,7 +46,7 @@ class Xtream(val host:String,val user:String,val password:String){
    val id=row["stream_id"]?.toLongOrNull() ?: return@array
    val path=if(live)"live" else "movie"
    val url="${host.trimEnd('/')}/$path/${encode(user)}/${encode(password)}/$id.${encode(container)}"
-   accept(Entry(row["name"]?:id.toString(),categories[row["category_id"]].orEmpty(),row["epg_channel_id"].orEmpty(),url))
+   accept(Entry(row["name"]?:id.toString(),categories[row["category_id"]].orEmpty(),row["epg_channel_id"].orEmpty(),url,logo=logoUrl(row["stream_icon"].orEmpty(),"")))
   }
  }
 }

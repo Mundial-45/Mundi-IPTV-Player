@@ -70,7 +70,7 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
     if(resume>0)screen.seekTo(resume.toInt())
     screen.start()
     systemPlayback.update(true,live)
-    if(enabled("history"))scope.launch(Dispatchers.IO){db.exec("UPDATE media SET seen=? WHERE id=?",System.currentTimeMillis(),id)}
+    if(enabled("history"))scope.launch(Dispatchers.IO){db.exec("UPDATE media SET seen=?,plays=plays+1 WHERE id=?",System.currentTimeMillis(),id)}
    }
    screen.setOnErrorListener{_,what,extra->
     if(!dialog.isShowing || alternative!==dialog)return@setOnErrorListener true

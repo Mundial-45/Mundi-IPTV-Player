@@ -24,7 +24,7 @@ fun Main.section(group:Int,selected:Int=0){
      applyOptions(entries.map{it.key}.toSet())
     }else if(i==entries.size){
      prefs.edit().remove("last").apply()
-     work{db.exec("UPDATE media SET seen=0")}
+     work{db.exec("UPDATE media SET seen=0,plays=0")}
     }else work{db.exec("UPDATE media SET pos=0")}
    }.setNegativeButton(android.R.string.cancel,null).show()
   } else {
@@ -51,7 +51,8 @@ fun Main.applyOptions(keys:Set<String>){
    finish()
   }
  }
- if("frameRate" in keys){if(enabled("frameRate"))matchRefresh(player?.videoFormat?.frameRate?:-1f) else restoreDisplay()}
+ if("autoCrop" in keys)measureBars()
+ if("frameRate" in keys || "screenMode" in keys){if(enabled("frameRate"))matchRefresh(player?.videoFormat?.frameRate?:-1f) else restoreDisplay()}
  if("history" in keys && !enabled("history"))prefs.edit().remove("last").apply()
  if(keys.any{it=="portrait" || it=="navBar"})applySystem()
  if(keys.any{it in listOf("width","preview","listRight")} && player!=null && panel.visibility==View.VISIBLE)browse()

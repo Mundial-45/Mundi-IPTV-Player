@@ -86,9 +86,11 @@ val options=buildList {
  addOption(1,"focusLight","Borde luminoso de foco|Focus highlight|Contour lumineux|إطار مضيء")
  addOption(1,"catalogZoom","Zoom de catálogo|Catalog zoom|Zoom du catalogue|تكبير الفهرس",listOf("100%","85%","115%","130%"))
  addOption(0,"grid","Columnas|Columns|Colonnes|الأعمدة",(1..10).map(Int::toString)+auto)
- addOption(0,"sort","Orden|Sort|Tri|الترتيب",listOf("A → Z","Z → A",words[5],words[18],words[2],words[3],numberTitle,"M3U"),7)
+ addOption(0,"sort","Orden|Sort|Tri|الترتيب",listOf("A → Z","Z → A",words[5],words[18],words[2],words[3],numberTitle,"M3U",tr("Frecuencia de uso|Most played|Fréquence de lecture|الأكثر مشاهدة")),7)
  addOption(0,"numbers","Numeración|Numbering|Numérotation|الترقيم",toggle,1)
  addOption(0,"groups",words[18],toggle,1)
+ addOption(0,"logos","Logotipos HTTPS|HTTPS logos|Logos HTTPS|شعارات HTTPS",listOf("—","IPTV → XMLTV","XMLTV → IPTV"),0)
+ addOption(0,"providerName","Nombre del proveedor|Provider name|Nom du fournisseur|اسم المزود",listOf("—","IPTV · TV","TV · IPTV"),0)
  addOption(0,"sources",words[5],toggle,1)
  addOption(0,"page","Filas por página|Rows per page|Lignes par page|صفوف الصفحة",shelfSizes.map(Int::toString),2)
  addOption(0,"start","Inicio|Start screen|Accueil|البداية",listOf(words[0],words[1],words[2],words[3],words[42]))
@@ -117,6 +119,8 @@ val options=buildList {
  addOption(2,"forceWide","Corregir a 16∶9 · Media3|Force 16∶9 · Media3|Forcer 16∶9 · Media3|ضبط 16∶9 · Media3")
  addOption(2,"cropLines","Recorte por borde · Media3|Lines per edge · Media3|Lignes par bord · Media3|قص الحواف · Media3",listOf(off,"1","2","4","8","16"))
  addOption(2,"grain","Grano · Media3|Grain · Media3|Grain · Media3|تحبب · Media3",listOf(off,"1","2","3"))
+ addOption(2,"autoCrop","Detectar bandas negras · Media3|Detect black bars · Media3|Détecter les bandes noires · Media3|كشف الأشرطة السوداء · Media3")
+ addOption(2,"screenMode","Resolución al ajustar frecuencia|Resolution when matching frame rate|Résolution lors du changement de fréquence|الدقة عند مطابقة التردد",listOf(tr("Mantener|Keep|Conserver|الحفاظ"),"720p","1080p","2160p"))
  addOption(2,"frameRate","Ajustar frecuencia de pantalla|Match frame rate|Adapter la fréquence|مطابقة معدل الإطارات")
  addOption(2,"startLimit","Espera inicial|Startup timeout|Délai de démarrage|مهلة بدء التشغيل",listOf("5 s","8 s","12 s","20 s"),1)
  addOption(2,"retries","Reintentos|Retries|Tentatives|المحاولات",retryCounts.map(Int::toString),3)
@@ -223,6 +227,7 @@ fun sortOrder(index:Int)=when(index){
  4->"fav DESC,m.title COLLATE NOCASE"
  5->"seen DESC"
  6->"channelNo IS NULL,channelNo,m.title COLLATE NOCASE"
+ 8->"m.plays DESC,m.seen DESC"
  7->"m.src,coalesce(m.ordinal,m.id)"
  else->"m.title COLLATE NOCASE"
 }
