@@ -421,6 +421,25 @@ class VideoTest {
          playing(row[0])
         }
        }
+       // The generated eight-second HLS ends cleanly but is registered as live.
+       // Wait for a new instance and real media progress without another key press.
+       for(engine in readerIds.filter{it==1 || it==2}){
+        fun advancing(a:Main)=when(engine){
+         1->(a.alternative?.window?.decorView?.findViewWithTag<android.widget.VideoView>("native-playback")?.currentPosition?:0)>250
+         else->(a.vlcPlayer?.time?:0)>250
+        }
+        scenario.onActivity{a->
+         a.prefs.edit().putInt("opt.retries",1).putInt("opt.retryWait",1).apply()
+         a.play(row[0],forcedEngine=engine)
+        }
+        awaitState("initial live engine=$engine"){(it.alternative as? ReaderDialog)?.engine==engine && advancing(it)}
+        var original:android.app.Dialog?=null
+        scenario.onActivity{original=it.alternative}
+        awaitState("automatic EOF recovery engine=$engine"){
+         it.current==row[0] && it.alternative!==original && (it.alternative as? ReaderDialog)?.engine==engine && advancing(it)
+        }
+       }
+       scenario.onActivity{it.prefs.edit().remove("opt.retries").remove("opt.retryWait").apply()}
        if(!BuildConfig.LITE){
         failOnce.set(true)
         scenario.onActivity{it.release();it.play(row[0],forcedEngine=ADAPTIVE)}

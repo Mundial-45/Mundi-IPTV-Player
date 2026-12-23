@@ -9,7 +9,7 @@ import kotlinx.coroutines.*
 
 val androidLabel=tr("Reproducir con Android|Play with Android|Lire avec Android|تشغيل بواسطة أندرويد")
 
-fun Main.androidPlayback(id:String){
+fun Main.androidPlayback(id:String,attempt:Int=0){
  playbackJob?.cancel()
  switchingReader()
  release()
@@ -50,32 +50,30 @@ fun Main.androidPlayback(id:String){
     }
    }
    val live=details[3]=="0"
-   var started=false
-   val timeout=Runnable{
-    if(!started && dialog.isShowing && alternative===dialog && !switchOnFailure(id,1)){
-     message(w[22]+" · Android")
-     dialog.dismiss()
-    }
+   val recovery=if(live)LiveRecovery(this@androidPlayback,dialog,id,attempt) else null
+   var buffering=false
+   screen.setOnInfoListener{_,what,_->
+    if(what==701)buffering=true
+    if(what==702)buffering=false
+    false
    }
    screen.setOnPreparedListener{
-    started=true
-    if(details[3]!="1")channelBanner(container,id)
-    screen.removeCallbacks(timeout)
+    if(alternative!==dialog || !dialog.isShowing)return@setOnPreparedListener
+    recovery?.ready()
+    if(live)channelBanner(container,id)
     spinner.visibility=View.GONE
     screen.start()
     if(enabled("history"))scope.launch(Dispatchers.IO){db.exec("UPDATE media SET seen=? WHERE id=?",System.currentTimeMillis(),id)}
    }
    screen.setOnErrorListener{_,what,extra->
-    screen.removeCallbacks(timeout)
     if(!dialog.isShowing || alternative!==dialog)return@setOnErrorListener true
-    if(live && !started && switchOnFailure(id,1))return@setOnErrorListener true
+    if(recovery!=null){recovery.fail("Android · $what / $extra");return@setOnErrorListener true}
     message("Android · $what / $extra")
     dialog.dismiss()
     true
    }
-   screen.setOnCompletionListener{dialog.dismiss()}
+   screen.setOnCompletionListener{if(recovery!=null)recovery.fail("Android · EOF") else dialog.dismiss()}
    dialog.setOnDismissListener{
-    screen.removeCallbacks(timeout)
     controller.hide()
     screen.stopPlayback()
     if(alternative===dialog){alternative=null;liveWindow?.dismiss();browse()}
@@ -85,7 +83,7 @@ fun Main.androidPlayback(id:String){
    screen.requestFocus()
    val headers=mutableMapOf<String,String>()
    headers["User-Agent"]=details[1].ifBlank{prefs.getString("agent","").orEmpty().ifBlank{"Mundi/0.1"}}
-   if(live && enabled("autoReader"))screen.postDelayed(timeout,startupMillis())
+   recovery?.monitor({!screen.isPlaying && !buffering},{screen.currentPosition.toLong()})
    if(details[2].isNotBlank())headers["Referer"]=details[2]
    screen.setVideoURI(Uri.parse(details[0]),headers)
   }catch(e:CancellationException){throw e}

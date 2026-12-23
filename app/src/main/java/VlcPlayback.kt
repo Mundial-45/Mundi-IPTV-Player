@@ -23,7 +23,7 @@ fun Main.chooseEngine(id:String){
   if(i==engines.size)play(id) else play(id,forcedEngine=readerIds[i])
  }
 }
-fun Main.vlcPlayback(id:String){
+fun Main.vlcPlayback(id:String,attempt:Int=0){
  playbackJob?.cancel()
  switchingReader()
  release()
@@ -141,10 +141,16 @@ fun Main.vlcPlayback(id:String){
    alternative=dialog
    dialog.show()
    p.attachViews(output,null,true,false)
+   val recovery=if(isMovie)null else LiveRecovery(this@vlcPlayback,dialog,id,attempt)
+   var paused=false
+   recovery?.monitor({paused},{position})
    var first=true
    p.setEventListener{event->
     if(!closed)when(event.type){
+     VLC.Event.Paused->paused=true
      VLC.Event.Playing->{
+      paused=false
+      recovery?.ready()
       spinner.visibility=View.GONE
       if(first){
        first=false
@@ -159,8 +165,8 @@ fun Main.vlcPlayback(id:String){
       }
      }
      VLC.Event.TimeChanged->position=event.timeChanged
-     VLC.Event.EndReached->{finished=true;dialog.dismiss()}
-     VLC.Event.EncounteredError->{dialog.dismiss();message("VLC · "+w[22])}
+     VLC.Event.EndReached->if(recovery!=null)recovery.fail("VLC · EOF") else {finished=true;dialog.dismiss()}
+     VLC.Event.EncounteredError->if(recovery!=null)recovery.fail("VLC") else {dialog.dismiss();message("VLC · "+w[22])}
     }
    }
    val media=Media(lib,uri)

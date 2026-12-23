@@ -746,10 +746,10 @@ class Main:Activity() {
       WHERE m.id=? AND enabled=1 AND hidden=0 ${limitSql()}""",id).first()
      r.take(3).map{db.open(it)}+r.drop(3)
     }
-    val engine=if(archive!=null)0 else if(attempt>0)activeReader else resolveReader(forcedEngine,if(enabled("rememberEngine"))prefs.getInt("reader.$id",-1) else -1,info[6].toInt(),readerIds[opt("engine")])
+    val engine=if(archive!=null)0 else if(attempt>0)forcedEngine?:activeReader else resolveReader(forcedEngine,if(enabled("rememberEngine"))prefs.getInt("reader.$id",-1) else -1,info[6].toInt(),readerIds[opt("engine")])
     if(engine==1 || engine==2){
       playbackJob=null
-      if(engine==1)androidPlayback(id) else vlcPlayback(id)
+      if(engine==1)androidPlayback(id,attempt) else vlcPlayback(id,attempt)
       return@launch
     }
     if(engine==activeReader && attempt==0 && id==current && player!=null && !inArchive && archive==null && player?.playerError==null && player?.playbackState==Player.STATE_READY){
@@ -888,7 +888,7 @@ class Main:Activity() {
   watch?.cancel()
   val limit=retryCounts[opt("retries")]
   if(attempt>=limit){
-   if(!movie && archive==null && opt("skipBroken")>0)brokenUntil[id]=SystemClock.elapsedRealtime()+listOf(0,5,15,30,60)[opt("skipBroken")]*60000L
+   if(!movie && archive==null)markBroken(id)
    release()
    browse()
    if(!movie && archive==null && !isFinishing){
@@ -901,7 +901,7 @@ class Main:Activity() {
   }
   message("↻ "+(attempt+1)+"/"+limit+" · "+reason)
   reconnect=scope.launch{
-   delay(listOf(1000L shl attempt.coerceAtMost(4),500L,1000L,2000L,5000L)[opt("retryWait")])
+   delay(retryDelay(attempt,opt("retryWait")))
    if(player===p && p.playWhenReady){
     val pos=if(movie || archive!=null)p.currentPosition else null
     reconnect=null
