@@ -57,8 +57,8 @@ fun Main.applyOptions(keys:Set<String>){
  if("page" in keys || "sort" in keys)page=0
  if(keys.any{it in listOf("buffer","vodBuffer","clean","software","fallback","step","softAudio","stall")})
   message(tr("Se aplicará al abrir otra emisión|Applies to the next stream|Au prochain flux|عند البث التالي"))
- if(keys.any{it in listOf("aspect","audioLang","cc","mono","max","speed","keep","hud","bitrate")})configurePlayer()
- if(keys.any{it in listOf("scale","black","hideBuffer","tap","swipes","pinch","zones","quality","hudStyle")})videoAppearance()
+ if(keys.any{it in listOf("aspect","forceWide","audioLang","cc","mono","max","speed","keep","hud","bitrate")})configurePlayer()
+ if(keys.any{it in listOf("scale","cropLines","grain","forceWide","black","hideBuffer","tap","swipes","pinch","zones","quality","hudStyle")})videoAppearance()
  refresh()
 }
 fun Main.stylePanel(){
@@ -78,7 +78,7 @@ fun Main.configurePlayer(){
  videoAppearance()
  val p=player?:return
  video.controllerShowTimeoutMs=timeouts[opt("hud")]*1000
- video.resizeMode=aspectModes[opt("aspect")]
+ video.resizeMode=if(enabled("forceWide"))androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL else aspectModes[opt("aspect")]
  video.keepScreenOn=enabled("keep")
  val cc=opt("cc")
  p.trackSelectionParameters=p.trackSelectionParameters.buildUpon()

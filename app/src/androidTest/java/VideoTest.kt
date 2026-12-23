@@ -455,6 +455,15 @@ class VideoTest {
         }
        }
        scenario.onActivity{it.prefs.edit().remove("opt.retries").remove("opt.retryWait").apply()}
+       scenario.onActivity{a->
+        a.prefs.edit().putInt("opt.engine",RESILIENT).putInt("reader."+row[0],1).apply()
+        failOnce.set(true)
+        a.play(row[0])
+       }
+       awaitState("Live+ survives an invalid playlist without switching"){
+        !failOnce.get() && it.activeReader==RESILIENT && it.player?.isPlaying==true && it.alternative==null
+       }
+       scenario.onActivity{it.prefs.edit().remove("opt.engine").remove("reader."+row[0]).apply()}
        if(!BuildConfig.LITE){
         failOnce.set(true)
         scenario.onActivity{it.release();it.play(row[0],forcedEngine=ADAPTIVE)}

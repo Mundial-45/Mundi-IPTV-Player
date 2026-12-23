@@ -67,6 +67,7 @@ fun Main.videoAppearance(){
  video.setKeepContentOnPlayerReset(!enabled("black"))
  val scale=listOf(1f,1.05f,1.1f,1.2f,1.25f,1.5f)[opt("scale")]
  video.videoSurfaceView?.apply{scaleX=scale;scaleY=scale}
+ pictureEffects()
  qualityView.visibility=View.GONE
  showQuality()
  bindGestures(video,video.videoSurfaceView?:video)
