@@ -237,3 +237,4 @@ La migración 8 añade dos direcciones de imágenes cifradas y un contador. Tras
 - [Actualización en Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51273334470) correcta de 0.1.26 a 0.1.27, cambio a Lite y regreso a completa. Se comprobaron arranque, identidad de instalación y persistencia de un permiso del sistema. La prueba no verifica listas privadas.
 - [Navegación](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51272357967) correcta en emulación, incluida la barra inferior.
 - Recorte automático de bandas y resolución preferida en Media3, 80 % estimado. Pruebas JVM de bordes y frecuencias. Falta validar PixelCopy y cambios físicos de pantalla en TCL.
+- [Prueba final con D-pad y OK](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51273441037) correcta en los tres trabajos API 26. Comprueba canal elegido y reproducción, sin análisis cuadro a cuadro de la transición.
