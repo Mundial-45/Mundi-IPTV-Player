@@ -295,3 +295,7 @@ SQLite 10 añade marcadores, seguimiento, avisos e índice temporal. Copia cifra
 54 pruebas unitarias sin fallos, lint y compilación local de cuatro APK con la firma anterior. Pruebas de Android 8 en [emuladores](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51435785565) y [actualización](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51435994888).
 
 Resultado en API 26. Pasaron Lite y los emuladores de 720 y 1080, incluida la conservación de canales, favorito e historial ante cuatro respuestas defectuosas. Pasó la actualización desde 0.1.30 sin desinstalar y el cambio posterior a Lite.
+
+## 0.1.32 · Parche mundi-iconos
+
+Iconos y nombres al enfocar, acceso Fuentes opcional y logotipos HTTP o HTTPS. Parche aplicado íntegramente en 20 archivos. Cobertura estimada del parche del 90 % a falta de una prueba física con el mando TCL. Pasaron 54 pruebas unitarias y lint. [Pruebas de API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51455078716).

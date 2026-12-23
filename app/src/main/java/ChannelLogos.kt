@@ -60,7 +60,7 @@ internal class ChannelLogos(private val host:Main){
  private fun read(url:String):Bitmap?{
   require(logoUrl(url,"")==url)
   val bytes=download(url,"","",connect={
-   require(it.protocol=="https" && it.userInfo==null)
+   require((it.protocol=="http" || it.protocol=="https") && it.userInfo==null)
    it.openConnection() as java.net.HttpURLConnection
   }).use{LimitedPlaylist(it,512*1024L).readBytes()}
   return decode(bytes)

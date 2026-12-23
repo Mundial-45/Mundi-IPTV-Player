@@ -26,7 +26,7 @@ fun localAddress()=runCatching{
   .flatMap{it.inetAddresses.toList()}.firstOrNull{it is Inet4Address && it.isSiteLocalAddress}?.hostAddress
 }.getOrNull().orEmpty()
 
-val moduleKeys=mapOf(1 to "moduleLive",2 to "moduleFav",3 to "moduleGuide",4 to "moduleVod",8 to "moduleRecent",9 to "moduleResume")
+val moduleKeys=mapOf(1 to "moduleLive",2 to "moduleFav",3 to "moduleGuide",4 to "moduleVod",6 to "moduleSources",8 to "moduleRecent",9 to "moduleResume")
 fun Main.updateModules(){
  moduleKeys.forEach{(index,key)->tabs.getChildAt(index).visibility=if(enabled(key))View.VISIBLE else View.GONE}
 }

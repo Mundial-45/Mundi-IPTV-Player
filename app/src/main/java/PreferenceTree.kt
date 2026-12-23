@@ -32,7 +32,7 @@ val pages=buildMap<String,Page>{
  page("backup","Copia y restauración|Backup and restore|Sauvegarde et restauration|النسخ والاستعادة","#46 #47")
  page("system","Sistema|System|Système|النظام","shift navBar !agent !info !resetAll")
  page("home","Pantalla principal|Main screen|Écran principal|الرئيسية","navPosition columnsHome hints !shortcut !refresh @modules start showIp portrait")
- page("modules","Módulos habilitados|Enabled modules|Modules actifs|الوحدات النشطة","moduleLive moduleGuide moduleVod moduleFav moduleRecent moduleResume")
+ page("modules","Módulos habilitados|Enabled modules|Modules actifs|الوحدات النشطة","moduleLive moduleGuide moduleVod moduleFav moduleRecent moduleResume moduleSources")
  page("privacy",sections[5],"history confirm !recent !resume")
 }
 val actions=mapOf(

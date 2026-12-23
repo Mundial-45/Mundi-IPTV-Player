@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.32 · Iconos vectoriales con texto al enfocar, acceso opcional a Fuentes desde el inicio y logotipos HTTP y HTTPS.
 - 0.1.31 · Selección de seis guías de España y Francia por proveedor, EPG automática opcional, copia de preferencias y protección de la lista en caché ante actualizaciones incompletas.
 - 0.1.30 · Ficha de programa unificada, Catch-up desde la guía, búsqueda EPG, seguimiento, pendientes, historial de archivo, caducidad y avisos locales. Ajustes de vista previa y franjas sin EPG.
 - 0.1.29 · Escáner QR opcional con cámara, categorías combinadas entre proveedores y filtros para SD con alternativa, canales con desfase y eventos sin programación.

@@ -267,16 +267,10 @@ class Main:Activity() {
   tabs.addView(tab(w[3]){select(3)})
   tabs.addView(tab(w[42]){select(42)})
   if(wide){
-   val icons=listOf("☰","▣","★","▦","▶","⌕","＋","⚙","◷","↻")
-   for(i in icons.indices){
+   for(i in 0 until tabs.childCount){
     val cell=tabs.getChildAt(i) as TextView
-    cell.contentDescription=cell.text
-    cell.tooltipText=cell.text
-    cell.text=icons[i]
-    cell.textSize=21f
-    cell.gravity=Gravity.CENTER
-    cell.setPadding(0,0,0,0)
     cell.layoutParams=LinearLayout.LayoutParams(-1,dp(49)).apply{bottomMargin=dp(4)}
+    showNavIcon(cell,i)
    }
   }
   finishTabs()
