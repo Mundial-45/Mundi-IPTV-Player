@@ -684,6 +684,7 @@ class Main:Activity() {
   if(!video.useController)video.hideController()
   overlay()
   video.requestFocus()
+  measureBars()
   matchRefresh(player?.videoFormat?.frameRate?:-1f)
  }
  fun browse(){
@@ -726,6 +727,8 @@ class Main:Activity() {
    .readTimeout(12,java.util.concurrent.TimeUnit.SECONDS).build()
  }
  fun startupMillis()=listOf(5000L,8000L,12000L,20000L)[opt("startLimit")]
+ internal var barZoom=1f
+ internal var barJob:Job?=null
  private var readyAt=0L
  private fun switchOnFailure(id:String):Boolean{
   if(current!=id || isFinishing || isDestroyed)return false
@@ -750,6 +753,7 @@ class Main:Activity() {
   clearNotice()
   if(id!=current && !previewOnly){
    clearBanner()
+   video.setKeepContentOnPlayerReset(false)
    // Detach the old surface before database lookup or native VLC teardown.
    video.player=null
    alternative?.window?.apply{
@@ -848,6 +852,7 @@ class Main:Activity() {
      override fun onIsPlayingChanged(isPlaying:Boolean){
       if(player===p)systemPlayback.update(isPlaying,!movie && archive==null)
      }
+     override fun onRenderedFirstFrame(){if(player===p && enabled("autoCrop"))measureBars()}
      override fun onVideoSizeChanged(size:VideoSize){
       if(player===p)pictureEffects()
       if(player===p && panel.visibility==View.GONE)matchRefresh(p.videoFormat?.frameRate?:-1f)
@@ -973,6 +978,8 @@ class Main:Activity() {
   bannerHeader=null
  }
  fun release(){
+  barJob?.cancel()
+  barZoom=1f
   systemPlayback.close()
   restoreDisplay()
   clearNotice()

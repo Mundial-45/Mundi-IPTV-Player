@@ -417,11 +417,13 @@ class VideoTest {
            (0..3).all{root?.findViewWithTag<android.view.View>("epg-next-$it")?.visibility==android.view.View.VISIBLE}
          }
          if(code==23){
-          scenario.onActivity{a->
-           val channels=a.liveWindow!!.window!!.decorView.findViewWithTag<android.widget.ListView>("live-list")
-           channels.setSelection(1-channels.selectedItemPosition)
-          }
+          fun channelList(a:Main)=a.liveWindow?.window?.decorView?.findViewWithTag<android.widget.ListView>("live-list")
+          var start=-1
+          scenario.onActivity{start=channelList(it)!!.selectedItemPosition}
+          key(if(start==0)20 else 19)
+          awaitState("highlight other channel engine=$engine"){channelList(it)?.selectedItemPosition==1-start}
           key(23)
+          awaitState("confirm other channel engine=$engine"){it.liveWindow==null && it.current==alpha}
           playing(alpha)
          }else{
           key(4)

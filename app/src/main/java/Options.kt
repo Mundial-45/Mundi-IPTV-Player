@@ -119,6 +119,8 @@ val options=buildList {
  addOption(2,"forceWide","Corregir a 16∶9 · Media3|Force 16∶9 · Media3|Forcer 16∶9 · Media3|ضبط 16∶9 · Media3")
  addOption(2,"cropLines","Recorte por borde · Media3|Lines per edge · Media3|Lignes par bord · Media3|قص الحواف · Media3",listOf(off,"1","2","4","8","16"))
  addOption(2,"grain","Grano · Media3|Grain · Media3|Grain · Media3|تحبب · Media3",listOf(off,"1","2","3"))
+ addOption(2,"autoCrop","Detectar bandas negras · Media3|Detect black bars · Media3|Détecter les bandes noires · Media3|كشف الأشرطة السوداء · Media3")
+ addOption(2,"screenMode","Resolución al ajustar frecuencia|Resolution when matching frame rate|Résolution lors du changement de fréquence|الدقة عند مطابقة التردد",listOf(tr("Mantener|Keep|Conserver|الحفاظ"),"720p","1080p","2160p"))
  addOption(2,"frameRate","Ajustar frecuencia de pantalla|Match frame rate|Adapter la fréquence|مطابقة معدل الإطارات")
  addOption(2,"startLimit","Espera inicial|Startup timeout|Délai de démarrage|مهلة بدء التشغيل",listOf("5 s","8 s","12 s","20 s"),1)
  addOption(2,"retries","Reintentos|Retries|Tentatives|المحاولات",retryCounts.map(Int::toString),3)
