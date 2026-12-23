@@ -10,6 +10,7 @@ import kotlinx.coroutines.*
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun Main.channelBanner(parent:FrameLayout,id:String){
+ if(notice!=null)return
  clearBanner()
  bannerJob=scope.launch{
   val now=guideTime()
@@ -21,6 +22,7 @@ fun Main.channelBanner(parent:FrameLayout,id:String){
   val shift=corrections[opt("shift")]*60000L
   val fmt=SimpleDateFormat(if(opt("clock")==0)"HH:mm" else "hh:mm a",Locale.getDefault())
   fun stamp(value:String)=fmt.format(Date(value.toLong()+shift))
+  val style=opt("bannerType")
   val sheet=box().apply{
    tag="channel-banner"
    background=GradientDrawable().apply{setColor(0xd9111b2c.toInt());cornerRadius=dp(10).toFloat()}
@@ -28,7 +30,7 @@ fun Main.channelBanner(parent:FrameLayout,id:String){
   }
   fun line(value:String,size:Int,color:Int)=TextView(this@channelBanner).apply{
    text=value
-   textSize=size.toFloat()
+   textSize=size*when(style){1,4->.85f;2->1.25f;else->1f}
    setTextColor(color)
    maxLines=1
    ellipsize=android.text.TextUtils.TruncateAt.END
@@ -39,7 +41,11 @@ fun Main.channelBanner(parent:FrameLayout,id:String){
   sheet.addView(header)
   fun event(r:Row?)=if(r==null)tr("Sin programación|No guide data|Programme indisponible|لا توجد بيانات") else stamp(r[0])+" – "+stamp(r[1])+"    "+r[2]
   val currentShow=data.second.now
-  sheet.addView(line(event(currentShow),16,Color.WHITE))
+  val currentText=event(currentShow)
+  if(style==3){
+   (header.getChildAt(0) as TextView).text=data.first+"   ·   "+currentText
+  }else sheet.addView(line(currentText,16,Color.WHITE).apply{if(style==2)maxLines=2})
+  if(style==2 && !currentShow?.get(3).isNullOrBlank())sheet.addView(line(currentShow!![3],13,Color.LTGRAY).apply{maxLines=2})
   if(currentShow!=null){
    val begin=currentShow[0].toLong()
    sheet.addView(ProgressBar(this@channelBanner,null,android.R.attr.progressBarStyleHorizontal).apply{
@@ -47,9 +53,28 @@ fun Main.channelBanner(parent:FrameLayout,id:String){
     progress=((now-begin)*100/(currentShow[1].toLong()-begin).coerceAtLeast(1)).toInt()
    },-1,dp(8))
   }
-  data.second.next.firstOrNull()?.let{sheet.addView(line(event(it),14,0xffc7d7ec.toInt()))}
-  parent.addView(sheet,FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM).apply{setMargins(dp(10),0,dp(10),dp(12))})
+  if(style !in listOf(1,3,4))data.second.next.firstOrNull()?.let{sheet.addView(line(event(it),14,0xffc7d7ec.toInt()))}
+  if(style==5){
+   sheet.setBackgroundColor(0xe7081321.toInt())
+   header.setBackgroundColor(0xff183655.toInt())
+   header.setPadding(dp(8),dp(4),dp(8),dp(4))
+  }
+  if(style==6){
+   sheet.removeView(header)
+   header.setBackgroundColor(0xd9111b2c.toInt())
+   header.setPadding(dp(16),dp(8),dp(16),dp(8))
+   parent.addView(header,FrameLayout.LayoutParams(-1,-2,Gravity.TOP))
+   bannerHeader=header
+  }
+  val width=if(style==4)minOf(dp(360),parent.width.coerceAtLeast(dp(160))-dp(20)) else -1
+  parent.addView(sheet,FrameLayout.LayoutParams(width,-2,Gravity.BOTTOM or Gravity.START).apply{
+   if(style!=5)setMargins(dp(10),0,dp(10),dp(12))
+  })
   bannerView=sheet
-  try{delay(3000)}finally{parent.removeView(sheet);if(bannerView===sheet)bannerView=null}
+  try{delay(bannerSeconds[opt("bannerTime")]*1000L)}finally{
+   parent.removeView(sheet)
+   if(style==6)parent.removeView(header)
+   if(bannerView===sheet){bannerView=null;bannerHeader=null}
+  }
  }
 }

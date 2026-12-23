@@ -248,7 +248,7 @@ class VideoTest {
         for(kind in 0..1)assertTrue(a.dispatchKeyEvent(android.view.KeyEvent(t,t+kind*elapsed,kind,code,0)))
        }
        press(186,10)
-       assertFalse(player.playWhenReady)
+       assertTrue(player.playWhenReady)
        press(186,10)
        assertTrue(player.playWhenReady)
        a.prefs.edit().putInt("opt.key9",9).putInt("opt.key23",13).apply()
@@ -256,7 +256,7 @@ class VideoTest {
        assertTrue(a.muted)
        assertTrue(player.playWhenReady)
        press(23,10)
-       assertFalse(player.playWhenReady)
+       assertTrue(player.playWhenReady)
        press(23,10)
        press(23,2000)
        assertFalse(a.muted)
@@ -423,8 +423,9 @@ class VideoTest {
        }
        // The generated eight-second HLS ends cleanly but is registered as live.
        // Wait for a new instance and real media progress without another key press.
-       for(engine in readerIds.filter{it==1 || it==2}){
+       for(engine in readerIds.filter{it in 0..2}){
         fun advancing(a:Main)=when(engine){
+         0->a.activeReader==0 && a.player?.isPlaying==true && (a.player?.currentPosition?:0)>250
          1->(a.alternative?.window?.decorView?.findViewWithTag<android.widget.VideoView>("native-playback")?.currentPosition?:0)>250
          else->(a.vlcPlayer?.time?:0)>250
         }
@@ -432,11 +433,25 @@ class VideoTest {
          a.prefs.edit().putInt("opt.retries",1).putInt("opt.retryWait",1).apply()
          a.play(row[0],forcedEngine=engine)
         }
-        awaitState("initial live engine=$engine"){(it.alternative as? ReaderDialog)?.engine==engine && advancing(it)}
-        var original:android.app.Dialog?=null
-        scenario.onActivity{original=it.alternative}
+        fun sameEngine(a:Main)=if(engine==0)a.activeReader==0 && a.player!=null else (a.alternative as? ReaderDialog)?.engine==engine
+        fun instance(a:Main):Any?=a.alternative?:a.player
+        awaitState("initial live engine=$engine"){sameEngine(it) && advancing(it)}
+        var original:Any?=null
+        scenario.onActivity{original=instance(it)}
         awaitState("automatic EOF recovery engine=$engine"){
-         it.current==row[0] && it.alternative!==original && (it.alternative as? ReaderDialog)?.engine==engine && advancing(it)
+         it.current==row[0] && instance(it)!==original && sameEngine(it) && advancing(it)
+        }
+        scenario.onActivity{original=instance(it)}
+        awaitState("persistent error after last retry engine=$engine"){
+         val text=it.notice?.text.toString()
+         sameEngine(it) && instance(it)===original && it.notice?.isShown==true &&
+          "EOF" in text && "↻" in text && !it.panel.isShown && base !in text
+        }
+        key(23)
+        awaitState("choose failed channel"){it.liveWindow?.window?.decorView?.findViewWithTag<android.widget.ListView>("live-list")?.selectedView!=null}
+        key(23)
+        awaitState("manual retry engine=$engine"){
+         it.notice==null && sameEngine(it) && instance(it)!==original && advancing(it)
         }
        }
        scenario.onActivity{it.prefs.edit().remove("opt.retries").remove("opt.retryWait").apply()}

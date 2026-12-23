@@ -4,9 +4,9 @@
 
 [Licencia GPLv3](LICENSE) · [Código y licencias de dependencias](DEPENDENCIES.md) · [Perfiles de reproducción](docs/LECTORES.md)
 
-**[Descargar APK universal 0.1.25](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.25/app-universal-release.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.25/app-armeabi-v7a-release.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.25/app-arm64-v8a-release.apk)
+**[Descargar APK universal 0.1.26](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.26/app-universal-release.apk)** · [ARM de 32 bits](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.26/app-armeabi-v7a-release.apk) · [ARM64](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.26/app-arm64-v8a-release.apk)
 
-**[Descargar Lite 0.1.25 · 12 MiB](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.25/app-lite-release.apk)** · Media3 y Android. La edición completa incluye VLC como lector inicial.
+**[Descargar Lite 0.1.26 · 12 MiB](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.26/app-lite-release.apk)** · Media3 y Android. La edición completa incluye VLC como lector inicial.
 
 [Configurar el mando](AJUSTES.md#mando) · [Capturas del mando en Android 8](docs/screenshots/v0.1.20/README.md)
 

@@ -99,7 +99,7 @@ class Main:Activity() {
   val dialog=Dialog(this,android.R.style.Theme_Material_NoActionBar)
   val playerMenu=title.contains(" fps · ")
   val menuMode=if(playerMenu)opt("menuStyle") else 0
-  if(playerMenu && enabled("keepHud")){video.controllerShowTimeoutMs=0;video.showController()}
+  if(playerMenu && video.useController && enabled("keepHud")){video.controllerShowTimeoutMs=0;video.showController()}
   if(playerMenu)dialog.setOnDismissListener{video.controllerShowTimeoutMs=timeouts[opt("hud")]*1000}
 
   val mobile=resources.configuration.screenWidthDp<600
@@ -203,7 +203,8 @@ class Main:Activity() {
   video=PlayerView(this)
   video.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
   video.useController=false
-  video.setOnLongClickListener{wheel();true}
+  video.setOnLongClickListener{if(isLive())controls() else wheel();true}
+  video.setOnClickListener{if(isLive() && panel.visibility==View.GONE)livePanel()}
   root.setBackgroundColor(Color.BLACK)
   root.addView(video)
   panel=box()
@@ -670,13 +671,15 @@ class Main:Activity() {
   catalogGuide.close()
   panel.visibility=View.GONE
   video.layoutParams=FrameLayout.LayoutParams(-1,-1)
-  video.controllerAutoShow=movie
-  video.useController=true
-  if(!movie)video.hideController()
+  video.controllerAutoShow=movie || inArchive
+  video.useController=movie || inArchive
+  if(!video.useController)video.hideController()
   overlay()
   video.requestFocus()
  }
  fun browse(){
+  if(notice!=null && player!=null)release()
+  clearNotice()
   historyDown=false
   clearBanner()
   video.useController=false
@@ -732,6 +735,7 @@ class Main:Activity() {
   }
  }
  fun play(id:String,archive:String?=null,attempt:Int=0,preferSoftware:Boolean=false,resumeAt:Long?=null,forcedEngine:Int?=null){
+  clearNotice()
   if(alternative!=null)switchingReader()
   watch?.cancel()
   reconnect?.cancel()
@@ -829,9 +833,10 @@ class Main:Activity() {
       }
       if(!started && fallbackAllowed && switchOnFailure(id,0))return
       val decoder=error.errorCode in 4001..4005
-      recover(p,id,archive,attempt,preferSoftware || (decoder && enabled("fallback")),error.errorCodeName)
+      recover(p,id,archive,attempt,preferSoftware || (decoder && enabled("fallback")),errorCode(error))
      }
      override fun onPlaybackStateChanged(state:Int){
+      if(player!==p)return
       if(state==Player.STATE_ENDED && !movie && archive==null && p.playWhenReady){
        recover(p,id,null,attempt,preferSoftware,"LIVE · EOF")
       }
@@ -887,22 +892,20 @@ class Main:Activity() {
   if(player!==p || reconnect?.isActive==true)return
   watch?.cancel()
   val limit=retryCounts[opt("retries")]
+  val live=!movie && archive==null
+  if(live){
+   p.pause()
+   liveError(id,activeReader,reason,attempt,limit)
+  }
   if(attempt>=limit){
-   if(!movie && archive==null)markBroken(id)
-   release()
-   browse()
-   if(!movie && archive==null && !isFinishing){
-    AlertDialog.Builder(this).setTitle(w[22]+" · "+reason)
-     .apply{if(!BuildConfig.LITE)setNeutralButton(vlcLabel){_,_->vlcPlayback(id)}}
-     .setPositiveButton(androidLabel){_,_->androidPlayback(id)}
-     .setNegativeButton(android.R.string.cancel,null).show()
-   }else message(w[22]+" · "+reason)
+   if(live)markBroken(id)
+   else {release();browse();message(w[22]+" · "+reason)}
    return
   }
-  message("↻ "+(attempt+1)+"/"+limit+" · "+reason)
+  if(!live)message("↻ "+(attempt+1)+"/"+limit+" · "+reason)
   reconnect=scope.launch{
    delay(retryDelay(attempt,opt("retryWait")))
-   if(player===p && p.playWhenReady){
+   if(player===p && (live || p.playWhenReady)){
     val pos=if(movie || archive!=null)p.currentPosition else null
     reconnect=null
     play(id,archive,attempt+1,software,pos)
@@ -910,15 +913,21 @@ class Main:Activity() {
   }
  }
  var historyDown=false
+ var bannerHeader:View?=null
  var bannerView:View?=null
+ var notice:TextView?=null
+ var retryChannel:(()->Unit)?=null
  var bannerJob:Job?=null
  fun clearBanner(){
   bannerJob?.cancel()
   bannerJob=null
   bannerView?.let{(it.parent as? ViewGroup)?.removeView(it)}
   bannerView=null
+  bannerHeader?.let{(it.parent as? ViewGroup)?.removeView(it)}
+  bannerHeader=null
  }
  fun release(){
+  clearNotice()
   clearBanner()
   liveWindow?.dismiss()
   watch?.cancel()

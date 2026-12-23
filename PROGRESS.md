@@ -189,3 +189,21 @@ Rama `fix/phase1-playback`, código `cce88f2`. Porcentajes estimados de implemen
 35 pruebas JVM sin fallos. El análisis local terminó con 46 advertencias y cero errores. [Compilación en GitHub](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51266045128) y [ejecución en Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51266040556).
 
 Pasaron los tres trabajos de API 26 en x86. Las ediciones completas a 720p y 1080p y la edición Lite ejecutaron cinco pruebas instrumentadas cada una. Se repitió el recorrido visual en horizontal a ambas resoluciones y en vertical a 720p. No se ha publicado una versión nueva.
+
+## 0.1.26 · Fase 2, primera entrega
+
+|Función|Estado|Implementación estimada|Pruebas|Android 8 y pendientes|
+|---|---|---:|---|---|
+|Aviso inferior y reintentos|En validación|90 %|Fin de HLS controlado, un reintento, permanencia del lector tras el segundo fin, nueva apertura desde Directo|Probar en TCL con errores de red y decodificación reales. VLC puede dar un motivo genérico|
+|Cantidad de intentos|Validada en JVM|95 %|Valores 0 a 30 y compatibilidad con los índices de versiones anteriores|Probar mando físico y cortes prolongados|
+|Controles diferenciados|En validación|90 %|Se comprueba que las acciones de pausa no detienen el directo en Media3|Revisar todos los mandos y controles de VOD y archivo en TCL|
+|Franja y mando|Parcial|80 %|Duración inicial, título, guía y acciones configurables|Revisión visual de las siete variantes y teclas reservadas en TV|
+|Gestos opcionales|Parcial|70 %|Lógica de zonas en JVM|Verificar brillo, volumen y pellizco en dispositivos táctiles reales|
+
+[Compilación](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51269467373) · [Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51269463030) · [Actualización firmada](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51269688948). El código probado es 8ae775a. 37 pruebas JVM superadas. Lint local con 49 advertencias y cero errores. Instalación desde 0.1.25, cambio a Lite y regreso a la completa sin desinstalar en el emulador.
+
+En el protocolo manual de la fase 1, omitir la pausa en directo desde esta entrega. Pulsar pausa y verificar que el canal sigue avanzando. Hacer la prueba de pausa y búsqueda temporal sobre una película. Para probar el aviso en directo, dejar finalizar una señal sintética, comprobar que la lista no aparece, pulsar OK y elegir el mismo canal. Repetir cambiando con CH+ durante la espera.
+
+Siguen pendientes otros puntos de la fase 2, entre ellos MediaSession, reproducción con pantalla apagada, cambio de frecuencia, filtros de imagen, vista previa al recorrer canales y confirmación de reanudación. Sin cambios de firma, de identificador ni de base de datos. Sin grabaciones.
+
+Pasaron las cinco pruebas instrumentadas de cada trabajo de Android 8 x86 (completa en 720p y 1080p y Lite). Se repitió el recorrido de pantalla a ambas resoluciones y en vertical a 720p. Se usaron medios sintéticos. No se verificó el audio audible en TCL.

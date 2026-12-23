@@ -57,7 +57,7 @@ fun Main.applyOptions(keys:Set<String>){
  if(keys.any{it in listOf("buffer","vodBuffer","clean","software","fallback","step","softAudio","stall")})
   message(tr("Se aplicará al abrir otra emisión|Applies to the next stream|Au prochain flux|عند البث التالي"))
  if(keys.any{it in listOf("aspect","audioLang","cc","mono","max","speed","keep","hud","bitrate")})configurePlayer()
- if(keys.any{it in listOf("scale","black","hideBuffer","tap","quality","hudStyle")})videoAppearance()
+ if(keys.any{it in listOf("scale","black","hideBuffer","tap","swipes","pinch","zones","quality","hudStyle")})videoAppearance()
  refresh()
 }
 fun Main.stylePanel(){

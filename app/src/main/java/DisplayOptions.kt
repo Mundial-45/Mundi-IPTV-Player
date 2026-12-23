@@ -69,16 +69,5 @@ fun Main.videoAppearance(){
  video.videoSurfaceView?.apply{scaleX=scale;scaleY=scale}
  qualityView.visibility=View.GONE
  showQuality()
- if(enabled("tap")){
-  val detector=GestureDetector(this,object:GestureDetector.SimpleOnGestureListener(){
-   override fun onDown(e:MotionEvent)=true
-   override fun onSingleTapConfirmed(e:MotionEvent):Boolean{video.performClick();return true}
-   override fun onDoubleTap(e:MotionEvent):Boolean{
-    player?.let{if(it.isPlaying)it.pause() else it.play()}
-    return true
-   }
-   override fun onLongPress(e:MotionEvent){video.performLongClick()}
-  })
-  video.setOnTouchListener{_,event->detector.onTouchEvent(event)}
- }else video.setOnTouchListener(null)
+ bindGestures(video,video.videoSurfaceView?:video)
 }

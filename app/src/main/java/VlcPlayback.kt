@@ -72,10 +72,13 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
    val uri=Uri.parse(row[0])
    require(uri.scheme?.lowercase() in listOf("https","http","rtsp","rtmp","udp","rtp"))
    isMovie=row[3]=="1"
+   dialog.live=!isMovie
    val container=FrameLayout(this@vlcPlayback).apply{setBackgroundColor(Color.BLACK);keepScreenOn=enabled("keep")}
    val output=VLCVideoLayout(this@vlcPlayback)
    val spinner=ProgressBar(this@vlcPlayback)
    container.addView(output,FrameLayout.LayoutParams(-1,-1))
+   bindGestures(output,output,dialog)
+   dialog.spinner=spinner
    container.addView(spinner,FrameLayout.LayoutParams(-2,-2,Gravity.CENTER))
    val cache=bufferSeconds[opt(if(isMovie && opt("vodBuffer")!=0)"vodBuffer" else "buffer")]
    val args=arrayListOf("--quiet","--network-caching=${if(cache==0)1500 else cache*1000}")
@@ -104,9 +107,11 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
      if(!closed){if(audio)p.setAudioTrack(list[i].id) else p.setSpuTrack(list[i].id)}
     }
    }
+   if(isMovie){
    strip.addView(tab("▶ / Ⅱ"){togglePlayback()})
    strip.addView(tab("−10 s"){seek(-10000)})
    strip.addView(tab("+10 s"){seek(10000)})
+   }
    strip.addView(tab(w[6]){tracks(true)})
    strip.addView(tab("CC"){tracks(false)})
    strip.addView(tab(w[36]){
@@ -131,7 +136,7 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
      9->togglePlayback()
      11,12,21,22->seek(jumpMillis(action))
      16->play(id,forcedEngine=2)
-     29->strip.getChildAt(5).performClick()
+     29->strip.getChildAt(if(isMovie)5 else 2).performClick()
      30,31->tracks(action==30)
      39->if(p.isSeekable && p.length>0)slider(remoteActions[action],(p.position*100).toInt()){if(!closed)p.position=it/100f} else message(w[41])
      44->if(p.isSeekable)p.setTime(0) else message(w[41])

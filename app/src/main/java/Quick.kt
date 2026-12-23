@@ -21,8 +21,8 @@ fun Main.wheel(){
  val actions=listOf<Pair<String,()->Unit>>(
   "CH +" to {zap(1)}, "⚙" to {settings()}, "☰" to {controls()},
   "▦" to {timetable();Unit}, "CH −" to {zap(-1)}, "★" to {browse();select(2)},
-  "♫" to {audio()}, "▤" to {browse()}, (if(p.isPlaying)"Ⅱ" else "▶") to {if(p.isPlaying)p.pause() else p.play()})
- val labels=listOf("CH +",settingsTitle,w[32],w[7],"CH −",w[2],w[6],w[0],remoteActions[9])
+  "♫" to {audio()}, "▤" to {browse()}, (if(isLive())"☷" else if(p.isPlaying)"Ⅱ" else "▶") to {if(isLive())livePanel() else if(p.isPlaying)p.pause() else p.play()})
+ val labels=listOf("CH +",settingsTitle,w[32],w[7],"CH −",w[2],w[6],w[0],if(isLive())w[0] else remoteActions[9])
  actions.forEachIndexed{i,(symbol,run)->
   val angle=i*Math.PI/4
   val x=if(i==8)0 else (Math.sin(angle)*radius).toInt()

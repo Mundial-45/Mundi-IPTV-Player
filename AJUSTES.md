@@ -37,7 +37,7 @@ Mantén pulsada una fila para asignar un número del 1 al 99999, borrar la asign
 | Opción | Uso |
 |---|---|
 | Búfer | Automático o entre 4 y 60 segundos. El límite de memoria puede acortar el tiempo efectivo. Se aplica al abrir otra emisión. |
-| Reintentos | 0, 1, 2, 3, 5 u 8 al recibir errores del reproductor. |
+| Reintentos | De 0 a 30 al recibir errores del reproductor. |
 | Audio | Preferencia de idioma para seleccionar pistas. El ecualizador y los perfiles se encuentran en Audio de la barra lateral. |
 | CC | Idioma preferido, selección automática o subtítulos desactivados. |
 | Velocidad VOD | De 0,5× a 2× para películas. |
@@ -69,28 +69,28 @@ Con el vídeo a pantalla completa, pulsa **OK**, **↑** o **↓** para abrir Di
 - Se necesita una guía XMLTV asociada al canal. Se respeta la corrección horaria. Si falta la emisión actual, aparecen los próximos espacios disponibles.
 - Con el panel cerrado, ←, →, CH+ y CH− cambian de canal con sus asignaciones de fábrica. El catálogo permanece oculto mientras se prepara la nueva emisión. Puede haber un intervalo negro de carga.
 
-En **Ajustes → Reproductor → Mando** (francés **Réglages → Lecteur → Télécommande**), selecciona la tecla y después la acción. La segunda línea muestra la asignación. La marca verde indica la opción actual. Hay 23 entradas para pulsaciones cortas y seis para largas. Los cambios se guardan por perfil y se incluyen en la exportación cifrada.
+En **Ajustes → Reproductor → Mando** (francés **Réglages → Lecteur → Télécommande**), selecciona la tecla y después la acción. La segunda línea muestra la asignación. La marca verde indica la opción actual. Hay 23 entradas para pulsaciones cortas y 23 para largas. Los cambios se guardan por perfil y se incluyen en la exportación cifrada.
 
 | Tecla | Pulsación corta de fábrica | Pulsación larga de fábrica |
 |---|---|---|
-| OK o Intro | Directo | Programa actual |
-| Izquierda | Canal anterior de la lista | Retroceder 20 segundos |
+| OK o Intro | Directo | Menú del lector |
+| Izquierda | Canal anterior de la lista | Retroceder 20 segundos en vídeo bajo demanda o archivo |
 | Derecha | Canal siguiente | Diagnóstico de emisión |
 | Arriba | Directo | Buscar canales o programas |
 | Abajo | Directo | Historial |
 | Menú | Menú | Menú |
-| Rojo, verde, amarillo, azul | Controles y programa, cuadrícula, buscar, pausa | — |
+| Rojo, verde, amarillo, azul | Controles y programa, cuadrícula, buscar, pausa fuera del directo | — |
 | Volumen − y +, silencio | Volumen interno, silencio | — |
 | Buscar, borrar | Voz, último canal | — |
 | CH+, CH−, página arriba y abajo | Siguiente, anterior, anterior, siguiente | — |
-| Play/Pausa | Pausar o continuar | — |
+| Play/Pausa | Pausar o continuar fuera del directo | — |
 | Atrás, rebobinar y avanzar | Comportamiento habitual | — |
 
 Activa **0–9 · Dejar al sistema** para desactivar la sintonización numérica. **Restablecer mando** solicita confirmación y borra únicamente las asignaciones y esta opción del perfil activo. INFO sigue abriendo la rueda de acciones.
 
-La configuración se lee en los tres lectores a pantalla completa. Para asignar varias teclas a Directo, elige la entrada corta de OK, ↑ y ↓ por separado y selecciona Directo en cada una. Las seis entradas largas tienen asignaciones distintas. **Teclado A–Z** permite configurar cada letra sin modificadores y se restablece junto con el mando.
+La configuración se lee en los tres lectores a pantalla completa. Para asignar varias teclas a Directo, elige la entrada corta de OK, ↑ y ↓ por separado y selecciona Directo en cada una. Se conservan las seis asignaciones largas originales y las otras 17 quedan libres por defecto. **Teclado A–Z** permite configurar cada letra sin modificadores y se restablece junto con el mando.
 
-Los menús y el catálogo conservan sus propios controles. En la barra de VLC, las flechas y OK navegan por los botones. INFO permite cerrarla. Android usa su controlador nativo cuando está visible. Los saltos dependen del soporte de la emisión. Directo abre la lista y la programación sobre el vídeo sin cambiar de lector. Atrás cierra el panel. Seleccionar el canal que ya está reproduciéndose también cierra la lista. Izquierda abre las categorías. Favoritos e Historial vuelven al catálogo, cuya vista previa solo está disponible con Media3. Los efectos de audio y PiP son de Media3. VLC tiene selección de audio y subtítulos y ajuste de aspecto. Android no incluye esos selectores. El televisor puede reservar teclas. La búsqueda por voz abre el reconocedor instalado, que puede procesar la voz en línea. El brillo afecta a la ventana si la pantalla lo permite. En Media3 el volumen se modifica en el reproductor. VLC y Android modifican el volumen multimedia del sistema. PiP requiere soporte del sistema.
+Los menús y el catálogo conservan sus propios controles. En la barra de VLC, las flechas y OK navegan por los botones. Atrás permite cerrarla. Android usa su controlador nativo cuando está visible. Los saltos dependen del soporte de la emisión. Directo abre la lista y la programación sobre el vídeo sin cambiar de lector. Atrás cierra el panel. Seleccionar el canal que ya está reproduciéndose también cierra la lista. Izquierda abre las categorías. Favoritos e Historial vuelven al catálogo, cuya vista previa solo está disponible con Media3. Los efectos de audio y PiP son de Media3. VLC tiene selección de audio y subtítulos y ajuste de aspecto. Android no incluye esos selectores. El televisor puede reservar teclas. La búsqueda por voz abre el reconocedor instalado, que puede procesar la voz en línea. El brillo afecta a la ventana si la pantalla lo permite. En Media3 el volumen se modifica en el reproductor. VLC y Android modifican el volumen multimedia del sistema. PiP requiere soporte del sistema.
 
 El desplazamiento requiere una fuente que permita buscar. Volver al principio usa el inicio del VOD o del archivo, o la hora XMLTV si está dentro de la ventana del directo. El archivo reciente muestra hasta 100 programas terminados del canal con plantilla de reproducción. Recién empezados consulta los últimos diez minutos. Otra fuente busca títulos iguales en los proveedores activos. Ambos selectores muestran hasta 200 resultados y aplican los filtros parentales.
 
@@ -130,7 +130,7 @@ Las acciones añadidas al mando son silencio, subir y bajar volumen, volver al p
 
 - **Audio compatible sin efectos** abre la siguiente emisión con el motor de audio estándar, sin el ecualizador de Mundi. Los reintentos también omiten el DSP. Para probarlo de nuevo en el mismo canal, cambia de canal y vuelve.
 - **Preferir vídeo por software** prioriza los decodificadores disponibles en Android para el formato solicitado. Puede aumentar mucho el uso de CPU. Desactívalo si la imagen pierde fluidez.
-- **INFO** durante la reproducción abre la rueda. Arriba y abajo cambian de canal, el centro pausa o reanuda. **MENU** abre las opciones de reproducción con la asignación predeterminada. Atrás cierra el panel.
+- **INFO** durante la reproducción abre la rueda. Arriba y abajo cambian de canal, el centro abre Directo durante una emisión y pausa o reanuda fuera del directo. **MENU** abre las opciones de reproducción con la asignación predeterminada. Atrás cierra el panel.
 - **Ajustes → Diagnóstico** permite copiar dimensiones, API, arquitectura y, durante la reproducción, formatos, contadores y búfer. Dos mediciones separadas por unos segundos permiten distinguir una imagen detenida de un flujo que sigue entregando fotogramas. Los contadores de audio no miden volumen audible.
 - Mantén pulsado el canal y elige **Reproducir con Android** o **Lire avec Android**. Usa VideoView y los códecs del sistema. Este modo carece del procesador de voz de Mundi y de sus controles de pistas. Atrás cierra el visor.
 
@@ -140,9 +140,9 @@ En **Ajustes → Buscar**, escribe parte del nombre de una preferencia en el idi
 
 En **Ajustes de listas → Presentación de listas → Lista compacta** puedes desactivar la presentación de dos líneas y recuperar el espaciado anterior. La opción compacta se aplica en una columna. Para mostrar el título del programa, asocia la guía XMLTV y activa el programa actual en Guía.
 
-### Franja al sintonizar en la rama de desarrollo
+### Franja al sintonizar desde 0.1.26
 
-En directo, al comenzar la reproducción aparece durante tres segundos el nombre del canal, el reloj y, si hay guía asociada, los horarios, el título actual, su progreso y el siguiente programa. La franja no recibe el foco. Cambiar de canal reinicia el tiempo. Al volver a elegir el canal en curso se muestra de nuevo.
+En directo, al comenzar la reproducción aparece durante tres segundos por defecto el nombre del canal, el reloj y, si hay guía asociada, los horarios, el título actual, su progreso y el siguiente programa. La franja no recibe el foco. Cambiar de canal reinicia el tiempo. Al volver a elegir el canal en curso se muestra de nuevo.
 
 OK breve abre Directo. Mantén OK para abrir los controles de VLC, Android o el menú de Media3. En VLC y Android también puedes mantener el dedo sobre el vídeo. Si habías personalizado el mando, elige **Abrir menú** para **Pulsación larga · OK**. En VLC y Android la tecla Menú abre acciones rápidas e INFO consulta la información.
 
@@ -152,9 +152,21 @@ En **Ajustes → Reproductor**, la **Espera inicial** limita el tiempo hasta que
 
 En **Reproductor → Red** puedes elegir los siguientes valores.
 
-- **Reintentos** permite 0, 1, 2, 3, 5 u 8 reaperturas por sintonización. El valor 0 desactiva los reintentos, independientemente de la alternativa automática de inicio.
+- **Reintentos** permite de 0 a 30 reaperturas por sintonización. El valor 0 desactiva los reintentos, independientemente de la alternativa automática de inicio.
 - **Espera para reintentar** admite un intervalo fijo o automático de 1, 2, 4, 8 y hasta 16 segundos. Cambiar de canal o cerrar la reproducción evita que vuelva el canal anterior.
 - **Límite de carga** determina cuánto tiempo puede permanecer detenida la posición del directo en VLC y Android. Se comprueba cada segundo. La pausa se excluye cuando el lector la comunica. Media3 conserva su vigilancia de fotogramas y carga.
 - **Omitir canales fallidos** permite saltar temporalmente un canal al agotar los intentos. Se puede volver a elegir manualmente.
 
 En VLC y Android, un fin de emisión de un canal clasificado como directo también activa la recuperación. Si un vídeo tiene imagen fija pero su contador sigue avanzando, esta comprobación de posición puede no detectarlo. Las películas no usan esta recuperación de directo.
+
+### Fase 2 · Directo, avisos y controles
+
+**Ajustes → Reproductor → Red → Reintentos** permite elegir cada número del 0 al 30. El valor inicial es 3. Con 0 no se repite automáticamente el intento con ese lector. El cambio automático de lector durante la apertura se configura aparte. Para cada canal, 3 permite una primera apertura y tres reaperturas.
+
+En un corte de directo, el aviso inferior indica el tipo de error disponible y el intento. Cuando se agotan los intentos, el reproductor sigue abierto. Toca el aviso o pulsa OK y vuelve a elegir el canal para reintentarlo. También puedes cambiar con ←, → o CH±. Si el lector no indica una causa concreta se muestra un error genérico.
+
+En directo no se muestran controles de reproducción, pausa ni desplazamiento temporal. Las flechas siguen cambiando de canal. Mantén ↓ para consultar los últimos canales. Tras elegir uno, ↓ breve vuelve a recientes. Atrás u otra acción devuelve ↓ a su comportamiento normal.
+
+En **Interfaz del reproductor → Menú y controles en pantalla** puedes elegir la duración y el formato de la franja. Barra muestra los dos programas, compacto prioriza el actual, grande añade descripción, línea reúne nombre y emisión, placa ocupa parte del ancho, unificado llega a los bordes y arriba y abajo separa cabecera de programación.
+
+En **Reproductor** puedes activar por separado gestos opcionales. Desliza verticalmente a la izquierda para modificar el brillo de la ventana y a la derecha para ajustar el volumen multimedia del sistema. Pellizca con dos dedos para ampliar o reducir la imagen. Un doble toque lateral en directo cambia de canal. El doble toque para pausar solo está disponible fuera del directo.
