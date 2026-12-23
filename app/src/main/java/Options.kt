@@ -80,6 +80,11 @@ val options=buildList {
  fun addOption(group:Int,key:String,title:String,choices:List<String> =toggle,default:Int=0){
   add(Option(group,key,tr(title),choices,default))
  }
+ addOption(0,"navPosition","Barra de inicio|Home bar|Barre d’accueil|شريط البداية",listOf(auto,tr("Izquierda|Left|Gauche|اليسار"),tr("Abajo|Bottom|Bas|أسفل")))
+ addOption(0,"columnsHome","Botones por fila inferior|Bottom buttons per row|Boutons par ligne en bas|أزرار السطر السفلي",(3..8).map(Int::toString),2)
+ addOption(0,"hints","Mostrar consejos de mando|Remote hints|Aide télécommande|تلميحات التحكم")
+ addOption(1,"focusLight","Borde luminoso de foco|Focus highlight|Contour lumineux|إطار مضيء")
+ addOption(1,"catalogZoom","Zoom de catálogo|Catalog zoom|Zoom du catalogue|تكبير الفهرس",listOf("100%","85%","115%","130%"))
  addOption(0,"grid","Columnas|Columns|Colonnes|الأعمدة",(1..10).map(Int::toString)+auto)
  addOption(0,"sort","Orden|Sort|Tri|الترتيب",listOf("A → Z","Z → A",words[5],words[18],words[2],words[3],numberTitle,"M3U"),7)
  addOption(0,"numbers","Numeración|Numbering|Numérotation|الترقيم",toggle,1)

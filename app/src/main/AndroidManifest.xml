@@ -5,6 +5,7 @@
  <uses-permission android:name="android.permission.WAKE_LOCK"/>
  <uses-feature android:name="android.software.leanback" android:required="false"/>
  <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+ <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/></intent></queries>
  <application android:name=".MundiApplication" android:allowBackup="false" android:label="Mundi IPTV Player" android:supportsRtl="true" android:usesCleartextTraffic="true" android:icon="@drawable/icon" android:banner="@drawable/banner" android:theme="@android:style/Theme.Material.NoActionBar">
  <service android:name=".ListeningService" android:exported="false" android:stopWithTask="true" android:foregroundServiceType="mediaPlayback"/>
  <activity android:name=".Main" android:exported="true" android:supportsPictureInPicture="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden">

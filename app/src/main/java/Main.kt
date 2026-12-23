@@ -40,7 +40,7 @@ class Main:Activity() {
  lateinit var video:PlayerView
  lateinit var panel:LinearLayout
  var wallpaperImage:android.graphics.Bitmap?=null
- lateinit var tabs:LinearLayout
+ lateinit var tabs:ViewGroup
  lateinit var qualityView:TextView
  val brokenUntil=mutableMapOf<String,Long>()
  private lateinit var catalogGuide:LiveGuide
@@ -204,6 +204,8 @@ class Main:Activity() {
   mode=listOf(0,1,2,3,42)[opt("start")]
   val root=FrameLayout(this)
   video=PlayerView(this)
+  video.setKeepContentOnPlayerReset(false)
+  video.setShutterBackgroundColor(Color.BLACK)
   video.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
   video.videoSurfaceView?.addOnLayoutChangeListener{_,_,_,_,_,_,_,_,_->pictureEffects()}
   video.useController=false
@@ -231,12 +233,11 @@ class Main:Activity() {
   root.addView(clockView,FrameLayout.LayoutParams(-2,-2))
   status=TextView(this).apply{textSize=18f;setTextColor(mint);text="◉   Mundi IPTV Player"}
   panel.addView(status)
-  val wide=resources.configuration.screenWidthDp>=700
+  val wide=leftBar()
   tabs=box(wide)
-  if(!wide)panel.addView(HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;addView(tabs)})
   val body=box(false).apply{setPadding(0,dp(8),0,0)}
   panel.addView(body,LinearLayout.LayoutParams(-1,0,1f))
-  if(wide)body.addView(ScrollView(this).apply{addView(tabs)},LinearLayout.LayoutParams(dp(64),-1).apply{marginEnd=dp(8)})
+  installTabs(body)
   rail=ListView(this).apply{divider=null;dividerHeight=dp(5);isVerticalScrollBarEnabled=false}
   body.addView(rail,LinearLayout.LayoutParams(0,-1,.34f).apply{marginEnd=dp(8)})
   list=GridView(this).apply{horizontalSpacing=dp(6);verticalSpacing=dp(5)}
@@ -277,6 +278,7 @@ class Main:Activity() {
     cell.layoutParams=LinearLayout.LayoutParams(-1,dp(49)).apply{bottomMargin=dp(4)}
    }
   }
+  finishTabs()
   list.setOnItemClickListener{_,_,i,_->if(i<items.size) play(items[i][0]) else turn(i)}
   list.setOnItemLongClickListener{_,_,i,_->if(i<items.size) context(items[i]);true}
   setContentView(root)
@@ -453,7 +455,7 @@ class Main:Activity() {
       }
      }
      setPadding(dp(12),pad,dp(8),pad)
-     textSize=prefs.getInt("size",if(compact)15 else 18).toFloat()
+     textSize=prefs.getInt("size",if(compact)15 else 18)*catalogZoom
      paintCell(this,i<items.size && items[i][0]==current)
      val entry=items.getOrNull(i)
      val begin=entry?.get(10)?.toLongOrNull()
@@ -744,6 +746,15 @@ class Main:Activity() {
  fun play(id:String,archive:String?=null,attempt:Int=0,preferSoftware:Boolean=false,resumeAt:Long?=null,forcedEngine:Int?=null,previewOnly:Boolean=false){
   previewJob?.cancel()
   clearNotice()
+  if(id!=current && !previewOnly){
+   clearBanner()
+   // Detach the old surface before database lookup or native VLC teardown.
+   video.player=null
+   alternative?.window?.apply{
+    setWindowAnimations(0)
+    attributes=attributes.apply{alpha=0f}
+   }
+  }
   if(alternative!=null)switchingReader()
   watch?.cancel()
   reconnect?.cancel()
@@ -764,7 +775,7 @@ class Main:Activity() {
       if(engine==1)androidPlayback(id,attempt) else vlcPlayback(id,attempt)
       return@launch
     }
-    if(engine==activeReader && attempt==0 && id==current && player!=null && !inArchive && archive==null && player?.playerError==null && player?.playbackState==Player.STATE_READY){
+    if(engine==activeReader && attempt==0 && id==current && player!=null && video.player===player && !inArchive && archive==null && player?.playerError==null && player?.playbackState==Player.STATE_READY){
      full()
      if(!movie)channelBanner(video.parent as FrameLayout,id)
      player?.play()
@@ -888,7 +899,7 @@ class Main:Activity() {
     p.play()
     monitor(p,id,archive,attempt,preferSoftware)
    }catch(e:CancellationException){throw e}
-   catch(e:Exception){if(player==null)browse();message(w[22]+" · "+e.javaClass.simpleName)}
+   catch(e:Exception){if(video.player==null){release();browse()};message(w[22]+" · "+e.javaClass.simpleName)}
   }
  }
  private fun monitor(p:ExoPlayer,id:String,archive:String?,attempt:Int,software:Boolean){

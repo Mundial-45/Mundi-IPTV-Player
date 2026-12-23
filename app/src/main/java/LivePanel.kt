@@ -42,6 +42,7 @@ fun Main.livePanel(history:Boolean=false){
  split.addView(guide.view,LinearLayout.LayoutParams(0,-1,if(narrow).56f else .61f))
  dialog.setContentView(split)
  dialog.window?.apply{
+  setWindowAnimations(0)
   setBackgroundDrawable(ColorDrawable(0xff081321.toInt()))
   clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
   setLayout(-1,-1)
@@ -130,7 +131,7 @@ fun Main.livePanel(history:Boolean=false){
    val active=entries.indexOfFirst{it[0]==current}.coerceAtLeast(0)
    rows(entries.mapIndexed{i,r->(if(r[3]=="1")"★ " else "")+r[2].ifBlank{(i+1).toString()}+"   "+r[1]},active,entries){i->
     val id=entries[i][0]
-    dialog.dismiss()
+    if(id==current)dialog.dismiss()
     if(id==current && retryChannel!=null)retryChannel?.invoke()
     else if(id==current){
      val parent=(alternative?.window?.findViewById<FrameLayout>(android.R.id.content)?.getChildAt(0) as? FrameLayout)?:video.parent as FrameLayout
@@ -139,8 +140,9 @@ fun Main.livePanel(history:Boolean=false){
      mode=0
      selectedShelf=if(history)all.firstOrNull{it.source==entries[i][4] && it.category==entries[i][9]} else group
      page=if(history)0 else i/shelfSizes[opt("page")]
-     refresh()
      play(id,forcedEngine=reader)
+     dialog.dismiss()
+     refresh()
     }
    }
    guide.show(entries.getOrNull(active))

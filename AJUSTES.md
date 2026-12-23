@@ -180,3 +180,7 @@ Elige un lector en **Ajustes → Reproductor → Lector interno**. Con **Prioriz
 **Reproductor → Escala** incluye corrección 16∶9, ampliación vertical para retirar líneas de los bordes y textura de grano estática en Media3. **Audio con pantalla apagada** activa una notificación en Media3. Apaga la pantalla mientras reproduce, sin salir de la aplicación. Esta opción no mantiene abierta una sesión parental desbloqueada. La sesión multimedia permite cambiar de canal y detener, o reproducir y pausar contenido bajo demanda.
 
 **Listas** permite elegir la vista previa automática tras 850 ms de foco y su perfil Media3. Requiere tener la vista previa activa y sustituye la emisión anterior. **Mediateca** permite preguntar si se desea reanudar, con la reanudación activada.
+
+### Navegación y selección de canal · fase 3
+
+Barra automática, lateral o inferior con 3–8 columnas, acceso a otra aplicación, ayudas, zoom, foco y fondo HTTPS opcional. Al confirmar otro canal se retira la imagen anterior antes de consultar la fuente. Falta validar la transición en un TCL físico.

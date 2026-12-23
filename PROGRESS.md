@@ -217,3 +217,7 @@ Pasaron las cinco pruebas instrumentadas de cada trabajo de Android 8 x86 (compl
 |Vista previa, imagen y reanudar|Parcial|80 %|Compilación y lint|Validar formato, grano, posición VOD y tiempos en ARM|
 
 No se garantiza que cada TV acepte el cambio de frecuencia. No se implementó detección automática de bandas negras ni cambio de resolución física.
+
+### Navegación y selección de canal · fase 3
+
+Barra automática, lateral o inferior con 3–8 columnas, acceso a otra aplicación, ayudas, zoom, foco y fondo HTTPS opcional. Al confirmar otro canal se retira la imagen anterior antes de consultar la fuente. Falta validar la transición en un TCL físico.

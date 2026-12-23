@@ -126,6 +126,12 @@ class DeviceTest {
       }
       scenario.onActivity{dialog.dismiss()}
       assertTrue("No channel in timetable",found)
+      scenario.onActivity{it.prefs.edit().putInt("opt.navPosition",2).apply()}
+      scenario.recreate()
+      scenario.onActivity{
+       it.prefs.edit().remove("opt.navPosition").apply()
+       assertTrue(it.tabs is android.widget.GridLayout)
+      }
      }
     }finally{
      db.exec("DELETE FROM media WHERE src=?",row[0])

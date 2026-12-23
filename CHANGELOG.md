@@ -32,3 +32,7 @@
 - Perfiles independientes y copias cifradas con contraseña. La restauración sustituye el perfil activo.
 - Media3 con selección de pistas, ecualizador PCM y compresión. Sin grabaciones.
 - Firma debug provisional. Consulta PROGRESS.md para conocer las pruebas y limitaciones.
+
+### Navegación y selección de canal · fase 3
+
+Barra automática, lateral o inferior con 3–8 columnas, acceso a otra aplicación, ayudas, zoom, foco y fondo HTTPS opcional. Al confirmar otro canal se retira la imagen anterior antes de consultar la fuente. Falta validar la transición en un TCL físico.
