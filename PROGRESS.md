@@ -284,3 +284,14 @@ SQLite 10 añade marcadores, seguimiento, avisos e índice temporal. Copia cifra
 [Regresión de la fase 5 en Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51432164099) superada en Lite, 720p y 1080p. Siete pruebas instrumentadas por trabajo, sin fallos ni omisiones. Se usaron señales sintéticas para comprobar reproducción de archivo antes y después de detener y reanudar la actividad. También se verificaron plantilla, exclusión de proveedor inactivo, lectura XMLTV de año y clasificación, recuperación de marcadores y títulos seguidos desde copia cifrada. No se midió la exactitud del segundo de reanudación ni el disparo real de una alarma en reposo.
 
 [Actualización firmada en Nexus 5 emulado con Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51433594072) superada. Se instaló la 0.1.30 sobre la 0.1.29, se cambió a Lite y se volvió a la completa, comprobando la identidad de instalación, el arranque y un permiso del sistema.
+
+## 0.1.31 · EPG por proveedor y caché de canales
+
+| Función | Estado estimado | Evidencia y límites |
+|---|---|---|
+| Selector de seis guías, EPG derivada y desactivación | 90 % | SQLite 11 y copia v5. Se comprobaron los seis XMLTV desde el entorno remoto. La cobertura depende de los identificadores del proveedor. Pendiente TCL físico. |
+| Conservar lista ante fallo de actualización | 90 % | Transacción y validación de respuesta, formato y reducción de canales. Los truncamientos válidos sin señal HTTP y pérdidas inferiores al 25 % pueden pasar inadvertidos. Pendiente TCL físico. |
+
+54 pruebas unitarias sin fallos, lint y compilación local de cuatro APK con la firma anterior. Pruebas de Android 8 en [emuladores](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51435785565) y [actualización](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51435994888).
+
+Resultado en API 26. Pasaron Lite y los emuladores de 720 y 1080, incluida la conservación de canales, favorito e historial ante cuatro respuestas defectuosas. Pasó la actualización desde 0.1.30 sin desinstalar y el cambio posterior a Lite.

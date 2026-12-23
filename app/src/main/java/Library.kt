@@ -13,7 +13,7 @@ import javax.crypto.*
 import javax.crypto.spec.GCMParameterSpec
 import org.xmlpull.v1.XmlPullParser
 
-class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,10),java.io.Closeable {
+class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,11),java.io.Closeable {
  private val prefs by lazy{ctx.getSharedPreferences("ui"+profile,0)}
  private val lockTable="CREATE TABLE locks(kind TEXT,value TEXT,PRIMARY KEY(kind,value))"
  override fun onCreate(db:SQLiteDatabase) {
@@ -26,7 +26,12 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
   db.execSQL("CREATE INDEX channels ON media(src,epg)")
   db.execSQL("CREATE TABLE guide(src INTEGER, epg TEXT, beginAt INTEGER, finish INTEGER, title TEXT, details TEXT)")
   db.execSQL("CREATE INDEX programs ON guide(src,epg,finish)")
+  addFeeds(db)
   createMarks(db)
+ }
+ private fun addFeeds(db:SQLiteDatabase){
+  db.execSQL("ALTER TABLE sources ADD COLUMN epgAuto INTEGER NOT NULL DEFAULT 1")
+  db.execSQL("ALTER TABLE sources ADD COLUMN epgMask INTEGER NOT NULL DEFAULT 0")
  }
  private fun createMarks(db:SQLiteDatabase){
   db.execSQL("""CREATE TABLE marks(src INTEGER,token TEXT,stamp INTEGER,title TEXT,
@@ -38,6 +43,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
  }
  private fun indexQuality(db:SQLiteDatabase)=db.execSQL("CREATE INDEX IF NOT EXISTS quality ON media(src,title COLLATE NOCASE)")
  override fun onUpgrade(db:SQLiteDatabase,old:Int,new:Int){
+  if(old<11)addFeeds(db)
   if(old<10)createMarks(db)
   if(old<9)indexQuality(db)
   if(old<8)addChannelFields(db)
@@ -86,11 +92,12 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
   if(!url.startsWith("https://") && !url.startsWith("http://"))throw SourceError(Issue.SCHEME)
   return download(url,agent.ifBlank{prefs.getString("agent","").orEmpty()},ref,resolved,attributes)
  }
- fun load(label:String,url:String,agent:String,ref:String,id:String="",direct:Boolean=false):kotlin.Pair<Int,Int> {
+ fun load(label:String,url:String,agent:String,ref:String,id:String="",direct:Boolean=false,autoGuide:Boolean=true,created:(String)->Unit={}):kotlin.Pair<Int,Int> {
   val db=writableDatabase
   db.beginTransactionNonExclusive()
   try {
-   if(id.isEmpty()) exec("INSERT INTO sources(label,addr,agent,ref,direct) VALUES(?,?,?,?,?)",label,seal(url),seal(agent),seal(ref),if(direct)1 else 0)
+   val updating=id.isNotEmpty() && secret(id,"addr")==url
+   if(id.isEmpty()) exec("INSERT INTO sources(label,addr,agent,ref,direct,epgAuto) VALUES(?,?,?,?,?,?)",label,seal(url),seal(agent),seal(ref),if(direct)1 else 0,if(autoGuide)1 else 0)
    if(id.isNotEmpty())exec("UPDATE sources SET label=?,addr=?,agent=?,ref=? WHERE id=?",label,seal(url),seal(agent),seal(ref),id)
    val src=id.ifEmpty{rows("SELECT last_insert_rowid()").first()[0]}
    val attributes=customHeaders(secret(src,"attributes"))
@@ -121,12 +128,18 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     }
    }
    if(count==0)throw SourceError(Issue.EMPTY)
+   if(updating){
+    val before=rows("SELECT count(*) FROM media WHERE src=? AND movie=0",src).single()[0].toLong()
+    val after=rows("SELECT count(*) FROM pending WHERE movie='0'").single()[0].toLong()
+    if(before>0 && after*4<=before*3)throw SourceError(Issue.PARTIAL)
+   }
    exec("UPDATE media SET logo=(SELECT logo FROM pending WHERE hash=token),ordinal=(SELECT rowid FROM pending WHERE hash=token),replay=(SELECT replay FROM pending WHERE hash=token),epg=CASE WHEN customEpg=1 THEN epg ELSE (SELECT epg FROM pending WHERE hash=token) END,genre=CASE WHEN customGenre=1 THEN genre ELSE (SELECT genre FROM pending WHERE hash=token) END WHERE src=? AND token IN (SELECT hash FROM pending)",src)
    exec("INSERT OR IGNORE INTO media(src,title,genre,epg,addr,movie,token,replay,ordinal,logo) SELECT ?,title,genre,epg,addr,movie,hash,replay,rowid,logo FROM pending ORDER BY rowid",src)
    exec("DELETE FROM media WHERE src=? AND token NOT IN (SELECT hash FROM pending)",src)
    val counts=rows("SELECT count(*),coalesce(sum(movie),0) FROM media WHERE src=?",src).single()
    exec("DROP TABLE pending")
    db.setTransactionSuccessful()
+   created(src)
    return counts[0].toInt() to counts[1].toInt()
   } finally {db.endTransaction()}
  }
@@ -143,13 +156,22 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     require(column in xmlColumns)
     exec("UPDATE sources SET $column=? WHERE id=?",if(url.isBlank())"" else seal(url),src)
    }
-   val urls=xmlColumns.map{secret(src,it)}.filter(String::isNotBlank).distinct()
+   val automatic=automaticFeed(src)
+   val feeds=publicFeeds(src)
+   val urls=(xmlColumns.map{secret(src,it)}.filter(String::isNotBlank)+listOfNotNull(automatic)+feeds).distinct()
+   val ids=if(feeds.isEmpty())emptySet() else rows("SELECT DISTINCT epg FROM media WHERE src=? AND epg<>''",src).map{it[0]}.toHashSet()
+   var failures=0
    val shift=rows("SELECT minuteShift FROM sources WHERE id=?",src).single()[0].toLong()*60000L
    exec("DELETE FROM guide WHERE src=?",src)
    exec("UPDATE media SET guideLogo=NULL WHERE src=?",src)
    for(link in urls){
+   val base=rows("SELECT coalesce(max(rowid),0) FROM guide").single()[0].toLong()
+   val icons=mutableMapOf<String,String>()
+   try{
    var count=0
-   stream(link,"","").buffered().use { raw ->
+   val input=if(link==automatic && link !in feeds)stream(link,secret(src,"agent"),secret(src,"ref"),customHeaders(secret(src,"attributes")))
+    else stream(link,if(link in feeds)"Mundi IPTV Player" else "","")
+   input.buffered().use { raw ->
     raw.mark(2)
     val gz=raw.read()==31 && raw.read()==139
     raw.reset()
@@ -161,12 +183,13 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
       while(p.next()!=1 && !(p.eventType==3 && p.name=="channel")){
        if(key.isNotBlank() && p.eventType==2 && p.name=="icon"){
         val icon=logoUrl(p.getAttributeValue(null,"src").orEmpty(),link)
-        if(icon.isNotBlank())exec("UPDATE media SET guideLogo=? WHERE src=? AND epg=?",seal(icon),src,key)
+        if(icon.isNotBlank() && (link !in feeds || key in ids))icons[key]=icon
        }
       }
      }
      if(p.eventType!=2 || p.name!="programme") continue
      val channel=p.getAttributeValue(null,"channel") ?: continue
+     if(link in feeds && channel !in ids)continue
      val start=runCatching{millis(p.getAttributeValue(null,"start"))}.getOrNull() ?: continue
      val end=runCatching{millis(p.getAttributeValue(null,"stop"))}.getOrNull() ?: continue
      var title=""
@@ -189,7 +212,12 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
      count++
     }
    }
-   require(count>0)
+   if(count==0)throw SourceError(Issue.EMPTY)
+   for((key,icon) in icons)exec("UPDATE media SET guideLogo=? WHERE src=? AND epg=? AND guideLogo IS NULL",seal(icon),src,key)
+   }catch(e:Exception){
+    if(e is android.database.sqlite.SQLiteException || link==url || ++failures==urls.size)throw e
+    exec("DELETE FROM guide WHERE src=? AND rowid>?",src,base)
+   }
    }
    val days=listOf(0,1,2,3,7,14,30)[choice("retention",prefs.getInt("opt.retention",0))]
    if(days>0)exec("DELETE FROM guide WHERE src=? AND finish<?",src,System.currentTimeMillis()-days*86400000L)

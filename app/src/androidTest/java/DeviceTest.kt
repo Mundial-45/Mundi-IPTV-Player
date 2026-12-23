@@ -45,7 +45,7 @@ class DeviceTest {
    Library(ctx,name).use{db->
     db.load("Example","https://example.invalid/stream.ts","","",direct=true)
     db.exec("UPDATE media SET channelNo=27,customGenre=1")
-    db.exec("UPDATE sources SET reader=2,flatList=1,attributes=?,xml5=?",db.seal("X-Test: demo"),db.seal("https://example.invalid/guide"))
+    db.exec("UPDATE sources SET reader=2,flatList=1,epgMask=34,epgAuto=0,attributes=?,xml5=?",db.seal("X-Test: demo"),db.seal("https://example.invalid/guide"))
 
     options.forEach{option->prefs.edit().putInt("opt."+option.key,option.choices.lastIndex).apply()}
     prefs.edit().putInt("opt.grid",2).putInt("opt.sleep",1).apply()
@@ -60,6 +60,7 @@ class DeviceTest {
     db.restore(out.toByteArray().inputStream(),pass,prefs)
     assertEquals(listOf("1","12345"),db.rows("SELECT saved,pos FROM marks").single())
     assertEquals("Test",db.rows("SELECT title FROM follows").single()[0])
+    assertEquals(listOf("34","0"),db.rows("SELECT epgMask,epgAuto FROM sources").single())
     val source=db.rows("SELECT id,reader,flatList FROM sources").single()
     assertEquals(listOf("2","1"),source.drop(1))
     assertEquals("X-Test: demo",db.secret(source[0],"attributes"))
@@ -81,7 +82,7 @@ class DeviceTest {
    val data=listOf("302","#EXTM3U\n#EXTINF:-1 tvg-id=\"demo\",Demo\ndemo.ts\n",
     """<tv><programme channel="demo" start="20260101000000 +0000" stop="20260101010000 +0000"><title>Demo</title><date>20240101</date><rating><value>12+</value></rating></programme></tv>""")
    thread(isDaemon=true){
-    for(body in data+listOf(data.last(),data.last().replace("Demo","Extra").replace("demo","extra")))(try{server.accept()}catch(e:java.net.SocketException){if(server.isClosed) return@thread else throw e}).use{socket->
+    for(body in data+listOf(data.last(),data.last(),data.last().replace("Demo","Extra").replace("demo","extra")))(try{server.accept()}catch(e:java.net.SocketException){if(server.isClosed) return@thread else throw e}).use{socket->
      val input=socket.getInputStream().bufferedReader()
      while(!input.readLine().isNullOrEmpty())Unit
      if(body=="302")socket.getOutputStream().write("HTTP/1.1 302 Found\r\nLocation: /final/list.m3u\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
@@ -93,6 +94,13 @@ class DeviceTest {
     val row=db.rows("SELECT src,addr FROM media WHERE title='Demo' ORDER BY id DESC LIMIT 1").single()
     assertNotEquals(url+"final/demo.ts",row[1])
     assertEquals(url+"final/demo.ts",db.open(row[1]))
+    assertEquals(url+"xml/fake-id",db.automaticFeed(row[0]))
+    db.reloadGuides(row[0])
+    assertTrue(db.hasGuide(row[0]))
+    db.exec("UPDATE sources SET epgAuto=0 WHERE id=?",row[0])
+    db.reloadGuides(row[0])
+    assertFalse(db.hasGuide(row[0]))
+    assertTrue(db.rows("SELECT title FROM guide WHERE src=?",row[0]).isEmpty())
     db.guide(row[0],url)
     db.guide(row[0],url+"two",2)
     assertEquals(2,db.rows("SELECT title FROM guide WHERE src=?",row[0]).size)

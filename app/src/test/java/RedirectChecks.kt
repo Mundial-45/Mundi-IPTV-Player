@@ -15,6 +15,10 @@ class RedirectChecks {
   override fun getHeaderField(name:String)=if(name=="Location")location else null
   override fun getInputStream()="OK".byteInputStream()
  }
+ @Test fun partialResponse(){
+  val error=assertThrows(SourceError::class.java){download("https://example.invalid/list","",""){Reply(it,206,null)}}
+  assertEquals(Issue.PARTIAL,error.issue)
+ }
  @Test fun upgradeAndRelativePath(){
   val trace=mutableListOf<Reply>()
   var final=""

@@ -43,6 +43,8 @@ fun Main.providerForm(kind:Int,prefill:String=""){
   setOnCheckedChangeListener{_,visible->advanced.visibility=if(visible)View.VISIBLE else View.GONE}
  })
  body.addView(advanced)
+ val automatic=CheckBox(this).apply{text=automaticTitle;isChecked=true}
+ if(kind in listOf(0,3,4))advanced.addView(automatic)
  val agent=field("User-Agent",advanced)
  val referer=field("Referer",advanced)
  val feedback=TextView(this).apply{
@@ -69,6 +71,8 @@ fun Main.providerForm(kind:Int,prefill:String=""){
   val secret=password?.text?.toString().orEmpty()
   val ua=agent.text.toString().trim()
   val ref=referer.text.toString().trim()
+  val autoGuide=automatic.isChecked
+  var sourceId=""
   busy(true)
   feedback.text=w[40]
   scope.launch{
@@ -82,11 +86,16 @@ fun Main.providerForm(kind:Int,prefill:String=""){
       4,5->Xtream(base,account,secret).api+"&catalog="+if(kind==4)"live" else "vod"
       else->base
      }
-     db.load(label,url,ua,ref,direct=kind==2)
+     db.load(label,url,ua,ref,direct=kind==2,autoGuide=autoGuide,created={sourceId=it})
     }
     dialog.dismiss()
     select(if(total==movies)1 else 0)
     message("✓ "+w[0]+" · "+(total-movies)+"    VOD · "+movies)
+    if(total>movies && kind in listOf(0,3,4) && autoGuide)scope.launch{
+     try{if(withContext(Dispatchers.IO){db.automaticFeed(sourceId)!=null}){withContext(Dispatchers.IO){db.reloadGuides(sourceId)};refresh()}}
+     catch(e:CancellationException){throw e}
+     catch(e:Exception){message(epgTitle+" · "+w[22])}
+    }
    }catch(e:CancellationException){throw e}
    catch(e:Exception){
     busy(false)

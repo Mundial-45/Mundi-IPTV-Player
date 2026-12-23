@@ -53,6 +53,7 @@ internal fun download(
     current=next
     continue
    }
+   if(status==206 || connection.getHeaderField("Content-Range")!=null)throw SourceError(Issue.PARTIAL)
    if(status !in 200..299)throw SourceError(Issue.HTTP,status)
    resolved(current.toExternalForm())
    val body=unpack(connection.inputStream)

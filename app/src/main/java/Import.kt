@@ -5,7 +5,7 @@ import java.net.*
 import java.util.zip.GZIPInputStream
 import javax.net.ssl.SSLException
 
-enum class Issue { REDIRECT,LOOP,DOWNGRADE, ADDRESS,SCHEME,EMPTY,HTML,JSON,LOCAL_HLS,HTTP,FORMAT,HEADER,ACCOUNT }
+enum class Issue { PARTIAL,REDIRECT,LOOP,DOWNGRADE, ADDRESS,SCHEME,EMPTY,HTML,JSON,LOCAL_HLS,HTTP,FORMAT,HEADER,ACCOUNT }
 class SourceError(val issue:Issue,val status:Int=0):IOException(issue.name)
 
 fun sourceAddress(value:String,direct:Boolean=false):String{
@@ -31,6 +31,7 @@ fun unpack(input:InputStream):InputStream{
 
 fun importReason(error:Exception):String=when(error){
  is SourceError->when(error.issue){
+  Issue.PARTIAL->tr("Lista incompleta o reducida. Se conservan los canales anteriores.|Incomplete or reduced playlist. Previous channels kept.|Liste incomplète ou réduite. Chaînes précédentes conservées.|القائمة ناقصة أو مصغرة. تم الاحتفاظ بالقنوات السابقة")
   Issue.REDIRECT->"HTTP ${error.status} · "+tr("Redirección sin destino válido. Revisa el enlace de la lista.|Missing or invalid redirect address.|Redirection sans adresse valide. Vérifiez le lien de la liste.|عنوان إعادة التوجيه غير صالح")
   Issue.LOOP->tr("Redirecciones repetidas. Pide un enlace directo al proveedor.|Too many redirects. Ask for a direct link.|Trop de redirections. Demandez un lien direct au fournisseur.|اطلب رابطاً مباشراً من المزود")
   Issue.DOWNGRADE->tr("El servidor redirige a HTTP sin cifrar. Solicita un enlace HTTPS.|Insecure HTTP redirect. Request an HTTPS link.|Redirection HTTP non sécurisée. Demandez un lien HTTPS.|اطلب رابط HTTPS آمناً")
