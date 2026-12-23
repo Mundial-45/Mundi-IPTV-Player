@@ -216,7 +216,7 @@ Pasaron las cinco pruebas instrumentadas de cada trabajo de Android 8 x86 (compl
 |MediaSession y escucha|Parcial|80 %|Compilación y lint|Pantalla apagada, mando físico y restricciones de energía|
 |Vista previa, imagen y reanudar|Parcial|80 %|Compilación y lint|Validar formato, grano, posición VOD y tiempos en ARM|
 
-No se garantiza que cada TV acepte el cambio de frecuencia. No se implementó detección automática de bandas negras ni cambio de resolución física.
+No se garantiza que cada TV acepte el cambio de frecuencia. El recorte automático de bandas y la resolución preferida requieren validación en pantalla física.
 
 ### Navegación y selección de canal · fase 3
 
