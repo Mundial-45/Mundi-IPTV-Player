@@ -192,3 +192,21 @@ En Ajustes → Ajustes de listas → Canales, activa los logotipos HTTPS y elige
 Con OK abre Directo. El foco cambia la guía sin sintonizar. Arriba se muestran el programa actual, horas, progreso y descripción ampliable. Debajo se muestran hasta cuatro emisiones con horario. OK en otro canal inicia el cambio. Atrás cancela.
 
 En Media3, Escala de vídeo → Detectar bandas negras analiza en memoria hasta seis muestras de 96 × 54 al abrir la imagen. Solo actúa con bordes horizontales simétricos estables. El zoom puede cortar los laterales y se limita a 1,35× antes de aplicar la escala manual. No almacena capturas. Con Ajustar frecuencia de pantalla puedes solicitar 720p, 1080p o 2160p cuando haya una frecuencia compatible. Mantener conserva la resolución actual. El sistema decide si aplica el modo. Volver al catálogo retira la preferencia.
+
+## 0.1.28 · Fuentes, actualización y logotipos
+
+### Importar desde una imagen QR
+
+En Fuentes → Añadir → M3U · Imagen QR selecciona una imagen del dispositivo. El código debe contener una URL HTTP o HTTPS de una lista autorizada. Revisa el enlace con Mostrar URL, escribe el nombre y confirma con Guardar. Si cancelas, Mundi no solicita la lista. La lectura se hace en el dispositivo y no usa la cámara. Límite de imagen de 6 MiB y 8192 píxeles por lado, con reducción a 1280 píxeles para decodificar.
+
+### Actualizaciones independientes
+
+En Ajustes → Ajustes avanzados → Ajustes de proveedor hay tres intervalos para canales y M3U, VOD de la API Xtream y XMLTV. Cada uno admite el intervalo general anterior, desactivación independiente y períodos de 1, 3, 6, 12, 18, 24, 48, 72 o 168 horas. La guía también se configura en Guía y el catálogo en Mediateca. Una M3U mixta se descarga una sola vez conforme al intervalo de canales.
+
+La primera actualización automática se ejecuta al activar un intervalo sin marca previa. Mundi comprueba los plazos mientras la actividad existe y al volver a abrir la app. Cada plazo se cuenta desde el final del intento automático, incluso ante un fallo. La actualización manual sigue disponible. El sistema puede detener la app. No hay un servicio permanente de descargas.
+
+### Logotipos locales
+
+En Ajustes → Ajustes de listas → Canales → Elegir carpeta de logotipos selecciona una carpeta dedicada. La selección activa Solo carpeta. Para completar imágenes ausentes con fuentes HTTPS elige Carpeta → IPTV → XMLTV. Para desactivar la carga elige el guion.
+
+Se utiliza primero el identificador de guía del canal y después el nombre, sin distinguir mayúsculas. Por ejemplo, para un canal con identificador demo.hd y nombre Demo, coloca demo.hd.png o Demo.webp directamente en esa carpeta. Admite PNG, JPEG y WebP de hasta 512 KiB y 4096 píxeles por lado. Se indexan hasta 10 000 nombres distintos y se leen imágenes bajo demanda. Selecciona de nuevo la carpeta si cambias sus archivos o restauras en otro dispositivo.

@@ -238,3 +238,17 @@ La migración 8 añade dos direcciones de imágenes cifradas y un contador. Tras
 - [Navegación](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51272357967) correcta en emulación, incluida la barra inferior.
 - Recorte automático de bandas y resolución preferida en Media3, 80 % estimado. Pruebas JVM de bordes y frecuencias. Falta validar PixelCopy y cambios físicos de pantalla en TCL.
 - [Prueba final con D-pad y OK](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51273441037) correcta en los tres trabajos API 26. Comprueba canal elegido y reproducción, sin análisis cuadro a cuadro de la transición.
+
+## 0.1.28 · Fase 4
+
+|Función|Estado|Estimación|Pruebas realizadas|Pendiente en API 26|
+|---|---|---:|---|---|
+|Intervalos por catálogo|En validación|85 %|JVM para herencia, plazos, reloj y catálogo|Sesión prolongada y reposo de TCL|
+|QR desde archivo|Parcial|80 %|QR generado, lectura exacta y rechazo de URI local|Selector físico y QR de baja calidad. Sin cámara|
+|Carpeta de logotipos|En validación|80 %|JVM de nombres, acentos y extensiones|Permisos y dispositivos USB en TV|
+
+47 pruebas JVM correctas y lint local finalizado. No se han usado listas privadas. Permanecen pendientes Stalker autorizado, filtros avanzados de calidad y eventos y combinación de categorías entre proveedores. Las opciones de horario se guardan por perfil y por tipo de catálogo, no por proveedor individual.
+
+- [Actualización firmada API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51386079381) correcta sobre 0.1.27 con intercambio de edición. No valida por sí sola el contenido de listas o perfiles existentes.
+- [Compilación y pruebas de la rama](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51385729193) correctas. Comprobados certificado, integridad ZIP, minSdk 26, paquete, ABI, presencia de ZXing y exclusión de VLC en Lite.
+- [Regresión API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51385725270) y [protocolo manual de funciones nuevas](docs/PROVEEDORES.md). El selector de documentos y los intervalos largos siguen pendientes de validación física.

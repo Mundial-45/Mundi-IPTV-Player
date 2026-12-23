@@ -70,3 +70,5 @@ El código de Mundi IPTV Player se distribuye bajo [GPLv3](LICENSE). Las bibliot
 
 - [Jellyfin media3-ffmpeg-decoder 1.5.0+1](https://github.com/jellyfin/jellyfin-androidx-media/tree/9bbeb8b73a05ec3f09751a6589cc87ce651585d6), GPLv3. El script build.sh especifica los decodificadores. Para reconstruir, clonar esa revisión con los submódulos [FFmpeg](https://github.com/FFmpeg/FFmpeg/tree/b98349b2055a93b2a22381bc1a4c09c229f2b3cb) y [Media3](https://github.com/androidx/media/tree/df887a942222914836081f868067960eb0149547) en las revisiones indicadas por git.
 - [OkHttp 4.12.0](https://github.com/square/okhttp/tree/parent-4.12.0) bajo Apache 2.0 y [Media3 datasource-okhttp y exoplayer-smoothstreaming 1.5.1](https://github.com/androidx/media/tree/1.5.1) bajo Apache 2.0.
+
+- ZXing core 3.5.3 (com.google.zxing:core), Apache License 2.0. Lectura local de QR desde imágenes. [Licencia](https://github.com/zxing/zxing/blob/zxing-3.5.3/LICENSE).

@@ -345,29 +345,6 @@ class Main:Activity() {
   }
  }
  var updating:Job?=null
- fun schedule(){
-  updating?.cancel()
-  val hours=prefs.getInt("hours",0)
-  if(hours==0)return
-  updating=scope.launch{
-   while(isActive){
-    val due=prefs.getLong("sync",0L)+hours*3600000L-System.currentTimeMillis()
-    if(due>0)delay(due)
-    val failures=withContext(Dispatchers.IO){
-     var errors=0
-     for(row in db.rows("SELECT id,label,addr,agent,ref,direct,xml FROM sources WHERE enabled=1")){
-      ensureActive()
-      if(row[5]=="0")runCatching{db.load(row[1],db.open(row[2]),db.open(row[3]),db.open(row[4]),row[0])}.onFailure{errors++}
-      if(db.hasGuide(row[0]))runCatching{db.reloadGuides(row[0])}.onFailure{errors++}
-     }
-     errors
-    }
-    prefs.edit().putLong("sync",System.currentTimeMillis()).apply()
-    if(failures>0)message(w[22]+" × "+failures)
-    refresh()
-   }
-  }
- }
  fun select(m:Int){if(mode!=m)selectedShelf=null;mode=m;page=0;refresh()}
  fun turn(i:Int){page+=if(i==items.size && page>0)-1 else 1;refresh()}
  fun refresh(){
@@ -550,6 +527,7 @@ class Main:Activity() {
  }
  override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
   super.onActivityResult(requestCode,resultCode,data)
+  if(requestCode==QR_IMAGE && resultCode!=RESULT_OK)return
   if(requestCode==901){
    data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let{search=it;browse();select(4)}
    return
@@ -559,6 +537,8 @@ class Main:Activity() {
   handleFile(requestCode,uri)
  }
  private fun handleFile(requestCode:Int,uri:Uri){
+  if(requestCode==LOGO_TREE){useLogoTree(uri);return}
+  if(requestCode==QR_IMAGE){readQr(uri);return}
   if(requestCode==82){backgroundImage(uri);return}
   if(requestCode in 46..47){
    form(w[requestCode]+" · 12+",listOf(w[38])){fields->
@@ -580,8 +560,8 @@ class Main:Activity() {
   }
  }
  fun add(){
-  menu(w[23],listOf("M3U / M3U8 · URL","M3U · "+w[9],w[10]+" · HLS / DASH / RTSP / RTMP / MP4","Xtream · get.php","Xtream API · "+w[0],"Xtream API · VOD")){i->
-   if(i==1)pick() else providerForm(i)
+  menu(w[23],listOf("M3U / M3U8 · URL","M3U · "+w[9],w[10]+" · HLS / DASH / RTSP / RTMP / MP4","Xtream · get.php","Xtream API · "+w[0],"Xtream API · VOD",tr("M3U · Imagen QR|M3U · QR image|M3U · Image QR|M3U · صورة QR"))){i->
+   when(i){1->pick();6->pickQr();else->providerForm(i)}
   }
  }
  fun sources(){

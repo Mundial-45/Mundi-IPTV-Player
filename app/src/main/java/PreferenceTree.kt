@@ -13,7 +13,7 @@ val pages=buildMap<String,Page>{
  page("categories",words[18],"plain moduleFav moduleRecent moduleResume adult cyclic")
  page("layout","Presentación de listas|List presentation|Présentation des listes|عرض القوائم","cards compact grid cyclic listRight width gap page")
  page("sort","Ordenación|Sort order|Tri|الترتيب","sort favFirst !restoreOrder")
- page("channels","Canales|Channels|Chaînes|القنوات","logos providerName numbers larger now position favNumbers unique noCountry wrap reverse")
+ page("channels","Canales|Channels|Chaînes|القنوات","logos !folder providerName numbers larger now position favNumbers unique noCountry wrap reverse")
  page("interface","Interfaz del reproductor|Player interface|Interface du lecteur|واجهة المشغل","@clock hudStyle @hud hideBuffer quality black")
  page("clock","Reloj durante el vídeo|Clock during playback|Horloge en lecture|ساعة الفيديو","corner seconds clockSize clock")
  page("hud","Menú y controles en pantalla|Player menu and HUD|Menu et commandes|قائمة وأدوات المشغل","bannerType bannerTime keepHud hud quality menuStyle timeout")
@@ -24,11 +24,11 @@ val pages=buildMap<String,Page>{
  page("letters","Teclado A–Z|Keyboard A–Z|Clavier A–Z|لوحة المفاتيح A–Z",('A'..'Z').joinToString(" "){"letter$it"})
  page("subtitles","Subtítulos|Subtitles|Sous-titres|الترجمة","cc ccStyle ccSize ccMargin")
  page("scale","Escala de vídeo|Video scale|Échelle vidéo|حجم الفيديو","aspect scale forceWide autoCrop cropLines grain !phone")
- page("media","Mediateca|Media library|Médiathèque|مكتبة الوسائط","resume askResume speed step vodBuffer previewSound !resume")
- page("guide",words[7],"#50 !reload !last #5 missing retention days shift window now next !clear")
+ page("media","Mediateca|Media library|Médiathèque|مكتبة الوسائط","syncLibrary resume askResume speed step vodBuffer previewSound !resume")
+ page("guide",words[7],"#50 syncGuide !reload !last #5 missing retention days shift window now next !clear")
  page("advanced","Ajustes avanzados|Extended settings|Réglages avancés|إعدادات متقدمة","#48 @manage @provider #33 !parent @backup pipHome @system @home @privacy #52")
  page("manage","Gestionar canales|Manage channels|Gérer les chaînes|إدارة القنوات","@categories @channels #17 !unused")
- page("provider","Ajustes de proveedor|Provider settings|Réglages du fournisseur|إعدادات المزود","hideSD unique !removeAffix !renameAffix fileLimit #5 #50")
+ page("provider","Ajustes de proveedor|Provider settings|Réglages du fournisseur|إعدادات المزود","hideSD unique !removeAffix !renameAffix fileLimit #5 #50 syncChannels syncLibrary syncGuide !refresh !reload")
  page("backup","Copia y restauración|Backup and restore|Sauvegarde et restauration|النسخ والاستعادة","#46 #47")
  page("system","Sistema|System|Système|النظام","shift navBar !agent !info !resetAll")
  page("home","Pantalla principal|Main screen|Écran principal|الرئيسية","navPosition columnsHome hints !shortcut !refresh @modules start showIp portrait")
@@ -37,6 +37,7 @@ val pages=buildMap<String,Page>{
 }
 val actions=mapOf(
  "resetAll" to tr("Restablecer ajustes del perfil|Reset profile settings|Réinitialiser les paramètres du profil|إعادة ضبط إعدادات الملف"),
+ "folder" to tr("Elegir carpeta de logotipos|Choose logo folder|Choisir le dossier de logos|اختيار مجلد الشعارات"),
  "shortcut" to tr("Acceso a otra aplicación|App shortcut|Raccourci application|اختصار تطبيق"),
  "language" to tr("Idioma de la aplicación|App language|Langue de l’application|لغة التطبيق"),
  "resetRemote" to tr("Restablecer mando|Reset remote|Réinitialiser la télécommande|إعادة ضبط التحكم"),
@@ -102,6 +103,7 @@ private fun Main.action(key:String,back:()->Unit){
     edit.apply()
    }.setNegativeButton(android.R.string.cancel,null).setOnDismissListener{back()}.show()
   "resetAll"->resetPreferences(back)
+  "folder"->pickLogoTree()
   "shortcut"->selectShortcut(back)
   "language"->chooseLanguage(back)
   "wallpaper"->chooseBackground(back)

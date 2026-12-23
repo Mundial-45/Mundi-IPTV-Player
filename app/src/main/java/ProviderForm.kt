@@ -22,7 +22,7 @@ fun Main.urlVisibility(field:EditText):CheckBox{
  }
 }
 
-fun Main.providerForm(kind:Int){
+fun Main.providerForm(kind:Int,prefill:String=""){
  val body=box()
  val scroll=ScrollView(this).apply{addView(body)}
  val advanced=box().apply{visibility=View.GONE}
@@ -35,6 +35,7 @@ fun Main.providerForm(kind:Int){
  val name=field(w[11])
  val address=field(if(kind>=3)"URL · https://…:8080" else "URL · https://…")
  body.addView(urlVisibility(address))
+ if(prefill.isNotBlank())address.setText(prefill)
  val user=if(kind>=3)field(w[39])else null
  val password=if(kind>=3)field(w[38]).apply{inputType=129}else null
  body.addView(CheckBox(this).apply{
