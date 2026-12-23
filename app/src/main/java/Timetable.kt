@@ -81,7 +81,9 @@ fun Main.timetable():AlertDialog{
     },params(1f))
    }
    table.addView(header)
-   for((row,events) in lines.take(8)){
+   for((row,provided) in lines.take(8)){
+    val virtual=provided.isEmpty() && enabled("timeSlots")
+    val events=if(virtual)timeSlots(start,end) else provided
     val line=box(false).apply{layoutDirection=View.LAYOUT_DIRECTION_LTR}
     val name=button(row[1]){dialog.dismiss();play(row[0])}.apply{
      setOnLongClickListener{channelGuide(row){dialog.dismiss()};true}
@@ -98,8 +100,8 @@ fun Main.timetable():AlertDialog{
      val part=segment(maxOf(begin,last),finish,start,end,axis)?:continue
      last=finish
      val title=time.format(Date(begin+shift))+" – "+time.format(Date(finish+shift))+"   "+event[2]
-     val cell=button(event[2]){
-      showProgramme(Programme(row,event)){dialog.dismiss()}
+     val cell=button(if(virtual)time.format(Date(begin+shift)) else event[2]){
+      showProgramme(Programme(row,event),virtual=virtual){dialog.dismiss()}
      }.apply{
       contentDescription=title
       setPadding(dp(3),0,dp(3),0)
@@ -128,9 +130,23 @@ fun Main.timetable():AlertDialog{
  control("★"){favorites=!favorites;pageNumber=0}
  control("▲"){pageNumber=(pageNumber-1).coerceAtLeast(0)}
  control("▼"){if(more)pageNumber++}
- dialog.setOnDismissListener{loading?.cancel()}
+ val existing=player
+ val prior=video.layoutParams
+ val preview=enabled("guidePreview") && existing!=null && !panel.isShown && resources.configuration.screenWidthDp>=700
+ fun restoreVideo(){
+  if(preview && player===existing && !panel.isShown)video.layoutParams=prior
+ }
+ dialog.setOnDismissListener{loading?.cancel();restoreVideo()}
  dialog.show()
- dialog.window?.setLayout(-1,-1)
+ if(preview){
+  val width=resources.displayMetrics.widthPixels
+  video.layoutParams=FrameLayout.LayoutParams(width/3,-1,Gravity.END)
+  dialog.window?.apply{
+   setGravity(Gravity.START)
+   setLayout(width-width/3,-1)
+   setDimAmount(0f)
+  }
+ }else dialog.window?.setLayout(-1,-1)
  if(opt("guideOpacity")>0){
   dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
   content.setBackgroundColor(Color.argb(listOf(255,230,204,179)[opt("guideOpacity")],8,20,39))

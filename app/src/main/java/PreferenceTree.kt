@@ -25,7 +25,7 @@ val pages=buildMap<String,Page>{
  page("subtitles","Subtítulos|Subtitles|Sous-titres|الترجمة","cc ccStyle ccSize ccMargin")
  page("scale","Escala de vídeo|Video scale|Échelle vidéo|حجم الفيديو","aspect scale forceWide autoCrop cropLines grain !phone")
  page("media","Mediateca|Media library|Médiathèque|مكتبة الوسائط","syncLibrary resume askResume speed step vodBuffer previewSound !resume")
- page("guide",words[7],"#50 syncGuide !reload !last #5 missing retention days pastGuide nextGuide guideOpacity shift window now next !clear")
+ page("guide",words[7],"#50 syncGuide !reload !last #5 missing retention days pastGuide nextGuide timeSlots guidePreview guideOpacity shift window now next !clear")
  page("advanced","Ajustes avanzados|Extended settings|Réglages avancés|إعدادات متقدمة","#48 @manage @provider #33 !parent @backup pipHome @system @home @privacy #52")
  page("manage","Gestionar canales|Manage channels|Gérer les chaînes|إدارة القنوات","@categories @channels #17 !unused")
  page("provider","Ajustes de proveedor|Provider settings|Réglages du fournisseur|إعدادات المزود","mergeGroups hideSD preferHD hideDelayed hideEvents unique !removeAffix !renameAffix fileLimit #5 #50 syncChannels syncLibrary syncGuide !refresh !reload")

@@ -53,3 +53,10 @@ internal fun Library.eventInfo(p:Programme,now:Long,defaultDays:Int,guard:String
  }.getOrNull()
  return EventInfo(mark,state?.get(0)=="1",state?.get(1)?.toLongOrNull()?:0L,followed,url,p.begin+days*DAY_MS)
 }
+
+internal fun timeSlots(start:Long,end:Long):List<Row>{
+ val label=tr("Franja sin EPG|Time slot without EPG|Créneau sans guide|فترة بلا دليل")
+ return (start until end step HALF_HOUR).take(48).map{
+  listOf(it.toString(),minOf(end,it+HALF_HOUR).toString(),label,"")
+ }
+}

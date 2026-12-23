@@ -47,7 +47,7 @@ internal fun Main.programmeResults(section:Int,query:String,close:()->Unit){
     ORDER BY $order LIMIT 150""",*args).map{Programme(it.take(6),it.drop(6))}
   }
   if(events.isEmpty())return@launch message(w[41])
-  menu(guideSections[section],events.map{it.title+" · "+it.channel[1]+"\n"+programLabel(it)}){showProgramme(events[it],close)}
+  menu(guideSections[section],events.map{it.title+" · "+it.channel[1]+"\n"+programLabel(it)}){showProgramme(events[it],close=close)}
  }
 }
 
@@ -64,12 +64,12 @@ internal fun Main.channelGuide(row:Row,close:()->Unit={}){
   if(events.isEmpty())return@launch message(w[41])
   val active=events.indexOfFirst{it.end>now}.let{if(it<0)events.lastIndex else it}
   menu(row[1],events.map{(if(now in it.begin until it.end)"▶ " else "")+it.title+"\n"+programLabel(it)},active){
-   showProgramme(events[it],close)
+   showProgramme(events[it],close=close)
   }
  }
 }
 
-internal fun Main.showProgramme(p:Programme,close:()->Unit={}){
+internal fun Main.showProgramme(p:Programme,virtual:Boolean=false,close:()->Unit={}){
  scope.launch{
   val now=guideTime()
   val info=withContext(Dispatchers.IO){db.eventInfo(p,now,archiveDays[opt("days")],limitSql())}?:return@launch message(w[41])
@@ -97,6 +97,7 @@ internal fun Main.showProgramme(p:Programme,close:()->Unit={}){
   }
   action("▶ "+w[0]){close();play(p.id)}
   fun change(block:()->Unit){scope.launch{withContext(Dispatchers.IO){block()};message("✓")}}
+  if(virtual){dialog.show();return@launch}
   if(p.begin>now)action((if(reminder==null)"＋ " else "− ")+guideSections[5]){
    toggleAlert(info.mark,p.begin+corrections[opt("shift")]*60000L,reminder)
   }

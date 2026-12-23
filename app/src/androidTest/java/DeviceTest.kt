@@ -49,11 +49,17 @@ class DeviceTest {
 
     options.forEach{option->prefs.edit().putInt("opt."+option.key,option.choices.lastIndex).apply()}
     prefs.edit().putInt("opt.grid",2).putInt("opt.sleep",1).apply()
+    val mark=Mark("1","demo",10000,"Test")
+    db.changeMark(mark,"saved",1)
+    db.changeMark(mark,"pos",12345)
+    db.exec("INSERT INTO follows VALUES('Test')")
     val out=java.io.ByteArrayOutputStream()
     db.export(out,pass,prefs)
     prefs.edit().clear().apply()
     db.exec("DELETE FROM media")
     db.restore(out.toByteArray().inputStream(),pass,prefs)
+    assertEquals(listOf("1","12345"),db.rows("SELECT saved,pos FROM marks").single())
+    assertEquals("Test",db.rows("SELECT title FROM follows").single()[0])
     val source=db.rows("SELECT id,reader,flatList FROM sources").single()
     assertEquals(listOf("2","1"),source.drop(1))
     assertEquals("X-Test: demo",db.secret(source[0],"attributes"))
@@ -73,7 +79,7 @@ class DeviceTest {
   ServerSocket(0,1,java.net.InetAddress.getByName("127.0.0.1")).use{server->
    val url="http://127.0.0.1:${server.localPort}/"
    val data=listOf("302","#EXTM3U\n#EXTINF:-1 tvg-id=\"demo\",Demo\ndemo.ts\n",
-    """<tv><programme channel="demo" start="20260101000000 +0000" stop="20260101010000 +0000"><title>Demo</title></programme></tv>""")
+    """<tv><programme channel="demo" start="20260101000000 +0000" stop="20260101010000 +0000"><title>Demo</title><date>20240101</date><rating><value>12+</value></rating></programme></tv>""")
    thread(isDaemon=true){
     for(body in data+listOf(data.last(),data.last().replace("Demo","Extra").replace("demo","extra")))(try{server.accept()}catch(e:java.net.SocketException){if(server.isClosed) return@thread else throw e}).use{socket->
      val input=socket.getInputStream().bufferedReader()
@@ -90,6 +96,7 @@ class DeviceTest {
     db.guide(row[0],url)
     db.guide(row[0],url+"two",2)
     assertEquals(2,db.rows("SELECT title FROM guide WHERE src=?",row[0]).size)
+    assertEquals("2024 · 12+",db.rows("SELECT details FROM guide WHERE epg='demo' AND src=?",row[0]).single()[0])
     val time=db.rows("SELECT min(beginAt) FROM guide WHERE src=?",row[0]).single()[0].toLong()
     db.timeOffset(row[0],30)
     assertEquals(time+1800000,db.rows("SELECT min(beginAt) FROM guide WHERE src=?",row[0]).single()[0].toLong())
@@ -189,6 +196,29 @@ class ProviderFiltersTest {
     assertEquals(3,db.shelves(false,guard,true).first{it.name=="Sport"}.count)
     db.exec("UPDATE sources SET enabled=0 WHERE id=2")
     assertEquals(2,db.shelves(false,guard,true).single().count)
+   }
+  }finally{ctx.deleteDatabase("mundi"+name)}
+ }
+}
+
+class ReplayDatabaseTest{
+ @Test fun actualTemplate(){
+  val ctx=InstrumentationRegistry.getInstrumentation().targetContext
+  val name=java.util.UUID.randomUUID().toString()
+  try{
+   Library(ctx,name).use{db->
+    db.load("Demo","https://example.invalid/live","","",direct=true)
+    db.exec("UPDATE media SET epg='tv',replay=?",db.seal("https://example.invalid/{utc}/{duration}"))
+    val row=db.rows("SELECT id,title,genre,fav,src,epg FROM media").single()
+    val p=Programme(row,listOf("100000","160000","Demo","Test"))
+    val first=db.eventInfo(p,200000,1,"")!!
+    assertEquals("https://example.invalid/100/60",first.link)
+    db.changeMark(first.mark,"pos",40000)
+    assertEquals(40000L,db.eventInfo(p,200000,1,"")!!.position)
+    db.exec("UPDATE sources SET archiveMode=1")
+    assertNull(db.eventInfo(p,200000,1,"")!!.link)
+    db.exec("UPDATE sources SET enabled=0")
+    assertNull(db.eventInfo(p,200000,1,""))
    }
   }finally{ctx.deleteDatabase("mundi"+name)}
  }
