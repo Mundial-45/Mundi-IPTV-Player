@@ -293,3 +293,5 @@ SQLite 10 añade marcadores, seguimiento, avisos e índice temporal. Copia cifra
 | Conservar lista ante fallo de actualización | 90 % | Transacción y validación de respuesta, formato y reducción de canales. Los truncamientos válidos sin señal HTTP y pérdidas inferiores al 25 % pueden pasar inadvertidos. Pendiente TCL físico. |
 
 54 pruebas unitarias sin fallos, lint y compilación local de cuatro APK con la firma anterior. Pruebas de Android 8 en [emuladores](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51435785565) y [actualización](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51435994888).
+
+Resultado en API 26. Pasaron Lite y los emuladores de 720 y 1080, incluida la conservación de canales, favorito e historial ante cuatro respuestas defectuosas. Pasó la actualización desde 0.1.30 sin desinstalar y el cambio posterior a Lite.
