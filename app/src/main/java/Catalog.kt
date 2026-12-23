@@ -8,14 +8,20 @@ import android.view.*
 import android.widget.*
 
 data class Shelf(val source:String,val category:String,val provider:String,val count:Int){
+ fun matches(src:String?,genre:String?)=if(source=="0")category==genre?.trim() else source==src && category==genre
+ val condition get()=if(source=="0")"s.flatList=0 AND trim(m.genre)=?" else "m.src=? AND (s.flatList=1 OR m.genre=?)"
+ val args get()=if(source=="0")arrayOf(category) else arrayOf(source,category)
  val name get()=category.ifBlank{tr("Sin grupo|Ungrouped|Sans groupe|بدون مجموعة")}
 }
 
-fun Library.shelves(movie:Boolean,guard:String):List<Shelf> =
- rows("""SELECT m.src,CASE WHEN s.flatList=1 THEN '' ELSE m.genre END,s.label,count(*) FROM media m JOIN sources s ON m.src=s.id
+fun Library.shelves(movie:Boolean,guard:String,merge:Boolean=false):List<Shelf>{
+ val source=if(merge)"CASE WHEN s.flatList=0 AND trim(m.genre)<>'' THEN 0 ELSE m.src END" else "m.src"
+ val category=if(merge)"trim(m.genre)" else "m.genre"
+ return rows("""SELECT $source,CASE WHEN s.flatList=1 THEN '' ELSE $category END,min(s.label),count(*) FROM media m JOIN sources s ON m.src=s.id
    WHERE s.enabled=1 AND m.hidden=0 AND m.movie=? $guard
-   GROUP BY m.src,2 ORDER BY m.src,min(coalesce(m.ordinal,m.id))""",if(movie)"1" else "0")
- .map{Shelf(it[0],it[1],it[2],it[3].toInt())}
+   GROUP BY 1,2 ORDER BY min(m.src),min(coalesce(m.ordinal,m.id))""",if(movie)"1" else "0")
+ .map{Shelf(it[0],it[1],if(it[0]=="0")"" else it[2],it[3].toInt())}
+}
 
 fun Main.card(active:Boolean=false,light:Boolean=false):StateListDrawable{
  fun fill(hex:String)=GradientDrawable().apply{
@@ -58,7 +64,7 @@ fun Main.showShelves(data:List<Shelf>){
   override fun getView(i:Int,recycled:View?,parent:ViewGroup):View{
    val item=data[i]
    return ((recycled as? TextView)?:TextView(this@showShelves)).apply{
-    text=item.name+"   · "+item.count+if(multi)"\n"+item.provider else ""
+    text=item.name+"   · "+item.count+if(multi && item.provider.isNotEmpty())"\n"+item.provider else ""
     textSize=(prefs.getInt("size",18)-2).coerceIn(13,20)*catalogZoom
     minHeight=dp(52)
     gravity=Gravity.CENTER_VERTICAL

@@ -57,7 +57,8 @@ fun Main.applyOptions(keys:Set<String>){
  if("history" in keys && !enabled("history"))prefs.edit().remove("last").apply()
  if(keys.any{it=="portrait" || it=="navBar"})applySystem()
  if(keys.any{it in listOf("width","preview","listRight")} && player!=null && panel.visibility==View.VISIBLE)browse()
- if("page" in keys || "sort" in keys)page=0
+ if("mergeGroups" in keys)selectedShelf=null
+ if("mergeGroups" in keys || "page" in keys || "sort" in keys)page=0
  if(keys.any{it in listOf("buffer","vodBuffer","clean","software","fallback","step","softAudio","stall")})
   message(tr("Se aplicará al abrir otra emisión|Applies to the next stream|Au prochain flux|عند البث التالي"))
  if(keys.any{it in listOf("aspect","forceWide","audioLang","cc","mono","max","speed","keep","hud","bitrate")})configurePlayer()

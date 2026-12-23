@@ -351,15 +351,15 @@ class Main:Activity() {
   fetching?.cancel()
   fetching=scope.launch{
    val flat=enabled("plain")
-   val shelves=if(mode in 0..1 && !flat)withContext(Dispatchers.IO){db.shelves(mode==1,limitSql())}else emptyList()
+   val shelves=if(mode in 0..1 && !flat)withContext(Dispatchers.IO){db.shelves(mode==1,limitSql(),enabled("mergeGroups"))}else emptyList()
    showShelves(shelves)
    val shelf=selectedShelf
    val filter=when(mode){
-    0,1->if(flat)"movie=$mode" else "movie=$mode AND m.src=? AND (s.flatList=1 OR genre=?)";2->"fav=1";3->"seen>0";42->"movie=1 AND pos>0"
+    0,1->if(flat)"movie=$mode" else "movie=$mode AND ${shelf?.condition?:"0"}";2->"fav=1";3->"seen>0";42->"movie=1 AND pos>0"
     4->"(m.title LIKE ? OR genre LIKE ? OR EXISTS(SELECT 1 FROM guide g WHERE g.src=m.src AND g.epg=m.epg AND g.title LIKE ?))"
     18->"genre=?";else->"1"
    }
-   val args=when(mode){0,1->if(flat)emptyArray() else arrayOf(shelf?.source?:"-1",shelf?.category.orEmpty());4->Array(3){"%$search%"};18->arrayOf(genre);else->emptyArray()}
+   val args=when(mode){0,1->if(flat)emptyArray() else shelf?.args?:emptyArray();4->Array(3){"%$search%"};18->arrayOf(genre);else->emptyArray()}
    stylePanel()
    overlay()
    val cards=opt("cards")
@@ -401,7 +401,7 @@ class Main:Activity() {
      val range=if(mode==0 && row[10].isNotBlank())timeFormat.format(java.util.Date(row[10].toLong()+shift))+" – "+timeFormat.format(java.util.Date(row[11].toLong()+shift))+"   " else ""
      if(enabled("now"))add(range+row[6].ifBlank{if(enabled("missing"))"— XMLTV" else ""})
      if(enabled("next") && row[9].isNotEmpty())add("→ "+row[9])
-     if(shelf==null && enabled("sources"))add(row[7])
+     if((shelf==null || shelf.source=="0") && enabled("sources") && opt("providerName")==0)add(row[7])
     }.filter(String::isNotEmpty)
     val title=trimChannel(if(enabled("noCountry"))stripCountry(row[1]) else row[1],affix)
     num+(if(row[3]=="1")"★  " else "")+channelLabel(title,row[7],opt("providerName"))+if(extra.isEmpty() || !enabled("description"))"" else "\n"+extra.joinToString("  ·  ")

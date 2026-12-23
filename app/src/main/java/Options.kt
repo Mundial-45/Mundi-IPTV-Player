@@ -208,6 +208,7 @@ val options=buildList {
  addOption(5,"navBar","Ocultar barra de navegación|Hide navigation bar|Masquer la barre de navigation|إخفاء شريط التنقل",toggle,0)
  addOption(5,"portrait","Vertical en teléfono|Phone portrait mode|Mode portrait sur téléphone|الوضع العمودي للهاتف",toggle,0)
  addOption(5,"showIp","Mostrar IP local|Show local IP|Afficher IP locale|عرض العنوان المحلي",toggle,0)
+ addOption(0,"mergeGroups","Combinar categorías del mismo nombre|Merge categories by name|Fusionner les catégories de même nom|دمج الفئات المتطابقة")
  addOption(5,"hideSD","Ocultar canales marcados SD|Hide channels marked SD|Masquer les chaînes SD|إخفاء قنوات SD",toggle,0)
  addOption(5,"fileLimit","Límite M3U|M3U size limit|Taille limite M3U|حد حجم القائمة",listOf(auto,"10 MB","25 MB","50 MB","100 MB","150 MB","250 MB"),0)
  addOption(5,"moduleLive","TV en directo|Live TV|Direct|مباشر",toggle,1)
