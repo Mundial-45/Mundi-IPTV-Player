@@ -187,7 +187,7 @@ Barra automática, lateral o inferior con 3–8 columnas, acceso a otra aplicaci
 
 ### Canales y guía de Directo
 
-En Ajustes → Ajustes de listas → Canales, activa los logotipos HTTPS y elige qué origen se consulta primero. Actualiza la lista y XMLTV para importar los enlaces. Las imágenes se descargan al mostrar cada fila, sin reenviar las cabeceras del proveedor. El servidor de imágenes verá tu IP. Puedes añadir el proveedor al principio o al final del nombre. Ordenación admite frecuencia de uso con el historial habilitado. Al borrar recientes se borran los contadores.
+En Ajustes → Ajustes de listas → Canales, activa los logotipos HTTP o HTTPS y elige qué origen se consulta primero. Actualiza la lista y XMLTV para importar los enlaces. Las imágenes se descargan al mostrar cada fila, sin reenviar las cabeceras del proveedor. El servidor de imágenes verá tu IP. Puedes añadir el proveedor al principio o al final del nombre. Ordenación admite frecuencia de uso con el historial habilitado. Al borrar recientes se borran los contadores.
 
 Con OK abre Directo. El foco cambia la guía sin sintonizar. Arriba se muestran el programa actual, horas, progreso y descripción ampliable. Debajo se muestran hasta cuatro emisiones con horario. OK en otro canal inicia el cambio. Atrás cancela.
 
@@ -245,3 +245,9 @@ En **Ajustes → Guía → Fuentes EPG**, elige el proveedor. También puedes ab
 **EPG automática del proveedor** aparece cuando se reconoce el enlace. La aplicación cambia el segmento de ruta /m3u/ por /xml/ o la extensión .m3u o .m3u8 por .xml. Conserva el dominio y los parámetros. En Xtream de directo usa xmltv.php con la cuenta del proveedor. Desmarca la opción para dejar de consultarla. Al añadir una lista puedes desactivarla en Ajustes avanzados antes de guardarla. En listas existentes se aplica al guardar o al actualizar la guía. Se mantienen los cinco enlaces manuales. Si coinciden canal, inicio y fin, se da prioridad al manual, después al automático y luego a las guías públicas en el orden mostrado.
 
 **Protección de la caché**. Las actualizaciones automáticas y manuales preparan la lista antes de reemplazar los datos. Si la descarga falla, llega vacía, es parcial HTTP 206 o termina con una ficha sin enlace, Mundi conserva la lista anterior. También rechaza una caída de al menos el 25 % de canales de directo en la misma URL. Este umbral puede rechazar reducciones reales y no detecta todos los cortes. La caché conserva los datos de canales, no el vídeo. La reproducción sigue necesitando conexión.
+
+## Iconos de inicio en 0.1.32
+
+La barra izquierda y la cuadrícula compacta muestran el nombre bajo el icono al mover el foco con el mando. Para recuperar el acceso directo a **Fuentes**, desactivado por defecto, abre **Ajustes → Ajustes avanzados → Pantalla principal → Módulos habilitados → Fuentes en inicio**. También puedes gestionar tus listas desde **Ajustes → Fuentes**.
+
+Se admiten logotipos HTTP y HTTPS sin credenciales en la autoridad de la URL. Utiliza HTTPS cuando esté disponible. HTTP expone la ruta de la imagen a la red y permite alterar la respuesta.
