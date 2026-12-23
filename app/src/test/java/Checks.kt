@@ -248,7 +248,8 @@ class ChannelChecks {
  @org.junit.Test fun labelsAndIcons(){
   check(channelLabel("TV","Demo",1)=="Demo · TV")
   check(channelLabel("TV","Demo",2)=="TV · Demo")
-  check(logoUrl("http://demo.invalid/icon","")=="")
+  check(logoUrl("http://demo.invalid/icon","")=="http://demo.invalid/icon")
+  check(logoUrl("ftp://demo.invalid/icon","")=="")
   check(logoUrl("https://user@demo.invalid/icon","")=="")
   playlist("#EXTM3U\n#EXTINF:-1 tvg-logo=\"tv.png\",TV\nstream".reader(),"https://demo.invalid/list"){
    check(it.logo=="https://demo.invalid/tv.png")

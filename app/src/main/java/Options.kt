@@ -223,6 +223,7 @@ val options=buildList {
  addOption(5,"moduleGuide","Guía en inicio|Guide on home|Guide à l’accueil|الدليل في الرئيسية",toggle,1)
  addOption(5,"moduleVod","Mediateca en inicio|Library on home|Médiathèque à l’accueil|المكتبة في الرئيسية",toggle,1)
  addOption(5,"moduleFav","Favoritos en inicio|Favorites on home|Favoris à l’accueil|المفضلة في الرئيسية",toggle,1)
+ addOption(5,"moduleSources","Fuentes en inicio|Sources on home|Sources à l’accueil|المصادر في الرئيسية",toggle,0)
  addOption(5,"moduleRecent","Recientes en inicio|Recent on home|Récents à l’accueil|الأخيرة في الرئيسية",toggle,0)
  addOption(5,"moduleResume","Continuar en inicio|Resume on home|Reprendre à l’accueil|متابعة في الرئيسية",toggle,0)
 }

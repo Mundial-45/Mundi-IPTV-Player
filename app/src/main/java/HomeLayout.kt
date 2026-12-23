@@ -21,16 +21,16 @@ internal fun Main.finishTabs(){
  val app=prefs.getString("shortcut",null)
  if(app!=null){
   val title=prefs.getString("shortcutLabel",null)?:"App"
-  tabs.addView(tab(if(leftBar())"↗" else title){
+  tabs.addView(tab(title){
    if(restricted())return@tab message("🔒")
    runCatching{startActivity(Intent(Intent.ACTION_MAIN).setComponent(ComponentName.unflattenFromString(app)!!))}
     .onFailure{message(w[22])}
   }.apply{contentDescription=title;tooltipText=title})
+  if(leftBar())showNavIcon(tabs.getChildAt(tabs.childCount-1) as TextView,10)
  }
  if(tabs is GridLayout){
   val cols=(tabs as GridLayout).columnCount
   val compact=resources.configuration.screenWidthDp/cols<90
-  val icons=listOf("☰","▣","★","▦","▶","⌕","＋","⚙","◷","↻","↗")
   for(i in 0 until tabs.childCount){
    val cell=tabs.getChildAt(i) as TextView
    cell.contentDescription=cell.text
@@ -38,7 +38,6 @@ internal fun Main.finishTabs(){
    cell.isSingleLine=true
    cell.ellipsize=android.text.TextUtils.TruncateAt.END
    cell.textSize=if(compact)20f else 14f
-   if(compact)cell.text=icons[i]
    cell.setPadding(dp(2),0,dp(2),0)
    cell.layoutParams=GridLayout.LayoutParams().apply{
     columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f)
@@ -46,6 +45,7 @@ internal fun Main.finishTabs(){
     height=dp(48)
     setMargins(dp(2),dp(2),dp(2),dp(2))
    }
+   if(compact)showNavIcon(cell,i)
   }
  }
  if(enabled("hints"))panel.addView(TextView(this).apply{

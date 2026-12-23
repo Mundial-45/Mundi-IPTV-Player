@@ -84,6 +84,6 @@ internal fun logoUrl(value:String,base:String):String{
  return runCatching{
   val uri=URI(value.replace(" ","%20"))
   val absolute=if(uri.isAbsolute)uri else URI(base).resolve(uri)
-  absolute.takeIf{it.scheme=="https" && it.host!=null && it.userInfo==null}?.toString().orEmpty()
+  absolute.takeIf{(it.scheme=="http" || it.scheme=="https") && it.host!=null && it.userInfo==null}?.toString().orEmpty()
  }.getOrDefault("")
 }
