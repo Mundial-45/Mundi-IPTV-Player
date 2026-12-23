@@ -25,7 +25,7 @@ Media3 también admite SmoothStreaming y el decodificador FFmpeg de audio como a
 
 ## Inicio del directo en 0.1.21
 
-La edición completa selecciona VLC una vez al abrir cada perfil tras la actualización. Las excepciones de canal y proveedor siguen teniendo prioridad. Puedes volver a seleccionar Media3 o Android. Para el archivo de la guía se usa Media3.
+La edición completa selecciona VLC una vez al abrir cada perfil tras la actualización. Para dar prioridad al canal y al proveedor, desactiva Priorizar lector global. Puedes volver a seleccionar Media3 o Android. Para el archivo de la guía se usa Media3.
 
 Con lector fijo, la selección global explícita tiene prioridad sobre preferencias guardadas por canal y proveedor. Un error mantiene el lector manual elegido durante los reintentos. Solo Automático permite pasar de Fast a Classic. El número de reintentos es configurable entre 0 y 30. La espera inicial admite 5, 8, 12 o 20 segundos.
 

@@ -230,3 +230,10 @@ Barra automática, lateral o inferior con 3–8 columnas, acceso a otra aplicaci
 |Frecuencia de uso|Parcial|80 %|JVM de ordenación|Comprobar contadores con fuentes reales|
 
 La migración 8 añade dos direcciones de imágenes cifradas y un contador. Tras restaurar una copia hay que volver a actualizar los orígenes para regenerar los logotipos. Los contadores son locales. Siguen pendientes Stalker, QR y filtros avanzados de calidad y eventos.
+
+### Validación de 0.1.27
+
+- 42 pruebas JVM correctas en Lite, lint y compilación local. Las cuatro variantes tienen el certificado de la versión anterior.
+- [Actualización en Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51273334470) correcta de 0.1.26 a 0.1.27, cambio a Lite y regreso a completa. Se comprobaron arranque, identidad de instalación y persistencia de un permiso del sistema. La prueba no verifica listas privadas.
+- [Navegación](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51272357967) correcta en emulación, incluida la barra inferior.
+- Recorte automático de bandas y resolución preferida en Media3, 80 % estimado. Pruebas JVM de bordes y frecuencias. Falta validar PixelCopy y cambios físicos de pantalla en TCL.

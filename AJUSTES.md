@@ -175,7 +175,7 @@ En **Reproductor** puedes activar por separado gestos opcionales. Desliza vertic
 
 Elige un lector en **Ajustes → Reproductor → Lector interno**. Con **Priorizar lector global** activo, la elección explícita prevalece sobre canal y proveedor. Si lo desactivas se recupera su prioridad habitual. Los reintentos conservan el lector. Únicamente **Automático** permite pasar de Fast a Classic al fallar el inicio. La selección manual puntual sigue disponible. El archivo usa Media3.
 
-**Mundi Live+** usa Media3 y vuelve al borde del directo hasta tres veces por instancia si se queda fuera de su ventana. Tras 60 segundos desde la preparación del canal vuelve a disponer de los intentos configurados. **Ajustar frecuencia** es opcional para Media3. Solo solicita un modo de la misma resolución y restaura la preferencia del sistema al salir.
+**Mundi Live+** usa Media3 y vuelve al borde del directo hasta tres veces por instancia si se queda fuera de su ventana. Tras 60 segundos desde la preparación del canal vuelve a disponer de los intentos configurados. **Ajustar frecuencia** es opcional para Media3. Por defecto solicita un modo de la misma resolución y restaura la preferencia del sistema al salir.
 
 **Reproductor → Escala** incluye corrección 16∶9, ampliación vertical para retirar líneas de los bordes y textura de grano estática en Media3. **Audio con pantalla apagada** activa una notificación en Media3. Apaga la pantalla mientras reproduce, sin salir de la aplicación. Esta opción no mantiene abierta una sesión parental desbloqueada. La sesión multimedia permite cambiar de canal y detener, o reproducir y pausar contenido bajo demanda.
 
