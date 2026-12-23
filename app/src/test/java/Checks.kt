@@ -106,7 +106,7 @@ class GuideChecks {
   assertEquals("hh:mm:ss a",clockPattern(true,true))
   assertEquals(keyNames.indices.toSet(),remoteOrder.toSet())
   assertEquals(shortNames.size,remoteCodes.distinct().size)
-  assertEquals(29,remoteDefaults.size)
+  assertEquals(46,remoteDefaults.size)
   for(i in listOf(9,12,13))assertEquals(10,choice("key$i",-1))
   assertEquals(5,choice("key23",-1))
   assertEquals(9,buttonIndex(66))

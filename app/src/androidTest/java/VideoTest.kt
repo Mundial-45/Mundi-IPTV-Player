@@ -248,7 +248,7 @@ class VideoTest {
         for(kind in 0..1)assertTrue(a.dispatchKeyEvent(android.view.KeyEvent(t,t+kind*elapsed,kind,code,0)))
        }
        press(186,10)
-       assertFalse(player.playWhenReady)
+       assertTrue(player.playWhenReady)
        press(186,10)
        assertTrue(player.playWhenReady)
        a.prefs.edit().putInt("opt.key9",9).putInt("opt.key23",13).apply()
@@ -256,7 +256,7 @@ class VideoTest {
        assertTrue(a.muted)
        assertTrue(player.playWhenReady)
        press(23,10)
-       assertFalse(player.playWhenReady)
+       assertTrue(player.playWhenReady)
        press(23,10)
        press(23,2000)
        assertFalse(a.muted)
@@ -445,9 +445,11 @@ class VideoTest {
         awaitState("persistent error after last retry engine=$engine"){
          val text=it.notice?.text.toString()
          sameEngine(it) && instance(it)===original && it.notice?.isShown==true &&
-          "EOF" in text && "▶" in text && !it.panel.isShown && base !in text
+          "EOF" in text && "↻" in text && !it.panel.isShown && base !in text
         }
-        key(126)
+        key(23)
+        awaitState("choose failed channel"){it.liveWindow?.window?.decorView?.findViewWithTag<android.widget.ListView>("live-list")?.selectedView!=null}
+        key(23)
         awaitState("manual retry engine=$engine"){
          it.notice==null && sameEngine(it) && instance(it)!==original && advancing(it)
         }

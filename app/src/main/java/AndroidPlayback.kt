@@ -22,11 +22,13 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
      WHERE m.id=? AND s.enabled=1 AND m.hidden=0 ${limitSql()}""",id).firstOrNull()?.let{it.take(3).map(db::open)+it[3]}
    }?:run{browse();return@launch message(w[41])}
    val dialog=ReaderDialog(this@androidPlayback,1)
+   dialog.live=details[3]=="0"
    val container=FrameLayout(this@androidPlayback).apply{setBackgroundColor(Color.BLACK)}
    val screen=VideoView(this@androidPlayback)
    screen.tag="native-playback"
    val spinner=ProgressBar(this@androidPlayback)
    container.addView(screen,FrameLayout.LayoutParams(-1,-1,Gravity.CENTER))
+   bindGestures(screen,screen,dialog)
    dialog.spinner=spinner
    container.addView(spinner,FrameLayout.LayoutParams(-2,-2,Gravity.CENTER))
    dialog.setContentView(container)
@@ -35,7 +37,7 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
    controller.setMediaPlayer(screen)
    screen.setOnClickListener{if(details[3]=="1")dialog.toggleBar() else livePanel()}
    screen.setOnLongClickListener{clearBanner();dialog.toggleBar();true}
-   dialog.toggleBar={if(controller.isShowing)controller.hide() else controller.show()}
+   dialog.toggleBar={if(dialog.live)dialog.perform(35) else if(controller.isShowing)controller.hide() else controller.show()}
    dialog.toolbarVisible={controller.isShowing}
    dialog.readerAction={action->
     when(action){

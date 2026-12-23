@@ -22,3 +22,17 @@ class RecoveryTest {
   assertEquals(500L,retryDelay(7,1))
  }
 }
+
+class ControlsTest {
+ @Test fun retrySettingPreservesPriorCounts(){
+  assertEquals(listOf(0,1,2,3,5,8),(0..5).map{choice("retries",it)})
+  for(n in 0..30)assertEquals(n,choice("retries",storedChoice("retries",n)))
+  assertEquals(3,choice("retries",-1))
+ }
+ @Test fun liveKeys(){
+  assertTrue(listOf(9,11,12,21,22,39,44).all(::transportAction))
+  assertFalse(listOf(1,2,3,5,10,20,23).any(::transportAction))
+  assertEquals(shortNames.indices.toSet(),heldKeys.toSet())
+  assertEquals(listOf(-1,0,1),listOf(.1f,.5f,.9f).map(::tapChannel))
+ }
+}

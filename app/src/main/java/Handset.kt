@@ -24,7 +24,6 @@ fun buttonIndex(code:Int)=when(code){
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class Handset(private val main:Main,private val dialog:ReaderDialog?=null){
  private fun send(action:Int){
-  if(action==9 && main.retryChannel!=null){main.retryChannel?.invoke();return}
   if(dialog==null)main.runRemote(action) else dialog.perform(action)
  }
  private val timer=android.os.Handler(android.os.Looper.getMainLooper())
@@ -51,10 +50,8 @@ class Handset(private val main:Main,private val dialog:ReaderDialog?=null){
  fun handle(e:KeyEvent,pass:(KeyEvent)->Boolean):Boolean{
   val i=buttonIndex(e.keyCode)
   if(!active())return false
-  if(main.retryChannel!=null && e.keyCode in listOf(KEYCODE_MEDIA_PLAY,KEYCODE_MEDIA_PLAY_PAUSE)){
-   if(e.action==ACTION_DOWN && e.repeatCount==0)main.retryChannel?.invoke()
-   return true
-  }
+  if(main.isLive() && e.keyCode in listOf(KEYCODE_MEDIA_PLAY,KEYCODE_MEDIA_PAUSE,KEYCODE_MEDIA_PLAY_PAUSE,KEYCODE_MEDIA_FAST_FORWARD,KEYCODE_MEDIA_REWIND)
+    && (i<0 || main.opt("key$i")==0 && main.opt("key"+(shortNames.size+heldKeys.indexOf(i)))==0))return true
   if(e.action==ACTION_DOWN && e.repeatCount==0 && i!=13)main.historyDown=false
   if(e.keyCode in KEYCODE_A..KEYCODE_Z && e.hasNoModifiers()){
    val letter=main.opt("letter"+('A'+(e.keyCode-KEYCODE_A)))
@@ -69,7 +66,7 @@ class Handset(private val main:Main,private val dialog:ReaderDialog?=null){
   if(!wait && action==0)return false
   if(e.action==ACTION_DOWN){
    if(e.repeatCount>0){
-    if(action==14 || action==15)send(action)
+    if(!wait && (action==14 || action==15))send(action)
     return true
    }
    cancel()
@@ -94,6 +91,7 @@ class Handset(private val main:Main,private val dialog:ReaderDialog?=null){
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun Main.runRemote(action:Int){
+ if(isLive() && transportAction(action))return
  val p=player
  val id=current
  when(action){
@@ -105,7 +103,7 @@ fun Main.runRemote(action:Int){
   10->livePanel()
   6,20->{browse();select(if(action==6)2 else 3)}
   7,23,24,40,44->scope.launch{
-   if(action==24)video.showController()
+   if(action==24 && video.useController)video.showController()
    val now=guideTime()
    val row=withContext(Dispatchers.IO){
     db.rows("SELECT id,title,genre,fav,src,epg FROM media WHERE id=?",id).firstOrNull()
@@ -240,6 +238,7 @@ fun jumpMillis(action:Int)=when(action){11->-10000L;12->10000L;21->-20000L;else-
 class ReaderDialog(private val host:Main,val engine:Int):
  android.app.Dialog(host,android.R.style.Theme_Material_NoActionBar_Fullscreen){
  private val keys=Handset(host,this)
+ var live=false
  var spinner:android.view.View?=null
  var beforeSwitch:()->Unit={}
  var toggleBar:()->Unit={}
@@ -270,6 +269,7 @@ class ReaderDialog(private val host:Main,val engine:Int):
  }
  fun perform(action:Int){
   with(host){
+   if(live && transportAction(action))return
    when(action){
     1,2->zap(if(action==1)1 else -1,engine)
     3->if(previous.isNotEmpty())play(previous,forcedEngine=engine) else message(w[41])
@@ -286,7 +286,7 @@ class ReaderDialog(private val host:Main,val engine:Int):
      }else audio.adjustStreamVolume(stream,when(action){13->android.media.AudioManager.ADJUST_TOGGLE_MUTE;14->android.media.AudioManager.ADJUST_RAISE;else->android.media.AudioManager.ADJUST_LOWER},android.media.AudioManager.FLAG_SHOW_UI)
     }
     35->{
-     val actions=listOf(1,2,9,10,6,18,34,8)
+     val actions=listOf(1,2,9,10,6,18,34,8).filterNot{live && transportAction(it)}
      menu(quickTitle,actions.map{remoteActions[it]}){perform(actions[it])}
     }
     4,17->message(w[41])

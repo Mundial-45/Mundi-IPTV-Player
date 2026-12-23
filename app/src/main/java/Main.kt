@@ -99,7 +99,7 @@ class Main:Activity() {
   val dialog=Dialog(this,android.R.style.Theme_Material_NoActionBar)
   val playerMenu=title.contains(" fps · ")
   val menuMode=if(playerMenu)opt("menuStyle") else 0
-  if(playerMenu && enabled("keepHud")){video.controllerShowTimeoutMs=0;video.showController()}
+  if(playerMenu && video.useController && enabled("keepHud")){video.controllerShowTimeoutMs=0;video.showController()}
   if(playerMenu)dialog.setOnDismissListener{video.controllerShowTimeoutMs=timeouts[opt("hud")]*1000}
 
   val mobile=resources.configuration.screenWidthDp<600
@@ -203,7 +203,8 @@ class Main:Activity() {
   video=PlayerView(this)
   video.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
   video.useController=false
-  video.setOnLongClickListener{wheel();true}
+  video.setOnLongClickListener{if(isLive())controls() else wheel();true}
+  video.setOnClickListener{if(isLive() && panel.visibility==View.GONE)livePanel()}
   root.setBackgroundColor(Color.BLACK)
   root.addView(video)
   panel=box()
@@ -670,9 +671,9 @@ class Main:Activity() {
   catalogGuide.close()
   panel.visibility=View.GONE
   video.layoutParams=FrameLayout.LayoutParams(-1,-1)
-  video.controllerAutoShow=movie
-  video.useController=true
-  if(!movie)video.hideController()
+  video.controllerAutoShow=movie || inArchive
+  video.useController=movie || inArchive
+  if(!video.useController)video.hideController()
   overlay()
   video.requestFocus()
  }
@@ -912,6 +913,7 @@ class Main:Activity() {
   }
  }
  var historyDown=false
+ var bannerHeader:View?=null
  var bannerView:View?=null
  var notice:TextView?=null
  var retryChannel:(()->Unit)?=null
@@ -921,6 +923,8 @@ class Main:Activity() {
   bannerJob=null
   bannerView?.let{(it.parent as? ViewGroup)?.removeView(it)}
   bannerView=null
+  bannerHeader?.let{(it.parent as? ViewGroup)?.removeView(it)}
+  bannerHeader=null
  }
  fun release(){
   clearNotice()

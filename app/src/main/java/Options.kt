@@ -40,10 +40,10 @@ val remoteActions=listOf(systemKey,"CH +","CH −",words[45],words[6],
  tr("Otra fuente del canal|Alternate source|Autre source de la chaîne|مصدر آخر للقناة"))
 // Los índices originales 0..8 se conservan en las copias de seguridad.
 val shortNames=listOf("CH +","CH −","Menu","◀◀","▶▶",tr("Rojo|Red|Rouge|أحمر"),tr("Verde|Green|Vert|أخضر"),tr("Amarillo|Yellow|Jaune|أصفر"),tr("Azul|Blue|Bleu|أزرق"),"OK","←","→","↑","↓","VOL −","VOL +","⌕ "+words[4],"⌫","Mute","PgUp","PgDown","▶ / Ⅱ","Back")
-val heldKeys=listOf(9,10,11,12,13,2)
+val heldKeys=listOf(9,10,11,12,13,2,5,6,7,8,0,1,3,4,16,17,18,19,20,21,22,14,15)
 val keyNames=shortNames+heldKeys.map{tr("Pulsación larga|Long press|Appui long|ضغط مطول")+" · "+shortNames[it]}
 val remoteOrder=listOf(9,10,11,12,13,5,6,7,8,14,15,16,17,18,2,0,1,19,20,21,22,3,4)+heldKeys.indices.map{shortNames.size+it}
-val remoteDefaults=listOf(1,2,5,0,0,24,18,19,9,10,2,1,10,10,15,14,25,3,13,2,1,9,0,5,21,43,19,20,5)
+val remoteDefaults=listOf(1,2,5,0,0,24,18,19,9,10,2,1,10,10,15,14,25,3,13,2,1,9,0,5,21,43,19,20,5)+List(heldKeys.size-6){0}
 val sleepTimes=listOf(0,15,30,45,60,90,120,180)
 val corrections=(-24..28).map{it*30}
 val seekSteps=listOf(5,10,15,30,60,120)
@@ -51,7 +51,11 @@ val heights=listOf(Int.MAX_VALUE,360,480,576,720,1080,1440,2160)
 val bufferSeconds=listOf(0,4,8,12,20,30,60)
 val aspectModes=listOf(0,3,4,1,2)
 val speeds=listOf(.5f,.75f,1f,1.25f,1.5f,1.75f,2f)
-val retryCounts=listOf(0,1,2,3,5,8)
+val retryCounts=(0..30).toList()
+// Keep indices from earlier releases and encrypted backups stable.
+private val storedRetries=listOf(0,1,2,3,5,8)+(retryCounts-listOf(0,1,2,3,5,8))
+val bannerSeconds=listOf(3,1,2,4,5,7,10,15)
+
 val panelWidths=listOf(45,55,62,70,80,100)
 val timeouts=listOf(0,2,4,6,8,12,20,7,10,15,30)
 val shelfSizes=listOf(25,50,100,200)
@@ -64,7 +68,11 @@ const val ADAPTIVE=5
 val readerNames=listOf("Media3 · ExoPlayer","Android · MediaPlayer","VLC · LibVLC","Mundi Fast","Mundi Classic",auto+" · Mundi")
 val readerIds=readerNames.indices.filter{it!=2 || !BuildConfig.LITE}
 val engines=readerIds.map{readerNames[it]}
-fun storedChoice(key:String,index:Int)=if(key=="engine")readerIds[index] else index
+fun storedChoice(key:String,index:Int)=when(key){
+ "engine"->readerIds[index]
+ "retries"->storedRetries.indexOf(index)
+ else->index
+}
 fun profileFallback(reader:Int,lite:Boolean)=when(reader){
  ADAPTIVE->CLASSIC
  1->if(lite)0 else 2
@@ -160,6 +168,13 @@ val options=buildList {
  addOption(1,"hideBuffer","Ocultar carga|Hide buffering status|Masquer le chargement|إخفاء التحميل",toggle,0)
  addOption(1,"black","Fondo negro al cambiar|Black screen on switch|Écran noir au changement|شاشة سوداء عند التبديل",toggle,1)
  addOption(1,"keepHud","Mantener controles con menú|Keep HUD with menu|Garder les commandes|إبقاء عناصر التحكم",toggle,0)
+ addOption(1,"bannerType","Franja del canal|Channel banner|Bandeau de chaîne|شريط القناة",listOf(
+  "Barra|Bar|Barre|شريط","Compacto|Compact|Compact|مدمج","Grande|Large|Grand|كبير","Línea|Line|Ligne|سطر",
+  "Placa|Badge|Vignette|بطاقة","Unificado|Unified|Unifié|موحد","Arriba y abajo|Top and bottom|Haut et bas|أعلى وأسفل").map(::tr))
+ addOption(1,"bannerTime","Duración de la franja|Banner duration|Durée du bandeau|مدة الشريط",bannerSeconds.map{"$it s"})
+ addOption(2,"swipes","Deslizar para brillo y volumen|Swipe for brightness and volume|Glisser pour luminosité et volume|السحب للسطوع والصوت")
+ addOption(2,"pinch","Zoom con dos dedos|Pinch to zoom|Zoom à deux doigts|تكبير بإصبعين")
+ addOption(2,"zones","Doble toque lateral para cambiar canal|Double tap sides to change channel|Double toucher latéral pour zapper|نقر جانبي مزدوج لتغيير القناة")
  addOption(1,"hudStyle","Posición del panel de información|Information panel position|Position des informations|موضع المعلومات",listOf("↓","↑","↖","↗","↙","↘"),0)
  addOption(1,"menuStyle","Diseño del menú de vídeo|Player menu layout|Style du menu vidéo|مظهر قائمة الفيديو",listOf("☰","▦ ↑","▦ •","▦ ↓","▬ ↑","▬ ↓"),0)
  addOption(1,"timeout","Ocultar menú de vídeo|Hide player menu|Masquer le menu vidéo|إخفاء قائمة الفيديو",timeouts.map{if(it==0)off else "$it s"},0)
@@ -170,7 +185,7 @@ val options=buildList {
  addOption(2,"bitrate","Elegir por bitrate|Bitrate selection|Sélection par débit|اختيار معدل البث",listOf(auto,"Min","Max"),0)
  addOption(2,"scale","Escala del vídeo|Video scale|Échelle vidéo|حجم الفيديو",listOf("100%","105%","110%","120%","125%","150%"),0)
  addOption(2,"pipHome","PiP al ir a Inicio|PiP on Home|PiP à l’accueil|نافذة عند الرجوع للرئيسية",toggle,0)
- addOption(2,"tap","Doble toque para pausa|Double tap to pause|Double toucher pour la pause|النقر المزدوج للإيقاف",toggle,0)
+ addOption(2,"tap","Doble toque para pausa en VOD|Double tap to pause VOD|Double toucher pour pause VOD|نقر مزدوج لإيقاف الفيديو عند الطلب",toggle,0)
  addOption(3,"missing","Texto si no hay guía|Missing guide label|Texte si guide absent|نص عند غياب الدليل",toggle,0)
  addOption(3,"retention","Días de guía pasada|Past guide days|Jours de guide conservés|أيام الدليل السابقة",listOf(auto,"1","2","3","7","14","30"),0)
  addOption(5,"navBar","Ocultar barra de navegación|Hide navigation bar|Masquer la barre de navigation|إخفاء شريط التنقل",toggle,0)
@@ -188,6 +203,7 @@ val options=buildList {
 val byKey=options.associateBy{it.key}
 fun choice(key:String,value:Int?):Int{
  val o=byKey.getValue(key)
+ if(key=="retries")return storedRetries.getOrNull(value?:-1)?:o.default
  if(key=="engine")return readerIds.indexOf(value).takeIf{it>=0}?:o.default
  return value?.takeIf{it in o.choices.indices}?:o.default
 }

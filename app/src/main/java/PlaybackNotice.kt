@@ -40,7 +40,7 @@ internal fun Main.liveError(id:String,engine:Int,code:String,attempt:Int,limit:I
   video.setShowBuffering(androidx.media3.ui.PlayerView.SHOW_BUFFERING_NEVER)
  }else reader.spinner?.visibility=View.GONE
  val retry=if(attempt<limit)tr("Reintentando|Retrying|Nouvelle tentative|إعادة المحاولة")+" "+(attempt+1)+"/"+limit
- else tr("▶ Reintentar|▶ Retry|▶ Réessayer|▶ إعادة المحاولة")
+ else tr("↻ Reintentar|↻ Retry|↻ Réessayer|↻ إعادة المحاولة")
  val label=failureTitle(code)
  val action={
   if(current==id){
