@@ -45,8 +45,8 @@ internal fun Main.pictureEffects(){
  val crop=listOf(0,1,2,4,8,16)[opt("cropLines")]
  val lines=player?.videoSize?.height?.takeIf{it>2*crop}?:height.coerceAtLeast(2*crop+1)
  val ratio=if(enabled("forceWide"))16f*height/(9f*width) else 1f
- target.scaleX=scale*ratio
- target.scaleY=scale*lines/(lines-2*crop)
+ target.scaleX=scale*barZoom*ratio
+ target.scaleY=scale*barZoom*lines/(lines-2*crop)
  val layer=video.overlayFrameLayout?:return
  val grain=opt("grain")
  if(grain==0){layer.background=null;layer.tag=null;return}

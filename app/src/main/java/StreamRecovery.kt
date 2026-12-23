@@ -27,10 +27,14 @@ internal fun Main.matchRefresh(fps:Float){
  if(!enabled("frameRate"))return
  @Suppress("DEPRECATION") val screen=windowManager.defaultDisplay
  val now=screen.mode
+ val height=listOf(0,720,1080,2160)[opt("screenMode")]
+ val preferred=screen.supportedModes.filter{
+  height>0 && it.physicalHeight==height && it.physicalWidth*9==height*16
+ }.map{Refresh(it.modeId,it.refreshRate)}
  val modes=screen.supportedModes.filter{
   it.physicalWidth==now.physicalWidth && it.physicalHeight==now.physicalHeight
  }.map{Refresh(it.modeId,it.refreshRate)}
- val target=refreshFor(fps,modes)?:return
+ val target=refreshFor(fps,preferred)?:refreshFor(fps,modes)?:return
  if(window.attributes.preferredDisplayModeId!=target.id)
   window.attributes=window.attributes.apply{preferredDisplayModeId=target.id}
 }
