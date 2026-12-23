@@ -28,10 +28,15 @@ fun Main.chooseLanguage(back:()->Unit){
  }
 }
 
-private val Main.backgroundFile get()=File(filesDir,"wall-${profile.hashCode()}.jpg")
+internal val Main.backgroundFile get()=File(filesDir,"wall-${profile.hashCode()}.jpg")
 fun Main.chooseBackground(back:()->Unit){
- menu(actions.getValue("wallpaper"),listOf(w[9],off),back=back){
+ menu(actions.getValue("wallpaper"),listOf(w[9],off,"HTTPS"),back=back){
   if(it==0)runCatching{startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),82)}.onFailure{message(w[22])}
+  else if(it==2)form(actions.getValue("wallpaper"),listOf("URL")){fields->
+   val url=fields[0]
+   if(url.startsWith("https://",true) && Uri.parse(url).userInfo==null)backgroundImage(Uri.parse(url)) else message(w[22])
+   back()
+  }
   else {backgroundFile.delete();wallpaperImage=null;stylePanel();back()}
  }
 }
@@ -41,15 +46,17 @@ fun Main.backgroundImage(uri:Uri?=null){
    val file=backgroundFile
    val bitmap=withContext(Dispatchers.IO){
     if(uri==null)return@withContext if(file.exists())BitmapFactory.decodeFile(file.path) else null
+    val bytes=if(uri.scheme.equals("https",true))download(uri.toString(),"","").use{LimitedPlaylist(it,4*1024*1024L).readBytes()} else null
+    fun input()=bytes?.inputStream()?:contentResolver.openInputStream(uri)
     val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
-    contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it,null,bounds)}
+    input()?.use{BitmapFactory.decodeStream(it,null,bounds)}
     require(bounds.outWidth>0 && bounds.outHeight>0)
     val opts=BitmapFactory.Options().apply{
      inPreferredConfig=Bitmap.Config.RGB_565
      inSampleSize=1
      while(maxOf(bounds.outWidth,bounds.outHeight)/inSampleSize>1280)inSampleSize*=2
     }
-    val image=requireNotNull(contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it,null,opts)})
+    val image=requireNotNull(input()?.use{BitmapFactory.decodeStream(it,null,opts)})
     file.outputStream().use{check(image.compress(Bitmap.CompressFormat.JPEG,88,it))}
     image
    }

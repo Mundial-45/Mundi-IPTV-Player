@@ -20,6 +20,7 @@ fun Library.shelves(movie:Boolean,guard:String):List<Shelf> =
 fun Main.card(active:Boolean=false,light:Boolean=false):StateListDrawable{
  fun fill(hex:String)=GradientDrawable().apply{
   setColor(Color.parseColor(hex))
+  if(hex=="#1762AB" && enabled("focusLight"))setStroke(dp(2),mint)
   cornerRadius=dp(7).toFloat()
  }
  return StateListDrawable().apply{
@@ -58,7 +59,7 @@ fun Main.showShelves(data:List<Shelf>){
    val item=data[i]
    return ((recycled as? TextView)?:TextView(this@showShelves)).apply{
     text=item.name+"   · "+item.count+if(multi)"\n"+item.provider else ""
-    textSize=(prefs.getInt("size",18)-2).coerceIn(13,20).toFloat()
+    textSize=(prefs.getInt("size",18)-2).coerceIn(13,20)*catalogZoom
     minHeight=dp(52)
     gravity=Gravity.CENTER_VERTICAL
     setPadding(dp(10),dp(10),dp(6),dp(10))

@@ -7,7 +7,7 @@ data class Page(val title:String,val rows:List<String>)
 val pages=buildMap<String,Page>{
  fun page(id:String,title:String,rows:String){put(id,Page(tr(title),rows.split(" ")))}
  page("root",settingsTitle,"#5 @style @lists @interface @player @media @guide @advanced !info")
- page("style","Estilo visual|Visual style|Style visuel|النمط المرئي","!language clock !wallpaper theme #44 shadow bold textColor accent animation opacity inset density")
+ page("style","Estilo visual|Visual style|Style visuel|النمط المرئي","!language clock !wallpaper theme #44 shadow focusLight catalogZoom bold textColor accent animation opacity inset density")
  page("lists","Ajustes de listas|List settings|Réglages des listes|إعدادات القوائم","preview focusPreview previewReader @description adult @categories @layout @sort @channels pageKeys")
  page("description","Descripción del elemento|Item description|Description de l’élément|وصف العنصر","description opacity upcoming now next groups sources")
  page("categories",words[18],"plain moduleFav moduleRecent moduleResume adult cyclic")
@@ -30,12 +30,14 @@ val pages=buildMap<String,Page>{
  page("manage","Gestionar canales|Manage channels|Gérer les chaînes|إدارة القنوات","@categories @channels #17 !unused")
  page("provider","Ajustes de proveedor|Provider settings|Réglages du fournisseur|إعدادات المزود","hideSD unique !removeAffix !renameAffix fileLimit #5 #50")
  page("backup","Copia y restauración|Backup and restore|Sauvegarde et restauration|النسخ والاستعادة","#46 #47")
- page("system","Sistema|System|Système|النظام","shift navBar !agent !info")
- page("home","Pantalla principal|Main screen|Écran principal|الرئيسية","!refresh @modules start showIp portrait")
+ page("system","Sistema|System|Système|النظام","shift navBar !agent !info !resetAll")
+ page("home","Pantalla principal|Main screen|Écran principal|الرئيسية","navPosition columnsHome hints !shortcut !refresh @modules start showIp portrait")
  page("modules","Módulos habilitados|Enabled modules|Modules actifs|الوحدات النشطة","moduleLive moduleGuide moduleVod moduleFav moduleRecent moduleResume")
  page("privacy",sections[5],"history confirm !recent !resume")
 }
 val actions=mapOf(
+ "resetAll" to tr("Restablecer ajustes del perfil|Reset profile settings|Réinitialiser les paramètres du profil|إعادة ضبط إعدادات الملف"),
+ "shortcut" to tr("Acceso a otra aplicación|App shortcut|Raccourci application|اختصار تطبيق"),
  "language" to tr("Idioma de la aplicación|App language|Langue de l’application|لغة التطبيق"),
  "resetRemote" to tr("Restablecer mando|Reset remote|Réinitialiser la télécommande|إعادة ضبط التحكم"),
  "wallpaper" to tr("Imagen de fondo|Wallpaper|Image de fond|صورة الخلفية"),
@@ -99,6 +101,8 @@ private fun Main.action(key:String,back:()->Unit){
     keyNames.indices.forEach{edit.remove("opt.key$it")}
     edit.apply()
    }.setNegativeButton(android.R.string.cancel,null).setOnDismissListener{back()}.show()
+  "resetAll"->resetPreferences(back)
+  "shortcut"->selectShortcut(back)
   "language"->chooseLanguage(back)
   "wallpaper"->chooseBackground(back)
   "removeAffix","renameAffix","agent"->editValue(key,back)
