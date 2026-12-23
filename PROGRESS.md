@@ -207,3 +207,13 @@ En el protocolo manual de la fase 1, omitir la pausa en directo desde esta entre
 Siguen pendientes otros puntos de la fase 2, entre ellos MediaSession, reproducción con pantalla apagada, cambio de frecuencia, filtros de imagen, vista previa al recorrer canales y confirmación de reanudación. Sin cambios de firma, de identificador ni de base de datos. Sin grabaciones.
 
 Pasaron las cinco pruebas instrumentadas de cada trabajo de Android 8 x86 (completa en 720p y 1080p y Lite). Se repitió el recorrido de pantalla a ambas resoluciones y en vertical a 720p. Se usaron medios sintéticos. No se verificó el audio audible en TCL.
+
+## 0.1.27 · Fase 2, segunda entrega
+
+|Función|Estado|Estimación|Prueba|Pendiente API 26|
+|---|---|---:|---|---|
+|Lector fijo y Live+|En validación|90 %|JVM para presupuesto, tres retornos y elección de frecuencia|Ventana real HLS en TCL|
+|MediaSession y escucha|Parcial|80 %|Compilación y lint|Pantalla apagada, mando físico y restricciones de energía|
+|Vista previa, imagen y reanudar|Parcial|80 %|Compilación y lint|Validar formato, grano, posición VOD y tiempos en ARM|
+
+No se garantiza que cada TV acepte el cambio de frecuencia. No se implementó detección automática de bandas negras ni cambio de resolución física.

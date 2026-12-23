@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.27 · Lector fijo, perfil Mundi Live+, frecuencia opcional, controles del sistema, escucha con pantalla apagada en Media3, vista previa al recorrer, corrección de imagen y consulta de reanudación.
 - 0.1.26 · De 0 a 30 reintentos. Si falla el directo, el lector queda abierto con el error abajo. Sin botones de reproducción, pausa ni salto temporal en canales en directo. Siete franjas, gestos opcionales y 23 pulsaciones largas.
 - 0.1.26 · Franja de tres segundos con canal y programación al sintonizar. Mantén OK para abrir los controles del lector.
 - 0.1.26 · El directo en Android y VLC reintenta después de un corte, un error o la falta de avance de la posición. Se respetan los límites de reintento y el lector elegido. Las películas siguen terminando normalmente.
