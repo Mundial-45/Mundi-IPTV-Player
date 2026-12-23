@@ -15,7 +15,7 @@ Los porcentajes estiman cobertura del alcance solicitado por área. No represent
 | Plataformas | 30 % | APK minSdk 26, universal, ARMv7, ARM64 | Probar TV, Google TV, Fire TV, móviles y tablets. Sin adaptación Tizen/webOS |
 | M3U y M3U8 | 65 % | 10.000 filas sintéticas en parser JVM, atributos y rutas relativas. Archivos SAF y HTTP implementados | Medir importación masiva con Keystore y listas reales en API 26. Faltan QR y más dialectos |
 | Xtream Codes | 40 % | Prueba de API con JSON generado, escape de credenciales, categorías y directo. Código VOD y get.php | Probar servidores autorizados, series y límites de sesión |
-| Stalker, MAG y web local | 0 % | Sin implementación | Requiere validar portales autorizados y autenticación local |
+| Web local | 0 % | Sin implementación | Requiere validar autenticación local |
 | Proveedores | 50 % | Varias fuentes, activar, desactivar, borrar, recargar, User-Agent y Referer, sincronización durante actividad. Descarta URL repetida por fuente | Cabeceras arbitrarias, fusión entre fuentes, reglas de concurrencia, refresco con aplicación cerrada |
 | Directo | 60 % | Catálogo paginado, categorías, búsqueda, historial, favoritos, ocultar, renombrar, último canal, CH y anterior, vista lateral, número y categoría editables | Validar mando físico y zapping fuera de página, orden manual libre, logotipos y fuentes alternativas |
 | Guía | 60 % | XMLTV local y remoto, GZIP, fecha con desplazamiento comprobada en JVM, coincidencia tvg-id, asociación manual, descripción, porcentaje, búsqueda, lista y cuadrícula por horas | Probar recarga y corrección horaria en TCL. Faltan avisos y caducidad de caché |
@@ -90,7 +90,7 @@ Los porcentajes estiman cobertura del alcance solicitado por área. No represent
 | Diagnóstico | 35 % | Compilación y lint | Probar copia y diagnóstico durante caídas |
 | Aceptación visual | 0 % cerrado | 80 filas revisadas, 96 capturas propias, referencias parciales | Faltan versión confirmada de OTT y validación individual completa |
 
-Los porcentajes funcionales son estimaciones, no resultados del checklist. Mantener el respaldo pre-checklist. Quedan fuera las grabaciones. Continúan pendientes Stalker autorizado, mosaico, catálogo jerárquico de series, gestión de caché, logotipos y las limitaciones señaladas en las filas anteriores.
+Los porcentajes funcionales son estimaciones, no resultados del checklist. Mantener el respaldo pre-checklist. Quedan fuera las grabaciones. Continúan pendientes mosaico, catálogo jerárquico de series, gestión de caché, logotipos y las limitaciones señaladas en las filas anteriores.
 
 ## Revisión 0.1.15 · lectores y preferencias
 
@@ -229,7 +229,7 @@ Barra automática, lateral o inferior con 3–8 columnas, acceso a otra aplicaci
 |Logotipos y etiquetas|Parcial|65 %|JVM de URL, M3U y etiquetas|Carpeta local, imágenes de red en TV|
 |Frecuencia de uso|Parcial|80 %|JVM de ordenación|Comprobar contadores con fuentes reales|
 
-La migración 8 añade dos direcciones de imágenes cifradas y un contador. Tras restaurar una copia hay que volver a actualizar los orígenes para regenerar los logotipos. Los contadores son locales. Siguen pendientes Stalker, QR y filtros avanzados de calidad y eventos.
+La migración 8 añade dos direcciones de imágenes cifradas y un contador. Tras restaurar una copia hay que volver a actualizar los orígenes para regenerar los logotipos. Los contadores son locales. Siguen pendientes QR y filtros avanzados de calidad y eventos.
 
 ### Validación de 0.1.27
 
@@ -247,8 +247,24 @@ La migración 8 añade dos direcciones de imágenes cifradas y un contador. Tras
 |QR desde archivo|Parcial|80 %|QR generado, lectura exacta y rechazo de URI local|Selector físico y QR de baja calidad. Sin cámara|
 |Carpeta de logotipos|En validación|80 %|JVM de nombres, acentos y extensiones|Permisos y dispositivos USB en TV|
 
-47 pruebas JVM correctas y lint local finalizado. No se han usado listas privadas. Permanecen pendientes Stalker autorizado, filtros avanzados de calidad y eventos y combinación de categorías entre proveedores. Las opciones de horario se guardan por perfil y por tipo de catálogo, no por proveedor individual.
+47 pruebas JVM correctas y lint local finalizado. No se han usado listas privadas. Permanecen pendientes filtros avanzados de calidad y eventos y combinación de categorías entre proveedores. Las opciones de horario se guardan por perfil y por tipo de catálogo, no por proveedor individual.
 
 - [Actualización firmada API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51386079381) correcta sobre 0.1.27 con intercambio de edición. No valida por sí sola el contenido de listas o perfiles existentes.
 - [Compilación y pruebas de la rama](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51385729193) correctas. Comprobados certificado, integridad ZIP, minSdk 26, paquete, ABI, presencia de ZXing y exclusión de VLC en Lite.
 - [Regresión API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51385725270) y [protocolo manual de funciones nuevas](docs/PROVEEDORES.md). El selector de documentos y los intervalos largos siguen pendientes de validación física.
+
+## 0.1.29 · Fase 4
+
+Stalker y MAG quedan fuera del proyecto por petición del propietario. Se mantiene la exclusión de grabaciones.
+
+|Función|Estado|Estimación|Prueba|Pendiente API 26|
+|---|---|---:|---|---|
+|Cámara QR opcional|Parcial|80 %|Compilación y validación de URL|Escaneo óptico, permiso denegado y rotación en dispositivo físico|
+|Categorías combinadas|En validación|90 %|JVM de parámetros y selección|Foco en TCL con varios proveedores|
+|Filtros SD, desfase y eventos|En validación|85 %|Prueba SQLite añadida con datos sintéticos|Variantes de nombres y coste en listas grandes|
+
+48 pruebas JVM correctas y lint local correcto. La migración SQLite 9 añade un índice por proveedor y nombre. Los filtros se basan en etiquetas y datos de guía.
+
+- [Actualización firmada](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51398854098) desde 0.1.28 y cambio de edición en API 26 correctos. Los cuatro manifiestos declaran cámara opcional. Prueba física de cámara pendiente.
+- [Pruebas de Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51398607211). La prueba mergedGuideAndQuality comprueba dos fuentes, grupo común, ocultación de HD, programación de eventos y desactivación de un proveedor.
+- SQLite en el entorno de compilación con 10 000 canales sintéticos. Se conservaron los favoritos y contadores al crear el índice. El filtro mostró las 5000 versiones HD y recuperó una SD al bloquear su alternativa. Reproducción de la prueba con JDK 17 y Python 3 mediante `./gradlew :app:compileDebugKotlin` y `python3 scripts/check-channel-filters.py`.

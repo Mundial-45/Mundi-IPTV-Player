@@ -210,3 +210,16 @@ La primera actualización automática se ejecuta al activar un intervalo sin mar
 En Ajustes → Ajustes de listas → Canales → Elegir carpeta de logotipos selecciona una carpeta dedicada. La selección activa Solo carpeta. Para completar imágenes ausentes con fuentes HTTPS elige Carpeta → IPTV → XMLTV. Para desactivar la carga elige el guion.
 
 Se utiliza primero el identificador de guía del canal y después el nombre, sin distinguir mayúsculas. Por ejemplo, para un canal con identificador demo.hd y nombre Demo, coloca demo.hd.png o Demo.webp directamente en esa carpeta. Admite PNG, JPEG y WebP de hasta 512 KiB y 4096 píxeles por lado. Se indexan hasta 10 000 nombres distintos y se leen imágenes bajo demanda. Selecciona de nuevo la carpeta si cambias sus archivos o restauras en otro dispositivo.
+
+## 0.1.29 · Cámara y filtros de canales
+
+En Fuentes → Añadir → M3U · Escanear QR, permite el acceso a la cámara y centra un QR con una URL HTTP o HTTPS de una lista autorizada. Revisa la dirección en el formulario y pulsa Guardar. Puedes cancelar antes de importar. El escáner funciona localmente y no guarda la imagen. Si el dispositivo no declara una cámara, usa Imagen QR o URL.
+
+En Ajustes → Ajustes avanzados → Ajustes de proveedor hay cuatro opciones nuevas, desactivadas inicialmente. Cambian la vista sin borrar los canales.
+
+- **Combinar categorías del mismo nombre** agrupa títulos idénticos tras quitar espacios exteriores. Distingue mayúsculas. Mantiene el proveedor de cada canal y deja separados los grupos sin nombre y los proveedores configurados como lista simple. Desactiva la lista simple global para ver las categorías.
+- **Ocultar SD si hay mejor calidad** busca en la misma categoría del mismo proveedor. Para «Demo SD» busca «Demo HD», «Demo FHD», «Demo UHD», «Demo 4K», «Demo 720p», «Demo 1080p» o «Demo 2160p». No comprueba el bitrate real ni la disponibilidad de la emisión. Es excluyente con ocultar todas las SD.
+- **Ocultar canales con desfase horario** reconoce marcas en los títulos como +1, +2H, (+1), +1 HD, UTC+2 o GMT-5. No modifica la zona horaria de la guía.
+- **Ocultar eventos sin guía actual o futura** usa palabras indicativas de evento en el nombre o la categoría y exige algún programa con título y hora de fin futura. Con XMLTV ausente o desactualizado puede ocultar eventos válidos. Desactívalo para recuperarlos.
+
+Los tres filtros de programación y calidad se aplican al directo. La combinación de categorías también funciona en la biblioteca.

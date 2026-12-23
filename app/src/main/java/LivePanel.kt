@@ -109,15 +109,15 @@ fun Main.livePanel(history:Boolean=false){
   choosing=false
   job=scope.launch{
    val data=withContext(Dispatchers.IO){
-    if(all.isEmpty())all=db.shelves(false,limitSql())
+    if(all.isEmpty())all=db.shelves(false,limitSql(),enabled("mergeGroups"))
     val playing=db.rows("SELECT src,genre FROM media WHERE id=?",current).firstOrNull()
-    val chosen=next?:all.firstOrNull{it.source==playing?.get(0) && it.category==playing.get(1)}
+    val chosen=next?:all.firstOrNull{it.matches(playing?.get(0),playing?.get(1))}
      ?:all.firstOrNull{it.source==playing?.get(0)}?:all.firstOrNull()
     val order=sortOrder(opt("sort"))
     val now=guideTime()
-    val filter=if(history)"m.seen>0" else "m.src=? AND (s.flatList=1 OR m.genre=?)"
+    val filter=if(history)"m.seen>0" else chosen?.condition?:"0"
     val sort=if(history)"m.seen DESC,m.id DESC LIMIT 50" else "CASE WHEN s.alphabetic=1 THEN m.title END COLLATE NOCASE,$order,m.id"
-    val args=if(history || chosen==null)emptyArray() else arrayOf(chosen.source,chosen.category)
+    val args=if(history || chosen==null)emptyArray() else chosen.args
     val entries=if(chosen==null)emptyList() else db.rows("""SELECT m.id,m.title,m.channelNo,m.fav,m.src,m.epg,g.title,g.beginAt,g.finish,m.genre,s.label
      FROM media m JOIN sources s ON m.src=s.id LEFT JOIN guide g ON g.rowid=(
      SELECT h.rowid FROM guide h WHERE h.src=m.src AND h.epg=m.epg AND h.epg<>'' AND h.beginAt<=$now AND h.finish>$now ORDER BY h.beginAt DESC LIMIT 1)
@@ -139,7 +139,7 @@ fun Main.livePanel(history:Boolean=false){
      channelBanner(parent,id)
     }else{
      mode=0
-     selectedShelf=if(history)all.firstOrNull{it.source==entries[i][4] && it.category==entries[i][9]} else group
+     selectedShelf=if(history)all.firstOrNull{it.matches(entries[i][4],entries[i][9])} else group
      page=if(history)0 else i/shelfSizes[opt("page")]
      play(id,forcedEngine=reader)
      dialog.dismiss()
@@ -160,7 +160,7 @@ fun Main.livePanel(history:Boolean=false){
    job?.cancel()
    choosing=true
    title.text=w[18]
-   rows(all.map{it.provider+" · "+it.name},all.indexOf(group)){load(all[it])}
+   rows(all.map{if(it.provider.isBlank())it.name else it.provider+" · "+it.name},all.indexOf(group)){load(all[it])}
   }
  }
  dialog.setOnKeyListener{_,code,event->

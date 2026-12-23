@@ -72,3 +72,4 @@ El código de Mundi IPTV Player se distribuye bajo [GPLv3](LICENSE). Las bibliot
 - [OkHttp 4.12.0](https://github.com/square/okhttp/tree/parent-4.12.0) bajo Apache 2.0 y [Media3 datasource-okhttp y exoplayer-smoothstreaming 1.5.1](https://github.com/androidx/media/tree/1.5.1) bajo Apache 2.0.
 
 - ZXing core 3.5.3 (com.google.zxing:core), Apache License 2.0. Lectura local de QR desde imágenes. [Licencia](https://github.com/zxing/zxing/blob/zxing-3.5.3/LICENSE).
+- JourneyApps ZXing Android Embedded 4.3.0, Apache 2.0. Cámara opcional para QR. [Licencia](https://github.com/journeyapps/zxing-android-embedded/blob/v4.3.0/COPYING).
