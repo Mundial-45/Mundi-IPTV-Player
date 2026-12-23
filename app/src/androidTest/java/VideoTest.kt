@@ -48,6 +48,13 @@ class VideoTest {
      fun titles()=db.rows("SELECT m.title FROM media m WHERE m.src=? AND genre='Z' ORDER BY "+sortOrder(7),src).map{it[0]}
      assertEquals(listOf("Zeta","Alpha"),titles())
      assertEquals(listOf("Z","A"),db.shelves(false,"").filter{it.source==src}.map{it.category})
+     db.exec("UPDATE media SET fav=1,seen=123 WHERE id=?",row[0])
+     for(bad in listOf("#EXTM3U\n","<html>error</html>",z,z+a+b+"#EXTINF:-1,Missing\n")){
+      order.set(bad)
+      try{db.load("Grouped",base+"list","","",src);fail("Expected rejected update")}catch(_:SourceError){}
+      assertEquals(listOf("Zeta","Alpha"),titles())
+      assertEquals(listOf("1","123"),db.rows("SELECT fav,seen FROM media WHERE id=?",row[0]).single())
+     }
      order.set(b+a+z)
      db.load("Grouped",base+"list","","",src)
      assertEquals(listOf("Alpha","Zeta"),titles())

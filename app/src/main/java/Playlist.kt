@@ -62,6 +62,7 @@ fun playlist(reader:Reader,base:String,accept:(Entry)->Unit) {
    }
   }
  }}
+ if(listed && !hls)throw SourceError(Issue.PARTIAL)
 }
 private val format=DateTimeFormatter.ofPattern("yyyyMMddHHmmss xx")
 fun millis(s:String)=OffsetDateTime.parse(if(s.length==14) "$s +0000" else s,format).toInstant().toEpochMilli()

@@ -96,6 +96,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
   val db=writableDatabase
   db.beginTransactionNonExclusive()
   try {
+   val updating=id.isNotEmpty() && secret(id,"addr")==url
    if(id.isEmpty()) exec("INSERT INTO sources(label,addr,agent,ref,direct,epgAuto) VALUES(?,?,?,?,?,?)",label,seal(url),seal(agent),seal(ref),if(direct)1 else 0,if(autoGuide)1 else 0)
    if(id.isNotEmpty())exec("UPDATE sources SET label=?,addr=?,agent=?,ref=? WHERE id=?",label,seal(url),seal(agent),seal(ref),id)
    val src=id.ifEmpty{rows("SELECT last_insert_rowid()").first()[0]}
@@ -127,6 +128,11 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     }
    }
    if(count==0)throw SourceError(Issue.EMPTY)
+   if(updating){
+    val before=rows("SELECT count(*) FROM media WHERE src=? AND movie=0",src).single()[0].toLong()
+    val after=rows("SELECT count(*) FROM pending WHERE movie='0'").single()[0].toLong()
+    if(before>0 && after*4<=before*3)throw SourceError(Issue.PARTIAL)
+   }
    exec("UPDATE media SET logo=(SELECT logo FROM pending WHERE hash=token),ordinal=(SELECT rowid FROM pending WHERE hash=token),replay=(SELECT replay FROM pending WHERE hash=token),epg=CASE WHEN customEpg=1 THEN epg ELSE (SELECT epg FROM pending WHERE hash=token) END,genre=CASE WHEN customGenre=1 THEN genre ELSE (SELECT genre FROM pending WHERE hash=token) END WHERE src=? AND token IN (SELECT hash FROM pending)",src)
    exec("INSERT OR IGNORE INTO media(src,title,genre,epg,addr,movie,token,replay,ordinal,logo) SELECT ?,title,genre,epg,addr,movie,hash,replay,rowid,logo FROM pending ORDER BY rowid",src)
    exec("DELETE FROM media WHERE src=? AND token NOT IN (SELECT hash FROM pending)",src)
