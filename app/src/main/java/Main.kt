@@ -527,6 +527,7 @@ class Main:Activity() {
  }
  override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
   super.onActivityResult(requestCode,resultCode,data)
+  if(requestCode==QR_CAMERA){if(resultCode==RESULT_OK)cameraPlaylist(data);return}
   if(requestCode==QR_IMAGE && resultCode!=RESULT_OK)return
   if(requestCode==901){
    data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let{search=it;browse();select(4)}
@@ -560,8 +561,8 @@ class Main:Activity() {
   }
  }
  fun add(){
-  menu(w[23],listOf("M3U / M3U8 · URL","M3U · "+w[9],w[10]+" · HLS / DASH / RTSP / RTMP / MP4","Xtream · get.php","Xtream API · "+w[0],"Xtream API · VOD",tr("M3U · Imagen QR|M3U · QR image|M3U · Image QR|M3U · صورة QR"))){i->
-   when(i){1->pick();6->pickQr();else->providerForm(i)}
+  menu(w[23],listOf("M3U / M3U8 · URL","M3U · "+w[9],w[10]+" · HLS / DASH / RTSP / RTMP / MP4","Xtream · get.php","Xtream API · "+w[0],"Xtream API · VOD",tr("M3U · Imagen QR|M3U · QR image|M3U · Image QR|M3U · صورة QR"))+cameraChoices()){i->
+   when(i){1->pick();6->pickQr();7->scanPlaylist();else->providerForm(i)}
   }
  }
  fun sources(){

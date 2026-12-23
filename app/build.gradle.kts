@@ -37,6 +37,7 @@ android {
 }
 dependencies {
  implementation("com.google.zxing:core:3.5.3")
+ implementation("com.journeyapps:zxing-android-embedded:4.3.0"){exclude(group="com.google.zxing",module="core")}
  implementation("org.videolan.android:libvlc-all:3.6.5")
  implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.5.0+1")
  implementation("com.squareup.okhttp3:okhttp:4.12.0")

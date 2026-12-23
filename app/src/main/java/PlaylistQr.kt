@@ -42,3 +42,22 @@ internal fun Main.readQr(uri:Uri){
   catch(_:Exception){message(tr("Selecciona una imagen QR con una URL HTTP o HTTPS de una lista M3U|Choose a QR image with an HTTP or HTTPS M3U URL|Choisissez une image QR avec une URL HTTP ou HTTPS de liste M3U|اختر صورة QR لرابط قائمة M3U عبر HTTP أو HTTPS"))}
  }
 }
+
+internal const val QR_CAMERA=86
+internal fun Main.cameraChoices()=if(packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY))
+ listOf(tr("M3U · Escanear QR|M3U · Scan QR|M3U · Scanner un QR|M3U · مسح رمز QR")) else emptyList()
+
+internal fun Main.scanPlaylist(){
+ val options=com.journeyapps.barcodescanner.ScanOptions()
+  .setDesiredBarcodeFormats("QR_CODE")
+  .setPrompt(tr("Centra el QR de la lista|Center the playlist QR code|Centrez le QR de la liste|ضع رمز القائمة في الوسط"))
+  .setBarcodeImageEnabled(false).setBeepEnabled(false).setOrientationLocked(false)
+ try{startActivityForResult(options.createScanIntent(this),QR_CAMERA)}
+ catch(_:android.content.ActivityNotFoundException){message(w[22])}
+}
+
+internal fun Main.cameraPlaylist(data:Intent?){
+ val url=try{sourceAddress(data?.getStringExtra("SCAN_RESULT").orEmpty())}
+ catch(e:SourceError){return message(importReason(e))}
+ if(restricted())parental{providerForm(0,url)} else providerForm(0,url)
+}
