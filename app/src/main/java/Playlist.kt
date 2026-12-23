@@ -5,7 +5,7 @@ import java.net.URI
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 
-data class Entry(val title:String,val group:String,val epg:String,val url:String,val catchup:String="")
+data class Entry(val title:String,val group:String,val epg:String,val url:String,val catchup:String="",val logo:String="")
 private val attribute=Regex("""([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s,]+))""")
 private fun separator(line:String):Int{
  var quote:Char?=null
@@ -54,7 +54,7 @@ fun playlist(reader:Reader,base:String,accept:(Entry)->Unit) {
     listed=false
     if(url!=null && !url.any{it.isISOControl()} && url.substringBefore(':').lowercase() in listOf("https","http","rtsp","rtmp","udp")) {
      found=true
-     accept(Entry(title.ifBlank{attrs["tvg-name"]?:"IPTV"},attrs["group-title"].orEmpty().ifBlank{group},attrs["tvg-id"].orEmpty(),url,attrs["catchup-source"].orEmpty()))
+     accept(Entry(title.ifBlank{attrs["tvg-name"]?:"IPTV"},attrs["group-title"].orEmpty().ifBlank{group},attrs["tvg-id"].orEmpty(),url,attrs["catchup-source"].orEmpty(),logoUrl(attrs["tvg-logo"].orEmpty(),base)))
     }
     title=""
     group=""
@@ -76,4 +76,13 @@ fun replay(template:String,begin:Long,end:Long,now:Long):String {
   .replace("{utcend}",stop).replace("{end}",stop)
   .replace("{duration}",((end-begin)/1000).toString())
   .replace("{lutc}",(now/1000).toString())
+}
+
+internal fun logoUrl(value:String,base:String):String{
+ if(value.isBlank() || value.length>4096)return ""
+ return runCatching{
+  val uri=URI(value.replace(" ","%20"))
+  val absolute=if(uri.isAbsolute)uri else URI(base).resolve(uri)
+  absolute.takeIf{it.scheme=="https" && it.host!=null && it.userInfo==null}?.toString().orEmpty()
+ }.getOrDefault("")
 }

@@ -27,6 +27,7 @@ class Main:Activity() {
  val profile by lazy{users.getString("active","").orEmpty()}
  val db by lazy{Library(applicationContext,profile).apply{setWriteAheadLoggingEnabled(true)}}
  val prefs by lazy{getSharedPreferences("ui"+profile,0)}
+ internal val logos by lazy{ChannelLogos(this)}
  val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main)
  val dsp=Dsp()
  val systemPlayback by lazy{SystemPlayback(this)}
@@ -426,7 +427,7 @@ class Main:Activity() {
      if(shelf==null && enabled("sources"))add(row[7])
     }.filter(String::isNotEmpty)
     val title=trimChannel(if(enabled("noCountry"))stripCountry(row[1]) else row[1],affix)
-    num+(if(row[3]=="1")"★  " else "")+title+if(extra.isEmpty() || !enabled("description"))"" else "\n"+extra.joinToString("  ·  ")
+    num+(if(row[3]=="1")"★  " else "")+channelLabel(title,row[7],opt("providerName"))+if(extra.isEmpty() || !enabled("description"))"" else "\n"+extra.joinToString("  ·  ")
    }.toMutableList()
    if(enabled("animation"))list.startAnimation(android.view.animation.AlphaAnimation(.45f,1f).apply{duration=150})
    if(page>0) labels.add("‹ "+w[19])
@@ -440,6 +441,7 @@ class Main:Activity() {
    list.verticalSpacing=if(spaced)dp(if(compact)1 else 5) else 0
    list.adapter=object:ArrayAdapter<String>(this@Main,android.R.layout.simple_list_item_1,labels){
     override fun getView(i:Int,v:View?,parent:ViewGroup)= (super.getView(i,v,parent) as TextView).apply {
+     logos.bind(this,items.getOrNull(i)?.get(0))
      layoutParams=AbsListView.LayoutParams(-1,-2)
      isSingleLine=false
      if(cols>1 || cards>=4){setLines(if(cards>=4)9-cards else 4);ellipsize=android.text.TextUtils.TruncateAt.END}else{minLines=1;maxLines=8}
@@ -887,7 +889,7 @@ class Main:Activity() {
        brokenUntil.remove(id)
        showQuality()
        if(!movie && enabled("history"))prefs.edit().putString("last",id).apply()
-       if(enabled("history"))scope.launch(Dispatchers.IO){db.exec("UPDATE media SET seen=? WHERE id=?",System.currentTimeMillis(),id)}
+       if(enabled("history"))scope.launch(Dispatchers.IO){db.exec("UPDATE media SET seen=?,plays=plays+1 WHERE id=?",System.currentTimeMillis(),id)}
       }
      }
     })

@@ -24,7 +24,7 @@ fun Main.section(group:Int,selected:Int=0){
      applyOptions(entries.map{it.key}.toSet())
     }else if(i==entries.size){
      prefs.edit().remove("last").apply()
-     work{db.exec("UPDATE media SET seen=0")}
+     work{db.exec("UPDATE media SET seen=0,plays=0")}
     }else work{db.exec("UPDATE media SET pos=0")}
    }.setNegativeButton(android.R.string.cancel,null).show()
   } else {

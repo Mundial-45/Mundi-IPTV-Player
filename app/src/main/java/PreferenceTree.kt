@@ -13,7 +13,7 @@ val pages=buildMap<String,Page>{
  page("categories",words[18],"plain moduleFav moduleRecent moduleResume adult cyclic")
  page("layout","Presentación de listas|List presentation|Présentation des listes|عرض القوائم","cards compact grid cyclic listRight width gap page")
  page("sort","Ordenación|Sort order|Tri|الترتيب","sort favFirst !restoreOrder")
- page("channels","Canales|Channels|Chaînes|القنوات","numbers larger now position favNumbers unique noCountry wrap reverse")
+ page("channels","Canales|Channels|Chaînes|القنوات","logos providerName numbers larger now position favNumbers unique noCountry wrap reverse")
  page("interface","Interfaz del reproductor|Player interface|Interface du lecteur|واجهة المشغل","@clock hudStyle @hud hideBuffer quality black")
  page("clock","Reloj durante el vídeo|Clock during playback|Horloge en lecture|ساعة الفيديو","corner seconds clockSize clock")
  page("hud","Menú y controles en pantalla|Player menu and HUD|Menu et commandes|قائمة وأدوات المشغل","bannerType bannerTime keepHud hud quality menuStyle timeout")
@@ -135,7 +135,7 @@ private fun Main.action(key:String,back:()->Unit){
     when(key){
      "clear"->{db.exec("DELETE FROM guide");prefs.edit().remove("xmlStamp").apply()}
      "unused"->db.exec("DELETE FROM guide WHERE NOT EXISTS (SELECT 1 FROM sources s WHERE s.id=guide.src)")
-     "recent"->{db.exec("UPDATE media SET seen=0");prefs.edit().remove("last").apply()}
+     "recent"->{db.exec("UPDATE media SET seen=0,plays=0");prefs.edit().remove("last").apply()}
      "resume"->db.exec("UPDATE media SET pos=0")
     }
    }

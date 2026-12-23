@@ -86,9 +86,11 @@ val options=buildList {
  addOption(1,"focusLight","Borde luminoso de foco|Focus highlight|Contour lumineux|إطار مضيء")
  addOption(1,"catalogZoom","Zoom de catálogo|Catalog zoom|Zoom du catalogue|تكبير الفهرس",listOf("100%","85%","115%","130%"))
  addOption(0,"grid","Columnas|Columns|Colonnes|الأعمدة",(1..10).map(Int::toString)+auto)
- addOption(0,"sort","Orden|Sort|Tri|الترتيب",listOf("A → Z","Z → A",words[5],words[18],words[2],words[3],numberTitle,"M3U"),7)
+ addOption(0,"sort","Orden|Sort|Tri|الترتيب",listOf("A → Z","Z → A",words[5],words[18],words[2],words[3],numberTitle,"M3U",tr("Frecuencia de uso|Most played|Fréquence de lecture|الأكثر مشاهدة")),7)
  addOption(0,"numbers","Numeración|Numbering|Numérotation|الترقيم",toggle,1)
  addOption(0,"groups",words[18],toggle,1)
+ addOption(0,"logos","Logotipos HTTPS|HTTPS logos|Logos HTTPS|شعارات HTTPS",listOf("—","IPTV → XMLTV","XMLTV → IPTV"),0)
+ addOption(0,"providerName","Nombre del proveedor|Provider name|Nom du fournisseur|اسم المزود",listOf("—","IPTV · TV","TV · IPTV"),0)
  addOption(0,"sources",words[5],toggle,1)
  addOption(0,"page","Filas por página|Rows per page|Lignes par page|صفوف الصفحة",shelfSizes.map(Int::toString),2)
  addOption(0,"start","Inicio|Start screen|Accueil|البداية",listOf(words[0],words[1],words[2],words[3],words[42]))
@@ -223,6 +225,7 @@ fun sortOrder(index:Int)=when(index){
  4->"fav DESC,m.title COLLATE NOCASE"
  5->"seen DESC"
  6->"channelNo IS NULL,channelNo,m.title COLLATE NOCASE"
+ 8->"m.plays DESC,m.seen DESC"
  7->"m.src,coalesce(m.ordinal,m.id)"
  else->"m.title COLLATE NOCASE"
 }

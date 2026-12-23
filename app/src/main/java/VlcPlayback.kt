@@ -168,7 +168,7 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
        if(isMovie)p.rate=speeds[opt("speed")]
        if(enabled("history")){
         if(!isMovie)prefs.edit().putString("last",id).apply()
-        scope.launch(Dispatchers.IO){db.exec("UPDATE media SET seen=? WHERE id=?",System.currentTimeMillis(),id)}
+        scope.launch(Dispatchers.IO){db.exec("UPDATE media SET seen=?,plays=plays+1 WHERE id=?",System.currentTimeMillis(),id)}
        }
        if(!isMovie)channelBanner(container,id)
       }
