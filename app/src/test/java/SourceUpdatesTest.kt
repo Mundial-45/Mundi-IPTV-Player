@@ -20,3 +20,12 @@ class SourceUpdatesTest{
   assertEquals(Feed.CHANNELS,feedFor("content://local/file"))
  }
 }
+
+class LogoFileTest{
+ @Test fun exactStem(){
+  assertEquals("sport.hd",logoStem("Sport.HD.PNG"))
+  assertEquals("télé",logoStem("TÉLÉ.webp"))
+  assertNull(logoStem("a.png.txt"))
+  assertNull(logoStem(".jpg"))
+ }
+}

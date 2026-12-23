@@ -93,7 +93,7 @@ val options=buildList {
  addOption(0,"sort","Orden|Sort|Tri|الترتيب",listOf("A → Z","Z → A",words[5],words[18],words[2],words[3],numberTitle,"M3U",tr("Frecuencia de uso|Most played|Fréquence de lecture|الأكثر مشاهدة")),7)
  addOption(0,"numbers","Numeración|Numbering|Numérotation|الترقيم",toggle,1)
  addOption(0,"groups",words[18],toggle,1)
- addOption(0,"logos","Logotipos HTTPS|HTTPS logos|Logos HTTPS|شعارات HTTPS",listOf("—","IPTV → XMLTV","XMLTV → IPTV"),0)
+ addOption(0,"logos","Logotipos|Logos|Logos|شعارات",listOf("—","IPTV → XMLTV","XMLTV → IPTV",tr("Solo carpeta|Folder only|Dossier uniquement|المجلد فقط"),tr("Carpeta|Folder|Dossier|المجلد")+" → IPTV → XMLTV"),0)
  addOption(0,"providerName","Nombre del proveedor|Provider name|Nom du fournisseur|اسم المزود",listOf("—","IPTV · TV","TV · IPTV"),0)
  addOption(0,"sources",words[5],toggle,1)
  addOption(0,"page","Filas por página|Rows per page|Lignes par page|صفوف الصفحة",shelfSizes.map(Int::toString),2)

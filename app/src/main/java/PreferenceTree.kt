@@ -13,7 +13,7 @@ val pages=buildMap<String,Page>{
  page("categories",words[18],"plain moduleFav moduleRecent moduleResume adult cyclic")
  page("layout","Presentación de listas|List presentation|Présentation des listes|عرض القوائم","cards compact grid cyclic listRight width gap page")
  page("sort","Ordenación|Sort order|Tri|الترتيب","sort favFirst !restoreOrder")
- page("channels","Canales|Channels|Chaînes|القنوات","logos providerName numbers larger now position favNumbers unique noCountry wrap reverse")
+ page("channels","Canales|Channels|Chaînes|القنوات","logos !folder providerName numbers larger now position favNumbers unique noCountry wrap reverse")
  page("interface","Interfaz del reproductor|Player interface|Interface du lecteur|واجهة المشغل","@clock hudStyle @hud hideBuffer quality black")
  page("clock","Reloj durante el vídeo|Clock during playback|Horloge en lecture|ساعة الفيديو","corner seconds clockSize clock")
  page("hud","Menú y controles en pantalla|Player menu and HUD|Menu et commandes|قائمة وأدوات المشغل","bannerType bannerTime keepHud hud quality menuStyle timeout")
@@ -37,6 +37,7 @@ val pages=buildMap<String,Page>{
 }
 val actions=mapOf(
  "resetAll" to tr("Restablecer ajustes del perfil|Reset profile settings|Réinitialiser les paramètres du profil|إعادة ضبط إعدادات الملف"),
+ "folder" to tr("Elegir carpeta de logotipos|Choose logo folder|Choisir le dossier de logos|اختيار مجلد الشعارات"),
  "shortcut" to tr("Acceso a otra aplicación|App shortcut|Raccourci application|اختصار تطبيق"),
  "language" to tr("Idioma de la aplicación|App language|Langue de l’application|لغة التطبيق"),
  "resetRemote" to tr("Restablecer mando|Reset remote|Réinitialiser la télécommande|إعادة ضبط التحكم"),
@@ -102,6 +103,7 @@ private fun Main.action(key:String,back:()->Unit){
     edit.apply()
    }.setNegativeButton(android.R.string.cancel,null).setOnDismissListener{back()}.show()
   "resetAll"->resetPreferences(back)
+  "folder"->pickLogoTree()
   "shortcut"->selectShortcut(back)
   "language"->chooseLanguage(back)
   "wallpaper"->chooseBackground(back)

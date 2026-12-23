@@ -17,6 +17,8 @@ internal fun channelLabel(title:String,provider:String,style:Int)=when{
 }
 
 internal class ChannelLogos(private val host:Main){
+ @Volatile private var folder=LocalLogos(host)
+ fun resetFolder(){folder=LocalLogos(host);cache.evictAll()}
  private val jobs=java.util.WeakHashMap<TextView,Job>()
  private val slots=Semaphore(2)
  private val cache=object:LruCache<String,Bitmap>(2*1024*1024){
@@ -31,8 +33,18 @@ internal class ChannelLogos(private val host:Main){
    delay(120)
    val image=withContext(Dispatchers.IO){
     slots.withPermit{
-     val row=host.db.rows("SELECT logo,guideLogo FROM media WHERE id=?",id).firstOrNull()
-     row?.let{if(mode==2)it.reversed() else it}?.filter{it.isNotBlank()}?.firstNotNullOfOrNull{sealed->
+     val row=host.db.rows("SELECT logo,guideLogo,epg,title FROM media WHERE id=?",id).firstOrNull()
+     if(mode>=3 && row!=null){
+      val local=runCatching{
+       folder.find(row[2],row[3])?.let{uri->
+        cache.get(uri.toString())?:host.contentResolver.openInputStream(uri)?.use{
+         decode(LimitedPlaylist(it,512*1024L).readBytes())
+        }?.also{cache.put(uri.toString(),it)}
+       }
+      }.getOrNull()
+      if(local!=null || mode==3)return@withPermit local
+     }
+     row?.take(2)?.let{if(mode==2)it.reversed() else it}?.filter{it.isNotBlank()}?.firstNotNullOfOrNull{sealed->
       ensureActive()
       cache.get(sealed)?:runCatching{read(host.db.open(sealed))}.getOrNull()?.also{cache.put(sealed,it)}
      }
@@ -51,6 +63,9 @@ internal class ChannelLogos(private val host:Main){
    require(it.protocol=="https" && it.userInfo==null)
    it.openConnection() as java.net.HttpURLConnection
   }).use{LimitedPlaylist(it,512*1024L).readBytes()}
+  return decode(bytes)
+ }
+ private fun decode(bytes:ByteArray):Bitmap?{
   val options=BitmapFactory.Options().apply{inJustDecodeBounds=true}
   BitmapFactory.decodeByteArray(bytes,0,bytes.size,options)
   require(options.outWidth in 1..4096 && options.outHeight in 1..4096)

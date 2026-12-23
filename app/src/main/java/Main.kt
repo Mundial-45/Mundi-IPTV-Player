@@ -537,6 +537,7 @@ class Main:Activity() {
   handleFile(requestCode,uri)
  }
  private fun handleFile(requestCode:Int,uri:Uri){
+  if(requestCode==LOGO_TREE){useLogoTree(uri);return}
   if(requestCode==QR_IMAGE){readQr(uri);return}
   if(requestCode==82){backgroundImage(uri);return}
   if(requestCode in 46..47){
