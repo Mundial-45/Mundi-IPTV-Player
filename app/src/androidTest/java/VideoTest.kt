@@ -343,7 +343,7 @@ class VideoTest {
         fun playing(id:String){
          awaitState("engine=$engine id=$id"){a->
           a.current==id && (if(engine!=1 && engine!=2)a.hasWindowFocus() else a.alternative?.window?.decorView?.hasWindowFocus()==true) && when(engine){
-           0,FAST,CLASSIC,ADAPTIVE->a.activeReader==engine && a.panel.visibility==android.view.View.GONE && a.player?.isPlaying==true &&
+           0,FAST,CLASSIC,ADAPTIVE,RESILIENT->a.activeReader==engine && a.panel.visibility==android.view.View.GONE && a.player?.isPlaying==true &&
             (engine!=CLASSIC || (a.decoderName.contains("ffmpeg",true) && (a.player?.audioDecoderCounters?.renderedOutputBufferCount?:0)>0))
            1->a.alternative?.window?.decorView?.findViewWithTag<android.widget.VideoView>("native-playback")?.isPlaying==true
            else->a.vlcPlayer?.let{it.isPlaying && it.time>0}==true
@@ -461,7 +461,7 @@ class VideoTest {
         awaitState("Fast to Classic"){it.activeReader==CLASSIC && it.player?.isPlaying==true}
         failOnce.set(true)
         scenario.onActivity{it.play(row[0],forcedEngine=0)}
-        awaitState("Media3 failure to VLC"){it.vlcPlayer?.isPlaying==true}
+        awaitState("Media3 remains selected"){!failOnce.get() && it.activeReader==0 && it.player?.isPlaying==true && it.alternative==null}
         assertFalse(failOnce.get())
        }
        scenario.onActivity{a->

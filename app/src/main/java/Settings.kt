@@ -50,6 +50,7 @@ fun Main.applyOptions(keys:Set<String>){
    finish()
   }
  }
+ if("frameRate" in keys){if(enabled("frameRate"))matchRefresh(player?.videoFormat?.frameRate?:-1f) else restoreDisplay()}
  if("history" in keys && !enabled("history"))prefs.edit().remove("last").apply()
  if(keys.any{it=="portrait" || it=="navBar"})applySystem()
  if(keys.any{it in listOf("width","preview","listRight")} && player!=null && panel.visibility==View.VISIBLE)browse()

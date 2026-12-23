@@ -17,7 +17,7 @@ val pages=buildMap<String,Page>{
  page("interface","Interfaz del reproductor|Player interface|Interface du lecteur|واجهة المشغل","@clock hudStyle @hud hideBuffer quality black")
  page("clock","Reloj durante el vídeo|Clock during playback|Horloge en lecture|ساعة الفيديو","corner seconds clockSize clock")
  page("hud","Menú y controles en pantalla|Player menu and HUD|Menu et commandes|قائمة وأدوات المشغل","bannerType bannerTime keepHud hud quality menuStyle timeout")
- page("player","Reproductor|Player|Lecteur|المشغل","engine autoReader startLimit zapDelay @network @codecs #6 volumeStep @remote tap swipes pinch zones sleep @subtitles audioLang @scale keep mono backMode")
+ page("player","Reproductor|Player|Lecteur|المشغل","engine fixedReader frameRate startLimit zapDelay @network @codecs #6 volumeStep @remote tap swipes pinch zones sleep @subtitles audioLang @scale keep mono backMode")
  page("network","Red|Network|Réseau|الشبكة","buffer retries skipBroken stall retryWait vodBuffer")
  page("codecs","Preferencias de códecs|Codec preferences|Préférences de codecs|برامج فك الترميز","engine rememberEngine software softAudio clean fallback max bitrate"+if(BuildConfig.LITE)"" else " vlcQuality vlcDelay")
  page("remote",sections[4],remoteOrder.joinToString(" "){"key$it"}+" systemDigits @letters !resetRemote")

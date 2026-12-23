@@ -676,8 +676,10 @@ class Main:Activity() {
   if(!video.useController)video.hideController()
   overlay()
   video.requestFocus()
+  matchRefresh(player?.videoFormat?.frameRate?:-1f)
  }
  fun browse(){
+  restoreDisplay()
   if(notice!=null && player!=null)release()
   clearNotice()
   historyDown=false
@@ -716,10 +718,11 @@ class Main:Activity() {
    .readTimeout(12,java.util.concurrent.TimeUnit.SECONDS).build()
  }
  fun startupMillis()=listOf(5000L,8000L,12000L,20000L)[opt("startLimit")]
- fun switchOnFailure(id:String,from:Int):Boolean{
-  if(!enabled("autoReader") || current!=id || isFinishing || isDestroyed)return false
-  val source=if(from==0)activeReader else from
-  val target=profileFallback(source,BuildConfig.LITE)?:return false
+ private var readyAt=0L
+ private fun switchOnFailure(id:String):Boolean{
+  if(current!=id || isFinishing || isDestroyed)return false
+  val source=activeReader
+  val target=profileFallback(source)?:return false
   message(readerNames[source]+" → "+readerNames[target])
   release()
   play(id,forcedEngine=target)
@@ -750,7 +753,7 @@ class Main:Activity() {
       WHERE m.id=? AND enabled=1 AND hidden=0 ${limitSql()}""",id).first()
      r.take(3).map{db.open(it)}+r.drop(3)
     }
-    val engine=if(archive!=null)0 else if(attempt>0)forcedEngine?:activeReader else resolveReader(forcedEngine,if(enabled("rememberEngine"))prefs.getInt("reader.$id",-1) else -1,info[6].toInt(),readerIds[opt("engine")])
+    val engine=if(archive!=null)0 else if(attempt>0)forcedEngine?:activeReader else if(enabled("fixedReader") && forcedEngine==null && prefs.contains("opt.engine"))readerIds[opt("engine")] else resolveReader(forcedEngine,if(enabled("rememberEngine"))prefs.getInt("reader.$id",-1) else -1,info[6].toInt(),readerIds[opt("engine")])
     if(engine==1 || engine==2){
       playbackJob=null
       if(engine==1)androidPlayback(id,attempt) else vlcPlayback(id,attempt)
@@ -802,6 +805,7 @@ class Main:Activity() {
      .setSeekBackIncrementMs(step).setSeekForwardIncrementMs(step).setMediaSourceFactory(factory)
      .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(3000,buffer*1000,if(fast && !movie)450 else 900,if(fast)1200 else 2000).setTargetBufferBytes((if(low)10 else 16)*1024*1024).build()).build()
     player=p
+    readyAt=0L
     p.addAnalyticsListener(object:androidx.media3.exoplayer.analytics.AnalyticsListener{
      override fun onAudioDecoderInitialized(eventTime:androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,decoderName:String,initializedTimestampMs:Long,initializationDurationMs:Long){
       if(player===p)this@Main.decoderName=decoderName
@@ -817,12 +821,22 @@ class Main:Activity() {
     }
     if(wasBrowsing)browse() else full()
     val link=archive?:info[0]
-    val fallbackAllowed=attempt==0 && !movie && archive==null && profileFallback(engine,BuildConfig.LITE)!=null
+    val fallbackAllowed=attempt==0 && !movie && archive==null && profileFallback(engine)!=null
     p.addListener(object:Player.Listener{
+     val edge=LiveEdge()
+     override fun onVideoSizeChanged(size:VideoSize){
+      if(player===p && panel.visibility==View.GONE)matchRefresh(p.videoFormat?.frameRate?:-1f)
+     }
      var triedHls=hlsHint(link)
      var started=false
      override fun onPlayerError(error:PlaybackException){
       if(player!==p)return
+      if(error.errorCode==PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW && edge.rejoin(!movie && archive==null,engine)){
+       readyAt=0L
+       p.seekToDefaultPosition()
+       p.prepare()
+       return
+      }
       if(!started && !triedHls && error.errorCode==PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED &&
          (link.startsWith("http://") || link.startsWith("https://"))){
        triedHls=true
@@ -831,7 +845,7 @@ class Main:Activity() {
        p.play()
        return
       }
-      if(!started && fallbackAllowed && switchOnFailure(id,0))return
+      if(!started && fallbackAllowed && switchOnFailure(id))return
       val decoder=error.errorCode in 4001..4005
       recover(p,id,archive,attempt,preferSoftware || (decoder && enabled("fallback")),errorCode(error))
      }
@@ -839,6 +853,10 @@ class Main:Activity() {
       if(player!==p)return
       if(state==Player.STATE_ENDED && !movie && archive==null && p.playWhenReady){
        recover(p,id,null,attempt,preferSoftware,"LIVE · EOF")
+      }
+      if(state==Player.STATE_READY){
+       if(p.playWhenReady && readyAt==0L)readyAt=SystemClock.elapsedRealtime()
+       if(panel.visibility==View.GONE)matchRefresh(p.videoFormat?.frameRate?:-1f)
       }
       if(state==Player.STATE_READY && !started){
        started=true
@@ -875,7 +893,10 @@ class Main:Activity() {
     val buffering=p.playbackState==Player.STATE_BUFFERING
     if(p.playbackState==Player.STATE_READY)ready=true
     if(!ready && buffering && p.playWhenReady && !movie && archive==null && attempt==0 &&
-       SystemClock.elapsedRealtime()-start>=startupMillis() && switchOnFailure(id,0))break
+       SystemClock.elapsedRealtime()-start>=startupMillis()){
+     if(!switchOnFailure(id))recover(p,id,archive,attempt,software,"START")
+     break
+    }
     val counters=p.videoDecoderCounters
     counters?.ensureUpdated()
     val frames=counters?.renderedOutputBufferCount?:0
@@ -892,24 +913,25 @@ class Main:Activity() {
   if(player!==p || reconnect?.isActive==true)return
   watch?.cancel()
   val limit=retryCounts[opt("retries")]
+  val used=if(!movie && archive==null && activeReader==RESILIENT)retriesUsed(attempt,readyAt,SystemClock.elapsedRealtime()) else attempt
   val live=!movie && archive==null
   if(live){
    p.pause()
-   liveError(id,activeReader,reason,attempt,limit)
+   liveError(id,activeReader,reason,used,limit)
   }
-  if(attempt>=limit){
+  if(used>=limit){
    if(live)markBroken(id)
    else {release();browse();message(w[22]+" · "+reason)}
    return
   }
-  if(!live)message("↻ "+(attempt+1)+"/"+limit+" · "+reason)
+  if(!live)message("↻ "+(used+1)+"/"+limit+" · "+reason)
   reconnect=scope.launch{
-   delay(retryDelay(attempt,opt("retryWait")))
+   delay(retryDelay(used,opt("retryWait")))
    if(player===p && (live || p.playWhenReady)){
     val pos=if(movie || archive!=null)p.currentPosition else null
     reconnect=null
-    play(id,archive,attempt+1,software,pos)
-   }else if(player===p)monitor(p,id,archive,attempt,software)
+    play(id,archive,used+1,software,pos)
+   }else if(player===p)monitor(p,id,archive,used,software)
   }
  }
  var historyDown=false
@@ -927,6 +949,7 @@ class Main:Activity() {
   bannerHeader=null
  }
  fun release(){
+  restoreDisplay()
   clearNotice()
   clearBanner()
   liveWindow?.dismiss()

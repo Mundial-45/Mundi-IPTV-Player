@@ -65,7 +65,8 @@ data class Option(val group:Int,val key:String,val title:String,val choices:List
 const val FAST=3
 const val CLASSIC=4
 const val ADAPTIVE=5
-val readerNames=listOf("Media3 · ExoPlayer","Android · MediaPlayer","VLC · LibVLC","Mundi Fast","Mundi Classic",auto+" · Mundi")
+const val RESILIENT=6
+val readerNames=listOf("Media3 · ExoPlayer","Android · MediaPlayer","VLC · LibVLC","Mundi Fast","Mundi Classic",auto+" · Mundi","Mundi Live+")
 val readerIds=readerNames.indices.filter{it!=2 || !BuildConfig.LITE}
 val engines=readerIds.map{readerNames[it]}
 fun storedChoice(key:String,index:Int)=when(key){
@@ -73,12 +74,7 @@ fun storedChoice(key:String,index:Int)=when(key){
  "retries"->storedRetries.indexOf(index)
  else->index
 }
-fun profileFallback(reader:Int,lite:Boolean)=when(reader){
- ADAPTIVE->CLASSIC
- 1->if(lite)0 else 2
- 2->null
- else->if(lite)null else 2
-}
+fun profileFallback(reader:Int)=if(reader==ADAPTIVE)CLASSIC else null
 val audioOffsets=listOf(0,-1000,-500,-250,-100,-50,50,100,250,500,1000)
 val options=buildList {
  fun addOption(group:Int,key:String,title:String,choices:List<String> =toggle,default:Int=0){
@@ -108,7 +104,8 @@ val options=buildList {
  if(!BuildConfig.LITE)addOption(2,"vlcQuality","Calidad VLC|VLC quality|Qualité VLC|جودة VLC",listOf(auto,tr("Velocidad|Speed|Vitesse|السرعة"),tr("Calidad|Quality|Qualité|الجودة")))
  if(!BuildConfig.LITE)addOption(2,"vlcDelay","Sincronización de audio VLC|VLC audio delay|Décalage audio VLC|تأخير صوت VLC",audioOffsets.map{"$it ms"})
  addOption(2,"buffer","Búfer|Buffer|Tampon|المخزن المؤقت",listOf(auto)+bufferSeconds.drop(1).map{"$it s"})
- addOption(2,"autoReader","Cambiar lector si falla el inicio|Switch player on startup failure|Changer de lecteur en cas d’échec|تبديل المشغل عند فشل البدء",toggle,1)
+ addOption(2,"fixedReader","Priorizar lector global sobre canal y proveedor|Override channel and provider player|Priorité au lecteur global|أولوية المشغل العام",toggle,1)
+ addOption(2,"frameRate","Ajustar frecuencia de pantalla|Match frame rate|Adapter la fréquence|مطابقة معدل الإطارات")
  addOption(2,"startLimit","Espera inicial|Startup timeout|Délai de démarrage|مهلة بدء التشغيل",listOf("5 s","8 s","12 s","20 s"),1)
  addOption(2,"retries","Reintentos|Retries|Tentatives|المحاولات",retryCounts.map(Int::toString),3)
  addOption(2,"audioLang",words[6],languages)

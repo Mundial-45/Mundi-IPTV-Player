@@ -56,7 +56,6 @@ internal class LiveRecovery(
   if(failed || !ownsStream())return
   failed=true
   host.watch?.cancel()
-  if(!prepared && attempt==0 && host.switchOnFailure(id,owner.engine))return
   val limit=retryCounts[host.opt("retries")]
   host.liveError(id,owner.engine,reason,attempt,limit)
   if(attempt>=limit){
