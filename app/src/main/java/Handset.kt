@@ -177,20 +177,17 @@ fun Main.runRemote(action:Int){
   }
   48->scope.launch{
    val now=guideTime()
-   val config=withContext(Dispatchers.IO){
-    db.rows("SELECT m.replay,s.minuteShift,s.archiveLimit FROM media m JOIN sources s ON s.id=m.src WHERE m.id=? AND s.archiveMode<>1",id).firstOrNull()
-   }?:return@launch message(w[41])
-   if(config[0].isBlank())return@launch message(w[41])
-   val offset=config[1].toLong()*60000L
-   val days=config[2].toInt().takeIf{it>0}?:archiveDays[opt("days")]
-   val shows=withContext(Dispatchers.IO){db.rows("""SELECT g.title,g.beginAt,g.finish FROM guide g JOIN media m ON m.src=g.src AND m.epg=g.epg
-    WHERE m.id=? AND g.finish<=? AND g.beginAt>=? ORDER BY g.finish DESC LIMIT 100""",id,now.toString(),(now-days*86400000L).toString())}
-   if(shows.isEmpty())return@launch message(w[41])
-   menu(remoteActions[action],shows.map{it[0]}){n->
-    val show=shows[n]
-    runCatching{replay(db.open(config[0]),show[1].toLong()-offset,show[2].toLong()-offset,guideTime())}
-     .onSuccess{play(id,it)}.onFailure{message(w[41])}
+   val days=archiveDays[opt("days")]
+   val shows=withContext(Dispatchers.IO){
+    db.rows("""SELECT m.id,m.title,m.genre,m.fav,m.src,m.epg,g.beginAt,g.finish,g.title,g.details
+     FROM guide g JOIN media m ON m.src=g.src AND m.epg=g.epg JOIN sources s ON s.id=m.src
+     WHERE m.id=? AND s.archiveMode<>1 AND length(m.replay)>0 AND g.finish<=$now
+     AND g.beginAt>$now-86400000*(CASE WHEN s.archiveLimit>0 THEN s.archiveLimit ELSE $days END)
+     AND m.hidden=0 AND s.enabled=1 ${limitSql()} ORDER BY g.finish DESC LIMIT 100""",id)
+     .map{Programme(it.take(6),it.drop(6))}
    }
+   if(shows.isEmpty())return@launch message(w[41])
+   menu(remoteActions[action],shows.map{it.title+" · "+programLabel(it)}){showProgramme(shows[it])}
   }
   29,33->{
    val key=if(action==29)"aspect" else "sleep"

@@ -84,7 +84,7 @@ fun Main.timetable():AlertDialog{
    for((row,events) in lines.take(8)){
     val line=box(false).apply{layoutDirection=View.LAYOUT_DIRECTION_LTR}
     val name=button(row[1]){dialog.dismiss();play(row[0])}.apply{
-     setOnLongClickListener{guide(row);true}
+     setOnLongClickListener{channelGuide(row){dialog.dismiss()};true}
      maxLines=2
     }
     line.addView(name,nameWidth,dp(60))
@@ -99,9 +99,7 @@ fun Main.timetable():AlertDialog{
      last=finish
      val title=time.format(Date(begin+shift))+" – "+time.format(Date(finish+shift))+"   "+event[2]
      val cell=button(event[2]){
-      AlertDialog.Builder(this@timetable).setTitle(title).setMessage(event[3])
-       .setPositiveButton("▶ "+w[0]){_,_->dialog.dismiss();play(row[0])}
-       .setNeutralButton(w[7]){_,_->guide(row)}.setNegativeButton(android.R.string.cancel,null).show()
+      showProgramme(Programme(row,event)){dialog.dismiss()}
      }.apply{
       contentDescription=title
       setPadding(dp(3),0,dp(3),0)
@@ -119,6 +117,9 @@ fun Main.timetable():AlertDialog{
  fun control(label:String,action:()->Unit){
   bar.addView(button(label){action();load()}.apply{minimumWidth=0;minWidth=0;setPadding(0,0,0,0);textSize=12f},params(1f))
  }
+ bar.addView(button("☰"){guideTools{dialog.dismiss()}}.apply{
+  contentDescription=w[7]+" · "+w[4];minWidth=0;minimumWidth=0;setPadding(0,0,0,0)
+ },params(1f))
  control("−24h"){offset-=48}
  control("‹"){offset-=hours*2}
  control(nowLabel){offset=0}
@@ -130,6 +131,11 @@ fun Main.timetable():AlertDialog{
  dialog.setOnDismissListener{loading?.cancel()}
  dialog.show()
  dialog.window?.setLayout(-1,-1)
+ if(opt("guideOpacity")>0){
+  dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+  content.setBackgroundColor(Color.argb(listOf(255,230,204,179)[opt("guideOpacity")],8,20,39))
+  dialog.window?.setDimAmount(0f)
+ }
  scroll.post{if(dialog.isShowing)load()}
  return dialog
 }
