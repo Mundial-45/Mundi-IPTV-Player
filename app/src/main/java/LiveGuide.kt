@@ -9,13 +9,13 @@ import java.util.*
 
 data class LiveSchedule(val now:Row?,val next:List<Row>)
 
-fun Library.liveSchedule(src:String,epg:String,now:Long):LiveSchedule{
+fun Library.liveSchedule(src:String,epg:String,now:Long,count:Int=4):LiveSchedule{
  if(epg.isBlank())return LiveSchedule(null,emptyList())
  val at=now.toString()
  val current=rows("""SELECT beginAt,finish,title,details FROM guide
   WHERE src=? AND epg=? AND finish>? AND beginAt<=? ORDER BY beginAt DESC LIMIT 1""",src,epg,at,at).firstOrNull()
  val next=rows("""SELECT beginAt,finish,title FROM guide
-  WHERE src=? AND epg=? AND finish>? AND beginAt>? ORDER BY beginAt LIMIT 4""",src,epg,at,at)
+  WHERE src=? AND epg=? AND finish>? AND beginAt>? ORDER BY beginAt LIMIT ${count.coerceIn(1,8)}""",src,epg,at,at)
  return LiveSchedule(current,next)
 }
 
@@ -60,7 +60,7 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
   text=tr("A continuación|Up next|À suivre|التالي")
   setPadding(0,host.dp(if(short)6 else 14),0,host.dp(6))
  }
- private val upcoming=List(4){i->
+ private val upcoming=List(8){i->
   val stacked=narrow && !short
   val row=host.box(stacked).apply{
    tag="epg-next-$i"
@@ -93,7 +93,7 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
    delay(75)
    while(isActive){
     val now=host.guideTime()
-    val schedule=withContext(Dispatchers.IO){host.db.liveSchedule(entry[4],entry[5],now)}
+    val schedule=withContext(Dispatchers.IO){host.db.liveSchedule(entry[4],entry[5],now,host.opt("nextGuide")+1)}
     val shift=corrections[host.opt("shift")]*60000L
     val fmt=SimpleDateFormat(if(host.opt("clock")==0)"HH:mm" else "hh:mm a",Locale.getDefault())
     fun clock(value:String)=fmt.format(Date(value.toLong()+shift))

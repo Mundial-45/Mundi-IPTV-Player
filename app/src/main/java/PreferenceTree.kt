@@ -25,7 +25,7 @@ val pages=buildMap<String,Page>{
  page("subtitles","Subtítulos|Subtitles|Sous-titres|الترجمة","cc ccStyle ccSize ccMargin")
  page("scale","Escala de vídeo|Video scale|Échelle vidéo|حجم الفيديو","aspect scale forceWide autoCrop cropLines grain !phone")
  page("media","Mediateca|Media library|Médiathèque|مكتبة الوسائط","syncLibrary resume askResume speed step vodBuffer previewSound !resume")
- page("guide",words[7],"#50 syncGuide !reload !last #5 missing retention days shift window now next !clear")
+ page("guide",words[7],"#50 syncGuide !reload !last #5 missing retention days pastGuide nextGuide timeSlots guidePreview guideOpacity shift window now next !clear")
  page("advanced","Ajustes avanzados|Extended settings|Réglages avancés|إعدادات متقدمة","#48 @manage @provider #33 !parent @backup pipHome @system @home @privacy #52")
  page("manage","Gestionar canales|Manage channels|Gérer les chaînes|إدارة القنوات","@categories @channels #17 !unused")
  page("provider","Ajustes de proveedor|Provider settings|Réglages du fournisseur|إعدادات المزود","mergeGroups hideSD preferHD hideDelayed hideEvents unique !removeAffix !renameAffix fileLimit #5 #50 syncChannels syncLibrary syncGuide !refresh !reload")
@@ -137,8 +137,8 @@ private fun Main.action(key:String,back:()->Unit){
     when(key){
      "clear"->{db.exec("DELETE FROM guide");prefs.edit().remove("xmlStamp").apply()}
      "unused"->db.exec("DELETE FROM guide WHERE NOT EXISTS (SELECT 1 FROM sources s WHERE s.id=guide.src)")
-     "recent"->{db.exec("UPDATE media SET seen=0,plays=0");prefs.edit().remove("last").apply()}
-     "resume"->db.exec("UPDATE media SET pos=0")
+     "recent"->{db.exec("UPDATE marks SET seen=0");db.exec("UPDATE media SET seen=0,plays=0");prefs.edit().remove("last").apply()}
+     "resume"->{db.exec("UPDATE marks SET pos=0");db.exec("UPDATE media SET pos=0")}
     }
    }
    back()

@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.30 · Ficha de programa unificada, Catch-up desde la guía, búsqueda EPG, seguimiento, pendientes, historial de archivo, caducidad y avisos locales. Ajustes de vista previa y franjas sin EPG.
 - 0.1.29 · Escáner QR opcional con cámara, categorías combinadas entre proveedores y filtros para SD con alternativa, canales con desfase y eventos sin programación.
 - 0.1.28 · Alta M3U desde imagen QR local con confirmación, intervalos separados para canales, VOD Xtream y XMLTV, logotipos desde carpeta con prioridad opcional.
 - 0.1.27 · Media3 incorpora detección opcional de bandas y resolución preferida durante el ajuste de frecuencia.

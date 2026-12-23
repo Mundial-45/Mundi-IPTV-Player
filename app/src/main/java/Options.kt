@@ -155,6 +155,11 @@ val options=buildList {
  addOption(3,"shift","Corrección horaria|Time shift|Décalage|تصحيح الوقت",corrections.map{"$it min"},24)
  addOption(3,"now","Programa actual|Now playing|En cours|الآن",toggle,1)
  addOption(3,"next","Programa siguiente|Up next|À suivre|التالي")
+ addOption(3,"timeSlots","Franjas de 30 min sin EPG|30 min slots without guide data|Créneaux de 30 min sans guide|فترات 30 دقيقة بلا دليل")
+ addOption(3,"guidePreview","Vista previa en guía · Media3 TV|Guide preview · Media3 TV|Aperçu du guide · Media3 TV|معاينة الدليل · Media3 TV")
+ addOption(3,"pastGuide","Programas anteriores por canal|Past shows per channel|Émissions précédentes par chaîne|البرامج السابقة لكل قناة",listOf("0","5","10","25","50","100"),3)
+ addOption(3,"nextGuide","Siguientes en Directo|Upcoming in Live|À suivre en direct|التالي في البث المباشر",(1..8).map(Int::toString),3)
+ addOption(3,"guideOpacity","Opacidad de la guía|Guide opacity|Opacité du guide|عتامة الدليل",listOf("100%","90%","80%","70%"))
  addOption(3,"days","Catch-up",archiveDays.map{"$it d"})
  addOption(3,"clock","Reloj|Clock|Horloge|الساعة",listOf("24 h","12 h"))
  keyNames.forEachIndexed{i,name->addOption(4,"key$i",name,remoteActions,remoteDefaults[i])}

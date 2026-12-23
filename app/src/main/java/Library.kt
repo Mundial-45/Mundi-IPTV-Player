@@ -13,7 +13,7 @@ import javax.crypto.*
 import javax.crypto.spec.GCMParameterSpec
 import org.xmlpull.v1.XmlPullParser
 
-class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,9),java.io.Closeable {
+class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,10),java.io.Closeable {
  private val prefs by lazy{ctx.getSharedPreferences("ui"+profile,0)}
  private val lockTable="CREATE TABLE locks(kind TEXT,value TEXT,PRIMARY KEY(kind,value))"
  override fun onCreate(db:SQLiteDatabase) {
@@ -26,9 +26,19 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
   db.execSQL("CREATE INDEX channels ON media(src,epg)")
   db.execSQL("CREATE TABLE guide(src INTEGER, epg TEXT, beginAt INTEGER, finish INTEGER, title TEXT, details TEXT)")
   db.execSQL("CREATE INDEX programs ON guide(src,epg,finish)")
+  createMarks(db)
+ }
+ private fun createMarks(db:SQLiteDatabase){
+  db.execSQL("""CREATE TABLE marks(src INTEGER,token TEXT,stamp INTEGER,title TEXT,
+    saved INTEGER DEFAULT 0,seen INTEGER DEFAULT 0,pos INTEGER DEFAULT 0,
+    PRIMARY KEY(src,token,stamp,title))""")
+  db.execSQL("CREATE TABLE alerts(src INTEGER,token TEXT,stamp INTEGER,title TEXT,id TEXT UNIQUE,due INTEGER,PRIMARY KEY(src,token,stamp,title))")
+  db.execSQL("CREATE TABLE follows(title TEXT PRIMARY KEY)")
+  db.execSQL("CREATE INDEX guideByStart ON guide(src,epg,beginAt)")
  }
  private fun indexQuality(db:SQLiteDatabase)=db.execSQL("CREATE INDEX IF NOT EXISTS quality ON media(src,title COLLATE NOCASE)")
  override fun onUpgrade(db:SQLiteDatabase,old:Int,new:Int){
+  if(old<10)createMarks(db)
   if(old<9)indexQuality(db)
   if(old<8)addChannelFields(db)
   if(old<7)addProperties(db)
@@ -160,14 +170,22 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
      val start=runCatching{millis(p.getAttributeValue(null,"start"))}.getOrNull() ?: continue
      val end=runCatching{millis(p.getAttributeValue(null,"stop"))}.getOrNull() ?: continue
      var title=""
+     if(end<=start)continue
      var desc=""
+     var year=""
+     var age=""
+     var rating=false
      while(p.next()!=1 && !(p.eventType==3 && p.name=="programme")) {
+      if(p.eventType==3 && p.name=="rating")rating=false
       if(p.eventType==2) when(p.name) {
+       "date"->year=p.nextText().trim().take(4).takeIf{it.length==4 && it.all(Char::isDigit)}.orEmpty()
+       "rating"->rating=true
+       "value"->if(rating)age=p.nextText().trim().take(24)
        "title"->title=p.nextText()
        "desc"->desc=p.nextText()
       }
      }
-     exec("INSERT INTO guide VALUES(?,?,?,?,?,?)",src,channel,start+shift,end+shift,title,desc)
+     exec("INSERT INTO guide VALUES(?,?,?,?,?,?)",src,channel,start+shift,end+shift,title,guideDetails(desc,year,age))
      count++
     }
    }
@@ -176,6 +194,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    val days=listOf(0,1,2,3,7,14,30)[choice("retention",prefs.getInt("opt.retention",0))]
    if(days>0)exec("DELETE FROM guide WHERE src=? AND finish<?",src,System.currentTimeMillis()-days*86400000L)
    if(urls.size>1)exec("DELETE FROM guide WHERE src=? AND rowid NOT IN (SELECT min(rowid) FROM guide WHERE src=? GROUP BY epg,beginAt,finish)",src,src)
+   exec("DELETE FROM marks WHERE src=? AND stamp<?",src,System.currentTimeMillis()-90L*86400000L)
    db.setTransactionSuccessful()
   } finally {db.endTransaction()}
   prefs.edit().putLong("xmlStamp",System.currentTimeMillis()).apply()

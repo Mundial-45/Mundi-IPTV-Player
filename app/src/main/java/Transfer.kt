@@ -26,7 +26,7 @@ fun Library.export(output:OutputStream,password:String,prefs:SharedPreferences){
    }
   }
   // Appendix after original tables. Backups without it retain their old defaults.
-  out.writeByte(3)
+  out.writeByte(4)
   val extra=options.filter{it.key!="sleep"}
   out.writeInt(extra.size)
   extra.forEach{
@@ -59,6 +59,15 @@ fun Library.export(output:OutputStream,password:String,prefs:SharedPreferences){
    row.drop(1).forEachIndexed{i,v->out.writeUTF(if(i>=sourceDefaults.size && v.isNotEmpty())open(v) else v)}
   }
   out.writeBoolean(false)
+  readableDatabase.rawQuery("SELECT src,token,stamp,title,saved,seen,pos FROM marks",null).use{c->
+   while(c.moveToNext()){
+    out.writeBoolean(true)
+    repeat(7){out.writeUTF(c.getString(it))}
+   }
+  }
+  out.writeBoolean(false)
+  rows("SELECT title FROM follows").forEach{out.writeBoolean(true);out.writeUTF(it[0])}
+  out.writeBoolean(false)
  }
 }
 fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
@@ -68,6 +77,9 @@ fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
   val db=writableDatabase
   db.beginTransaction()
   try{
+   exec("DELETE FROM marks")
+   exec("DELETE FROM alerts")
+   exec("DELETE FROM follows")
    for((table,fields) in columns){
     val keys=fields.split(',')
     exec("DELETE FROM $table")
@@ -84,7 +96,7 @@ fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
    }
    val extension=data.read()
    if(extension!=-1){
-    require(extension in 1..3)
+    require(extension in 1..4)
     val count=data.readInt()
     require(count in 0..500)
     repeat(count){
@@ -114,6 +126,13 @@ fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
       if(key=="attributes")customHeaders(value)
       if(value.isNotEmpty())exec("UPDATE sources SET $key=? WHERE id=?",seal(value),id)
      }
+    }
+    if(extension>=4){
+     while(data.readBoolean()){
+      val values=Array(7){data.readUTF()}
+      exec("INSERT INTO marks(src,token,stamp,title,saved,seen,pos) VALUES(?,?,?,?,?,?,?)",*values)
+     }
+     while(data.readBoolean())exec("INSERT INTO follows(title) VALUES(?)",data.readUTF())
     }
     require(data.read()==-1)
    }

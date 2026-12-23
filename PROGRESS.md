@@ -268,3 +268,19 @@ Stalker y MAG quedan fuera del proyecto por petición del propietario. Se mantie
 - [Actualización firmada](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51398854098) desde 0.1.28 y cambio de edición en API 26 correctos. Los cuatro manifiestos declaran cámara opcional. Prueba física de cámara pendiente.
 - [Pruebas de Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51398607211). La prueba mergedGuideAndQuality comprueba dos fuentes, grupo común, ocultación de HD, programación de eventos y desactivación de un proveedor.
 - SQLite en el entorno de compilación con 10 000 canales sintéticos. Se conservaron los favoritos y contadores al crear el índice. El filtro mostró las 5000 versiones HD y recuperó una SD al bloquear su alternativa. Reproducción de la prueba con JDK 17 y Python 3 mediante `./gradlew :app:compileDebugKotlin` y `python3 scripts/check-channel-filters.py`.
+
+## 0.1.30 · Fase 5
+
+|Función|Estado|Estimación|Prueba|Pendiente|
+|---|---|---:|---|---|
+|Ficha EPG y búsqueda|En validación|85 %|JVM de metadatos y ventanas|Validar XMLTV multilingüe y mando TCL|
+|Guía configurable y franjas horarias|En validación|85 %|Pruebas de límites y compilación|Vista previa física en TV|
+|Archivo, caducidad y reanudación|En validación|80 %|Ventanas, plantillas y prueba HLS sintética añadida|Tokens temporales de proveedores reales|
+|Pendientes, seguimiento y posiciones|En validación|80 %|Prueba de copia cifrada ampliada|Comprobar rotación de títulos y horarios|
+|Avisos locales|Parcial|70 %|Compilación y lint|Permisos Android 13+, suspensión y notificaciones físicas|
+
+SQLite 10 añade marcadores, seguimiento, avisos e índice temporal. Copia cifrada con apéndice 4 y lectura de versiones anteriores. No contiene archivos de vídeo. Los marcadores de emisiones anteriores a 90 días pueden limpiarse al actualizar la guía. Se mantienen pendientes la validación física TCL y los ajustes de ahorro de energía por fabricante.
+
+[Regresión de la fase 5 en Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51432164099) superada en Lite, 720p y 1080p. Siete pruebas instrumentadas por trabajo, sin fallos ni omisiones. Se usaron señales sintéticas para comprobar reproducción de archivo antes y después de detener y reanudar la actividad. También se verificaron plantilla, exclusión de proveedor inactivo, lectura XMLTV de año y clasificación, recuperación de marcadores y títulos seguidos desde copia cifrada. No se midió la exactitud del segundo de reanudación ni el disparo real de una alarma en reposo.
+
+[Actualización firmada en Nexus 5 emulado con Android 8](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51433594072) superada. Se instaló la 0.1.30 sobre la 0.1.29, se cambió a Lite y se volvió a la completa, comprobando la identidad de instalación, el arranque y un permiso del sistema.

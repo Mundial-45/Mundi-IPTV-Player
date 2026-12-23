@@ -68,6 +68,8 @@ fun Main.sourceActions(id:String){
       try{
        db.exec("DELETE FROM media WHERE src=?",id)
        db.exec("DELETE FROM guide WHERE src=?",id)
+       db.exec("DELETE FROM marks WHERE src=?",id)
+       db.exec("DELETE FROM alerts WHERE src=?",id)
        db.exec("DELETE FROM sources WHERE id=?",id)
        sql.setTransactionSuccessful()
       }finally{sql.endTransaction()}

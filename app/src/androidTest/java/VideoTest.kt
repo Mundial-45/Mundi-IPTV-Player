@@ -31,7 +31,7 @@ class VideoTest {
        val reader=it.getInputStream().bufferedReader()
        val path=reader.readLine()?.substringAfter("GET /")?.substringBefore(' ')?:return@use
        while(!reader.readLine().isNullOrEmpty())Unit
-       val bytes=if(path=="moving.m3u8" && failOnce.compareAndSet(true,false))"Invalid playlist".toByteArray() else if(path=="list")order.get().toByteArray() else assets[if(path=="alt.m3u8")"moving.m3u8" else path]?:return@use
+       val bytes=if(path=="moving.m3u8" && failOnce.compareAndSet(true,false))"Invalid playlist".toByteArray() else if(path=="list")order.get().toByteArray() else assets[if(path=="alt.m3u8")"moving.m3u8" else path.substringBefore('?')]?:return@use
        val mime=if(path.endsWith("ts"))"video/mp2t" else "application/vnd.apple.mpegurl"
        val out=it.getOutputStream()
        out.write("HTTP/1.1 200 OK\r\nContent-Type: $mime\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
@@ -206,6 +206,30 @@ class VideoTest {
        key(23)
        snap("url")
        dismissForm()
+      }
+      if(!screens){
+       db.exec("UPDATE media SET replay=? WHERE id=?",db.seal(base+"moving.m3u8?start={utc}&duration={duration}"),row[0])
+       val channel=db.rows("SELECT id,title,genre,fav,src,epg FROM media WHERE id=?",row[0]).single()
+       val archived=Programme(channel,listOf((now-20000).toString(),(now-12000).toString(),"Replay",""))
+       val info=db.eventInfo(archived,now,1,"")!!
+       val link=requireNotNull(info.link)
+       assertTrue(link.endsWith("&duration=8"))
+       scenario.onActivity{it.play(row[0],link,mark=info.mark)}
+       fun checkReplay(minimum:Long){
+        val deadline=android.os.SystemClock.elapsedRealtime()+15000
+        while(android.os.SystemClock.elapsedRealtime()<deadline){
+         var ok=false
+         scenario.onActivity{ok=it.inArchive && it.player?.isPlaying==true && (it.player?.currentPosition?:0L)>=minimum}
+         if(ok)return
+         Thread.sleep(100)
+        }
+        fail("No archive progress")
+       }
+       checkReplay(1000)
+       scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+       scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+       checkReplay(1000)
+       db.exec("UPDATE media SET replay='' WHERE id=?",row[0])
       }
       scenario.onActivity{it.play(row[0],forcedEngine=0)}
       fun banner(a:Main)=(a.alternative?.window?:a.window).decorView.findViewWithTag<android.widget.LinearLayout>("channel-banner")

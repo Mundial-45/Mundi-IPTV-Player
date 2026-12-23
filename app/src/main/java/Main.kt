@@ -288,6 +288,7 @@ class Main:Activity() {
   backgroundImage()
   refresh()
   schedule()
+  restoreAlerts()
   scope.launch{
    if(withContext(Dispatchers.IO){db.rows("SELECT id FROM sources LIMIT 1").isEmpty()}) {if(!restricted())add()}
    else if(prefs.getBoolean("auto",false)) prefs.getString("last",null)?.let{play(it)}
@@ -485,29 +486,15 @@ class Main:Activity() {
    }
   }
  }
- fun guide(row:Row){
-  val id=row[0]
-  scope.launch{
-     val config=withContext(Dispatchers.IO){
-      val r=db.rows("SELECT m.replay,s.archiveLimit,s.archiveMode,s.minuteShift FROM media m JOIN sources s ON m.src=s.id WHERE m.id=?",id).firstOrNull()?:return@withContext null
-      listOf(r[0].takeIf{it.isNotBlank()}?.let(db::open).orEmpty())+r.drop(1)
-     }?:return@launch
-     val template=config[0].takeIf{it.isNotBlank() && config[2]!="1"}
-     val days=config[1].toInt().takeIf{it>0}?:archiveDays[opt("days")]
-     val offset=config[3].toLong()*60000L
-     val programs=withContext(Dispatchers.IO){db.rows("SELECT beginAt,finish,title,details FROM guide WHERE src=? AND epg=? AND finish>? ORDER BY beginAt LIMIT 400",row[4],row[5],(guideTime()-(if(template==null)0L else days*86400000L)).toString())}
-     val fmt=SimpleDateFormat(if(opt("clock")==0)"EEE dd HH:mm" else "EEE dd hh:mm a",java.util.Locale.getDefault())
-     if(programs.isEmpty())message(w[41]) else menu(row[1],programs.map{fmt.format(Date(it[0].toLong()+corrections[opt("shift")]*60000L))+"  "+it[2]}){i->
-      val p=programs[i]
-      val percent=((guideTime()-p[0].toLong())*100/(p[1].toLong()-p[0].toLong()).coerceAtLeast(1)).coerceIn(0,100)
-      val dialog=AlertDialog.Builder(this@Main).setTitle(p[2]+" · $percent%").setMessage(p[3]).setPositiveButton("OK",null)
-      if(template!=null && p[1].toLong()<=guideTime()){
-       val url=runCatching{replay(template,p[0].toLong()-offset,p[1].toLong()-offset,guideTime())}.getOrNull()
-       if(url!=null)dialog.setNeutralButton("▶ Catch-up"){_,_->play(id,url)}
-      }
-      dialog.show()
-     }
-    }
+ fun guide(row:Row)=channelGuide(row)
+ internal var pendingAlert:(()->Unit)?=null
+ override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray){
+  super.onRequestPermissionsResult(requestCode,permissions,grantResults)
+  if(requestCode==904){
+   val action=pendingAlert
+   pendingAlert=null
+   if(grantResults.firstOrNull()==android.content.pm.PackageManager.PERMISSION_GRANTED)action?.invoke() else message(w[22]+" · "+guideSections[5])
+  }
  }
  fun form(title:String,hints:List<String>,done:(List<String>)->Unit){
   val b=box()
@@ -699,6 +686,9 @@ class Main:Activity() {
   list.requestFocus()
  }
  var playbackJob:Job?=null
+ private var archiveMark:Mark?=null
+ private var archiveUrl:String?=null
+ private var pausedArchive:Triple<String,Mark?,Long>?=null
  var inArchive=false
  var watch:Job?=null
  var activeReader=0
@@ -729,7 +719,8 @@ class Main:Activity() {
    if(reader?.engine==2)reader.beforeSwitch() else it.dismiss()
   }
  }
- fun play(id:String,archive:String?=null,attempt:Int=0,preferSoftware:Boolean=false,resumeAt:Long?=null,forcedEngine:Int?=null,previewOnly:Boolean=false){
+ fun play(id:String,archive:String?=null,attempt:Int=0,preferSoftware:Boolean=false,resumeAt:Long?=null,forcedEngine:Int?=null,previewOnly:Boolean=false,mark:Mark?=null){
+  pausedArchive=null
   previewJob?.cancel()
   clearNotice()
   if(id!=current && !previewOnly){
@@ -777,6 +768,8 @@ class Main:Activity() {
     release()
     if(current!=id){previous=current;current=id}
     inArchive=archive!=null
+    archiveMark=mark
+    archiveUrl=archive
     movie=info[3]=="1"
     dsp.tone=tone(info[5].toInt().takeIf{it>=0}?:prefs.getInt("tone",0))
     val agent=info[1].ifBlank{prefs.getString("agent","").orEmpty().ifBlank{"Mundi/0.1"}}
@@ -874,6 +867,7 @@ class Main:Activity() {
        if(!movie && archive==null && panel.visibility==View.GONE)channelBanner(video.parent as FrameLayout,id)
        brokenUntil.remove(id)
        showQuality()
+       if(mark!=null && enabled("history"))scope.launch(Dispatchers.IO){db.changeMark(mark,"seen",System.currentTimeMillis())}
        if(!movie && enabled("history"))prefs.edit().putString("last",id).apply()
        if(enabled("history"))scope.launch(Dispatchers.IO){db.exec("UPDATE media SET seen=?,plays=plays+1 WHERE id=?",System.currentTimeMillis(),id)}
       }
@@ -940,7 +934,7 @@ class Main:Activity() {
    if(player===p && (live || p.playWhenReady)){
     val pos=if(movie || archive!=null)p.currentPosition else null
     reconnect=null
-    play(id,archive,used+1,software,pos)
+    play(id,archive,used+1,software,pos,mark=archiveMark)
    }else if(player===p)monitor(p,id,archive,used,software)
   }
  }
@@ -973,6 +967,13 @@ class Main:Activity() {
   qualityView.visibility=View.GONE
   reconnect?.cancel()
   val p=player ?: return
+  val savedMark=archiveMark
+  if(savedMark!=null && enabled("resume") && p.playbackState!=Player.STATE_IDLE){
+   val pos=if(p.playbackState==Player.STATE_ENDED)0L else p.currentPosition
+   scope.launch(Dispatchers.IO){db.changeMark(savedMark,"pos",pos)}
+  }
+  archiveMark=null
+  archiveUrl=null
   if(movie){
    val id=current
    val pos=if(p.playbackState==Player.STATE_ENDED)0L else p.currentPosition
@@ -1093,13 +1094,17 @@ class Main:Activity() {
   tune?.cancel()
   digits=""
   playbackJob?.cancel()
+  if(inArchive && !panel.isShown && !restricted())archiveUrl?.let{pausedArchive=Triple(it,archiveMark,player?.currentPosition?:0L)}
   release()
  }
  override fun onStart(){
   super.onStart()
   if(listening){listening=false;configurePlayer()}
   updateGuide()
-  if(current.isNotBlank() && player==null && panel.visibility==View.GONE)play(current)
+  if(current.isNotBlank() && player==null && panel.visibility==View.GONE){
+   val saved=pausedArchive
+   if(saved!=null)play(current,saved.first,resumeAt=saved.third,mark=saved.second) else play(current)
+  }
  }
  override fun onDestroy(){
   release()
