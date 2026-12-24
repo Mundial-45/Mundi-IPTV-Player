@@ -11,6 +11,8 @@ import java.security.KeyStore
 import java.util.zip.GZIPInputStream
 import javax.crypto.*
 import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
+import java.security.SecureRandom
 import org.xmlpull.v1.XmlPullParser
 
 class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,11),java.io.Closeable {
@@ -74,15 +76,31 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     .setBlockModes("GCM").setEncryptionPaddings("NoPadding").build())
   }.generateKey()
  }
- fun seal(s:String):String=Cipher.getInstance("AES/GCM/NoPadding").run {
-  init(Cipher.ENCRYPT_MODE,key)
-  Base64.encodeToString(iv+doFinal(s.toByteArray()),Base64.NO_WRAP)
+ // Keystore calls are slow on TV hardware, so it only protects one data key.
+ // That key encrypts the thousands of channel addresses in software.
+ private val dataKey:SecretKey by lazy {
+  val vault=ctx.getSharedPreferences("vault",Context.MODE_PRIVATE)
+  val stored=vault.getString("data",null)
+  val raw=if(stored!=null)Base64.decode(openWithKeystore(stored),Base64.NO_WRAP) else {
+   val fresh=ByteArray(32).also{SecureRandom().nextBytes(it)}
+   check(vault.edit().putString("data",encrypt(key,Base64.encodeToString(fresh,Base64.NO_WRAP))).commit())
+   fresh
+  }
+  SecretKeySpec(raw,"AES")
  }
- fun open(s:String):String=Cipher.getInstance("AES/GCM/NoPadding").run {
-  val data=Base64.decode(s,0)
-  init(Cipher.DECRYPT_MODE,key,GCMParameterSpec(128,data,0,12))
+ private fun encrypt(secret:java.security.Key,text:String):String=Cipher.getInstance("AES/GCM/NoPadding").run {
+  init(Cipher.ENCRYPT_MODE,secret)
+  Base64.encodeToString(iv+doFinal(text.toByteArray()),Base64.NO_WRAP)
+ }
+ private fun decrypt(secret:java.security.Key,text:String):String=Cipher.getInstance("AES/GCM/NoPadding").run {
+  val data=Base64.decode(text,0)
+  init(Cipher.DECRYPT_MODE,secret,GCMParameterSpec(128,data,0,12))
   String(doFinal(data,12,data.size-12))
  }
+ private fun openWithKeystore(text:String)=decrypt(key,text)
+ fun seal(s:String):String="2:"+encrypt(dataKey,s)
+ // Values without the prefix were written by earlier versions with the Keystore key.
+ fun open(s:String):String=if(s.startsWith("2:"))decrypt(dataKey,s.substring(2)) else openWithKeystore(s)
  fun rows(sql:String,vararg args:String)=readableDatabase.rawQuery(sql,args).use{ c ->
   buildList {while(c.moveToNext()) add(List(c.columnCount){c.getString(it).orEmpty()})}
  }
@@ -92,7 +110,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
   if(!url.startsWith("https://") && !url.startsWith("http://"))throw SourceError(Issue.SCHEME)
   return download(url,agent.ifBlank{prefs.getString("agent","").orEmpty()},ref,resolved,attributes)
  }
- fun load(label:String,url:String,agent:String,ref:String,id:String="",direct:Boolean=false,autoGuide:Boolean=true,created:(String)->Unit={}):kotlin.Pair<Int,Int> {
+ fun load(label:String,url:String,agent:String,ref:String,id:String="",direct:Boolean=false,autoGuide:Boolean=true,progress:(Int)->Unit={},created:(String)->Unit={}):kotlin.Pair<Int,Int> {
   val db=writableDatabase
   db.beginTransactionNonExclusive()
   try {
@@ -109,6 +127,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     listOf(e.title,e.group,e.epg,seal(e.url),if(vod(e.url))"1" else "0",hash,if(e.catchup.isBlank())"" else seal(e.catchup),if(e.logo.isBlank())"" else seal(e.logo)).forEachIndexed{i,v->insert.bindString(i+1,v)}
     insert.executeInsert()
     count++
+    if(count%250==0)progress(count)
    }
    insert.use {
     if(direct) add(Entry(label,"","",url))

@@ -299,3 +299,7 @@ Resultado en API 26. Pasaron Lite y los emuladores de 720 y 1080, incluida la co
 ## 0.1.32 · Parche mundi-iconos
 
 Iconos y nombres al enfocar, acceso Fuentes opcional y logotipos HTTP o HTTPS. Parche aplicado íntegramente en 20 archivos. Cobertura estimada del parche del 90 % a falta de una prueba física con el mando TCL. Pasaron 54 pruebas unitarias y lint. [Pruebas de API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51455078716).
+
+## 0.1.33 · Parche mundi-todo-junto
+
+Compilados Universal y Lite con la firma permanente. Sin pruebas de funcionamiento. Pendiente comprobar la sincronización, la caché y la lectura de los datos anteriores en el dispositivo.

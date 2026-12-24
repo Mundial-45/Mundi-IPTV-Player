@@ -203,7 +203,7 @@ fun Main.sourceProperties(id:String,selected:Int=0){
     list!=null->menu(title(key),list.mapIndexed{n,v->(if(n==index(key))"✓  " else "○  ")+v},index(key),back){save(it)}
     key in values->save(1-index(key))
     key=="epgSources"->epgPicker(id,back)
-    key=="refresh"->sourceWork(back){db.load(row[0],db.secret(id,"addr"),db.secret(id,"agent"),db.secret(id,"ref"),id)}
+    key=="refresh"->syncSources(listOf(id),back)
     key=="connections"->AlertDialog.Builder(this@sourceProperties).setTitle(title(key)).setMessage(tr("Mundi reproduce un canal a la vez. El proveedor puede aplicar otros límites.|Mundi plays one channel at a time. Provider limits may differ.|Mundi lit une chaîne à la fois. Les limites du fournisseur peuvent varier.|يعرض موندي قناة واحدة في كل مرة. قد تختلف حدود المزود.")).setPositiveButton("OK"){_,_->back()}.setOnCancelListener{back()}.show()
     key=="file"->pick(id)
     else->editSecret(id,key,title(key),back)

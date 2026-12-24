@@ -6,7 +6,8 @@ expected=$(cat ci/signing.sha256)
 [[ $expected =~ ^[0-9a-f]{64}$ ]]
 version=${1:?versionCode}
 dir=app/build/outputs/apk/release
-variants=(universal arm64-v8a armeabi-v7a)
+variants=(universal)
+if [[ "${2:-}" != universal-only ]]; then variants+=(arm64-v8a armeabi-v7a); fi
 if [[ -f "$dir/app-lite-release.apk" ]]; then
   variants+=(lite)
   unzip -Z1 "$dir/app-lite-release.apk" > "$dir/lite-entries.txt"
