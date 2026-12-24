@@ -86,11 +86,14 @@ fun Main.providerForm(kind:Int,prefill:String=""){
       4,5->Xtream(base,account,secret).api+"&catalog="+if(kind==4)"live" else "vod"
       else->base
      }
-     db.load(label,url,ua,ref,direct=kind==2,autoGuide=autoGuide,created={sourceId=it})
+     db.load(label,url,ua,ref,direct=kind==2,autoGuide=autoGuide,progress={n->
+      runOnUiThread{feedback.text=n.toString()+" "+tr("entradas leídas|entries read|entrées lues|عناصر مقروءة")}
+     },created={sourceId=it})
     }
     dialog.dismiss()
     select(if(total==movies)1 else 0)
-    message("✓ "+w[0]+" · "+(total-movies)+"    VOD · "+movies)
+    AlertDialog.Builder(this@providerForm).setMessage("✓ "+w[0]+": "+(total-movies)+"\nVOD: "+movies)
+     .setPositiveButton("OK",null).show()
     if(total>movies && kind in listOf(0,3,4) && autoGuide)scope.launch{
      try{if(withContext(Dispatchers.IO){db.automaticFeed(sourceId)!=null}){withContext(Dispatchers.IO){db.reloadGuides(sourceId)};refresh()}}
      catch(e:CancellationException){throw e}

@@ -281,6 +281,7 @@ class Main:Activity() {
   applySystem()
   backgroundImage()
   refresh()
+  logos.prefetch()
   schedule()
   restoreAlerts()
   scope.launch{

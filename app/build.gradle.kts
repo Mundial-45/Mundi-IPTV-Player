@@ -11,7 +11,7 @@ android {
   minSdk=26
   testInstrumentationRunner="androidx.test.runner.AndroidJUnitRunner"
   targetSdk=35
-  versionCode=System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
+  versionCode=System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 33
   versionName="0.1.$versionCode"
  }
  compileOptions {
