@@ -9,6 +9,9 @@ import androidx.media3.common.*
 
 /** Foreground notification while the user has explicitly enabled screen-off playback. */
 class ListeningService:Service(){
+ override fun attachBaseContext(base:android.content.Context){
+  super.attachBaseContext(AppLocale.wrap(base))
+ }
  override fun onBind(intent:Intent?)=null
  override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
   val channel="mundi-listening"

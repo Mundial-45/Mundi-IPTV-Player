@@ -7,9 +7,9 @@ import android.widget.LinearLayout
 import kotlinx.coroutines.*
 import java.security.MessageDigest
 
-val parentTitle=tr("Control parental|Parental control|Contrôle parental|الرقابة الأبوية")
-val lockChannel=tr("Bloquear o liberar canal|Toggle channel lock|Verrouiller ou libérer la chaîne|قفل أو فتح القناة")
-val lockGenre=tr("Bloquear o liberar categoría|Toggle category lock|Verrouiller ou libérer le groupe|قفل أو فتح الفئة")
+val parentTitle get()=tr("Control parental|Parental control|Contrôle parental|الرقابة الأبوية")
+val lockChannel get()=tr("Bloquear o liberar canal|Toggle channel lock|Verrouiller ou libérer la chaîne|قفل أو فتح القناة")
+val lockGenre get()=tr("Bloquear o liberar categoría|Toggle category lock|Verrouiller ou libérer le groupe|قفل أو فتح الفئة")
 val lockedFilter=""" AND NOT EXISTS(SELECT 1 FROM locks l WHERE l.kind='item' AND l.value=m.token)
  AND NOT EXISTS(SELECT 1 FROM locks l WHERE l.kind='group' AND l.value=m.genre)
  AND NOT(lower(m.title||' '||m.genre) LIKE '%adult%' OR m.title||m.genre LIKE '%18+%' OR lower(m.title||m.genre) LIKE '%xxx%')"""

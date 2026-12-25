@@ -6,8 +6,8 @@ import android.graphics.drawable.ColorDrawable
 import android.view.*
 import android.widget.*
 
-val quickTitle=tr("Acciones rápidas|Quick actions|Actions rapides|إجراءات سريعة")
-val diagnosticsTitle=tr("Diagnóstico|Diagnostics|Diagnostic|التشخيص")
+val quickTitle get()=tr("Acciones rápidas|Quick actions|Actions rapides|إجراءات سريعة")
+val diagnosticsTitle get()=tr("Diagnóstico|Diagnostics|Diagnostic|التشخيص")
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun Main.wheel(){

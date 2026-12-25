@@ -7,7 +7,7 @@ import android.view.*
 import android.widget.*
 import kotlinx.coroutines.*
 
-val androidLabel=tr("Reproducir con Android|Play with Android|Lire avec Android|تشغيل بواسطة أندرويد")
+val androidLabel get()=tr("Reproducir con Android|Play with Android|Lire avec Android|تشغيل بواسطة أندرويد")
 
 fun Main.androidPlayback(id:String,attempt:Int=0){
  playbackJob?.cancel()
