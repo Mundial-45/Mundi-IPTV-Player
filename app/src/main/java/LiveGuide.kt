@@ -41,7 +41,7 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
   body.addView(this,LinearLayout.LayoutParams(-1,-2))
  }
  private val soft=Color.rgb(178,198,219)
- private val station=label(17,host.mint,true)
+ private val station=label(17,host.mint,true).apply{gravity=android.view.Gravity.CENTER_VERTICAL}
  private val time=label(15,soft)
  private val title=label(24,Color.WHITE,true).apply{tag="epg-now"}
  private val progress=ProgressBar(host,null,android.R.attr.progressBarStyleHorizontal).apply{
@@ -80,6 +80,7 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
  fun show(entry:Row?){
   close()
   station.text=entry?.get(1)?:host.w[7]
+  host.logos.bind(station,entry?.getOrNull(0))
   time.text=""
   title.text=if(entry==null)missing else "…"
   description.text=""

@@ -255,3 +255,7 @@ Se admiten logotipos HTTP y HTTPS sin credenciales en la autoridad de la URL. Ut
 ## Logotipos y guía compartida en 0.1.34
 
 En **Ajustes → Canales**, **Logotipos** empieza en **Solo lista IPTV**. **Buscar logos que faltan en internet** consulta una colección pública cuando el canal no trae imagen. Un canal sin guía puede tomar el identificador de otro canal de la misma lista con el mismo nombre.
+
+## Marco de logotipos en 0.1.35
+
+Cada logotipo se muestra sobre un rectángulo de tono medio `#6E7B8F`, esquinas de 7 dp, borde fino y margen interior, para que se lean tanto los logos oscuros como los claros. Si el canal no tiene imagen, no aparece un recuadro vacío. La búsqueda en internet reconoce prefijos como `ES|`, `ES-AV|` o `[UK]`, etiquetas `ENF|` o `DOC|`, calidad o país pegados al nombre y alias como Discovery o Junior.

@@ -4,9 +4,9 @@
 
 [Licencia GPLv3](LICENSE) · [Código y licencias de dependencias](DEPENDENCIES.md) · [Perfiles de reproducción](docs/LECTORES.md)
 
-**[Descargar APK universal 0.1.34](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.34/app-universal-release.apk)**
+**[Descargar APK universal 0.1.35](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.35/app-universal-release.apk)**
 
-**[Descargar Lite 0.1.34](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.34/app-lite-release.apk)** · Media3 y Android. La edición completa incluye VLC como lector inicial.
+**[Descargar Lite 0.1.35](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.35/app-lite-release.apk)** · Media3 y Android. La edición completa incluye VLC como lector inicial.
 
 [Configurar el mando](AJUSTES.md#mando) · [Capturas del mando en Android 8](docs/screenshots/v0.1.20/README.md)
 

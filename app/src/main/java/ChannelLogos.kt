@@ -3,6 +3,8 @@ package com.mundi.iptvplayer
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.util.LruCache
 import android.widget.TextView
 import kotlinx.coroutines.*
@@ -49,12 +51,31 @@ internal class ChannelLogos(private val host:Main){
  // Addresses that failed recently; they are tried again after two minutes.
  private val failed=java.util.concurrent.ConcurrentHashMap<String,Long>()
  private val disk=java.io.File(host.cacheDir,"logos")
+ // Mid-tone plate so dark and light logos stay readable on navy cards and on the light theme.
  private fun show(view:TextView,image:Bitmap){
-  val size=host.dp(34)
-  val width=(size*image.width/maxOf(image.width,image.height)).coerceAtLeast(1)
-  val height=(size*image.height/maxOf(image.width,image.height)).coerceAtLeast(1)
-  view.compoundDrawablePadding=host.dp(6)
-  view.setCompoundDrawablesRelative(BitmapDrawable(view.resources,image).apply{setBounds(0,0,width,height)},null,null,null)
+  val plateW=host.dp(52)
+  val plateH=host.dp(36)
+  val pad=host.dp(4)
+  val innerW=(plateW-pad*2).coerceAtLeast(1)
+  val innerH=(plateH-pad*2).coerceAtLeast(1)
+  val scale=minOf(innerW.toFloat()/image.width.coerceAtLeast(1),innerH.toFloat()/image.height.coerceAtLeast(1))
+  val logoW=(image.width*scale).toInt().coerceAtLeast(1)
+  val logoH=(image.height*scale).toInt().coerceAtLeast(1)
+  val left=pad+(innerW-logoW)/2
+  val top=pad+(innerH-logoH)/2
+  val plate=(host.resources.getDrawable(R.drawable.logo_plate,host.theme).mutate() as GradientDrawable).apply{
+   setSize(plateW,plateH)
+  }
+  val logo=BitmapDrawable(view.resources,image)
+  val framed=object:LayerDrawable(arrayOf(plate,logo)){
+   override fun getIntrinsicWidth()=plateW
+   override fun getIntrinsicHeight()=plateH
+  }.apply{
+   setLayerInset(1,left,top,plateW-left-logoW,plateH-top-logoH)
+   setBounds(0,0,plateW,plateH)
+  }
+  view.compoundDrawablePadding=host.dp(8)
+  view.setCompoundDrawablesRelative(framed,null,null,null)
  }
  private fun load(url:String):Bitmap?{
   cache.get(url)?.let{return it}
