@@ -54,23 +54,24 @@ internal fun Main.toggleAlert(mark:Mark,due:Long,existing:String?){
 class GuideAlertReceiver:BroadcastReceiver(){
  @android.annotation.SuppressLint("MissingPermission")
  override fun onReceive(context:Context,intent:Intent){
+  val localized=AppLocale.wrap(context)
   val id=intent.action?:return
   val profile=intent.getStringExtra("profile")?:return
-  val users=context.getSharedPreferences("users",0)
+  val users=localized.getSharedPreferences("users",0)
   if(users.getString("active","")!=profile)return
   val result=goAsync()
   CoroutineScope(Dispatchers.IO).launch{
    try{
-    Library(context,profile).use{db->
+    Library(localized,profile).use{db->
      val row=db.rows("""SELECT a.title,m.title,a.due FROM alerts a JOIN media m ON m.token=a.token AND m.src=a.src
       JOIN sources s ON s.id=m.src WHERE a.id=? AND s.enabled=1 AND m.hidden=0 AND s.liveEnabled=1""",id).firstOrNull()?:return@use
      db.exec("DELETE FROM alerts WHERE id=?",id)
      if(System.currentTimeMillis()-row[2].toLong()>3600000)return@use
-     val manager=context.getSystemService(NotificationManager::class.java)
+     val manager=localized.getSystemService(NotificationManager::class.java)
      if(!manager.areNotificationsEnabled())return@use
-     val open=PendingIntent.getActivity(context,0,Intent(context,Main::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE)
+     val open=PendingIntent.getActivity(localized,0,Intent(localized,Main::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE)
      val text=if(users.contains("pin"))guideSections[5] else row[0]+" · "+row[1]
-     manager.notify(id,1,Notification.Builder(context,CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_info)
+     manager.notify(id,1,Notification.Builder(localized,CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_info)
       .setContentTitle("Mundi IPTV Player").setContentText(text).setContentIntent(open)
       .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).build())
     }

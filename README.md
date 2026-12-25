@@ -55,3 +55,7 @@ Si un canal se queda fijo o sin audio, prueba otro lector. **Reproducir con Andr
 **Exportar** guarda el perfil actual en un archivo cifrado. Usa una contraseña exclusiva de 12 caracteres o más. **Restaurar** reemplaza los datos del perfil seleccionado. Prueba primero en un perfil nuevo.
 
 El PIN, los bloqueos parentales y los permisos de archivos locales no viajan con la copia. Vuelve a configurarlos en cada instalación o dispositivo.
+
+### Idioma
+
+En **Ajustes → Estilo visual → Idioma de la aplicación** elige español, inglés, francés, árabe o el idioma del sistema. El cambio se aplica al momento y se mantiene al volver a abrir Mundi. El árabe usa diseño de derecha a izquierda.

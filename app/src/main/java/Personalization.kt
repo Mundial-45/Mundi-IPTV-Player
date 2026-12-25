@@ -8,23 +8,26 @@ import android.graphics.drawable.*
 import android.net.Uri
 import android.widget.EditText
 import java.io.File
-import java.util.Locale
 import kotlinx.coroutines.*
 
 class MundiApplication:Application(){
+ override fun attachBaseContext(base:android.content.Context){
+  super.attachBaseContext(AppLocale.wrap(base))
+ }
  override fun onCreate(){
   super.onCreate()
-  val code=getSharedPreferences("users",0).getString("locale","").orEmpty()
-  if(code in listOf("es","en","fr","ar"))Locale.setDefault(Locale.forLanguageTag(code))
+  AppLocale.apply(AppLocale.resolve(AppLocale.saved(this),AppLocale.deviceLocale()))
  }
 }
 fun Main.chooseLanguage(back:()->Unit){
- val tags=listOf("","es","en","fr","ar")
- val active=tags.indexOf(users.getString("locale",""))
+ val tags=AppLocale.tags
+ val active=tags.indexOf(AppLocale.saved(this)).coerceAtLeast(0)
  menu(actions.getValue("language"),languages.take(5).mapIndexed{i,v->if(i==active)"✓  $v" else v},active,back){i->
-  users.edit().putString("locale",tags[i]).apply()
-  AlertDialog.Builder(this).setMessage(tr("El idioma cambiará al reiniciar el proceso de la aplicación.|Language changes on a cold app restart.|La langue changera au redémarrage complet de l’application.|تتغير اللغة عند إعادة تشغيل التطبيق بالكامل."))
-   .setPositiveButton("OK"){_,_->back()}.setOnCancelListener{back()}.show()
+  val code=tags[i]
+  if(i==active){back();return@menu}
+  AppLocale.persist(this,code)
+  AppLocale.apply(AppLocale.resolve(code,AppLocale.deviceLocale()))
+  recreate()
  }
 }
 

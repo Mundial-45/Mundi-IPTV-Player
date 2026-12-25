@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.44 · El idioma de la aplicación (español, inglés, francés, árabe RTL o el del sistema) se aplica al momento y se conserva al reiniciar, también en Android 8.
 - 0.1.43 · Los lectores Media3 usan NextLib FFmpeg sin `libffmpegJNI.so`. MPV serializa create/destroy al cambiar de canal.
 - 0.1.42 · APK universal y Lite solo ARM, lectores NextLib · FFmpeg y MPV · libmpv añadidos al final de la lista, sin mover los índices 0..6.
 - 0.1.41 · Zapping instantáneo de directo MPEG-TS, DSP propio por reproductor Media3 y mejor lectura de pistas TS, incluido DTS HDMV.

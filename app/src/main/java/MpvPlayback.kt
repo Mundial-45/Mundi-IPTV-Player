@@ -9,8 +9,8 @@ import android.widget.*
 import dev.jdtech.mpv.MPVLib
 import kotlinx.coroutines.*
 
-val mpvLabel=tr("Reproducir con MPV|Play with MPV|Lire avec MPV|تشغيل بواسطة MPV")
-val mpvLiteNotice=tr(
+val mpvLabel get()=tr("Reproducir con MPV|Play with MPV|Lire avec MPV|تشغيل بواسطة MPV")
+val mpvLiteNotice get()=tr(
  "MPV · libmpv no está en la edición Lite|MPV · libmpv is not in the Lite edition|MPV · libmpv n’est pas dans l’édition Lite|MPV · libmpv غير متوفر في إصدار Lite"
 )
 

@@ -2,26 +2,25 @@ package com.mundi.iptvplayer
 
 import java.util.Locale
 
-private val localeIndex=when(Locale.getDefault().language){"en"->1;"fr"->2;"ar"->3;else->0}
-fun tr(labels:String)=labels.split('|').getOrElse(localeIndex){labels}
-val settingsTitle=tr("Ajustes|Settings|Réglages|الإعدادات")
-val numberTitle=tr("Número de canal|Channel number|Numéro de chaîne|رقم القناة")
-val categoryTitle=tr("Categoría|Category|Catégorie|الفئة")
-val sections=listOf("Catálogo|Catalog|Catalogue|المكتبة","Imagen|Picture|Image|الصورة","Reproducción|Playback|Lecture|التشغيل","Guía|Guide|Guide|الدليل","Mando|Remote|Télécommande|التحكم","Privacidad|Privacy|Confidentialité|الخصوصية").map(::tr)
-val off=tr("Desactivado|Off|Désactivé|إيقاف")
-val auto=tr("Automático|Auto|Auto|تلقائي")
-val corners=listOf(off,"↖","↗","↙","↘")
+fun tr(labels:String)=labels.split('|').getOrElse(AppLocale.index(Locale.getDefault())){labels}
+val settingsTitle get()=tr("Ajustes|Settings|Réglages|الإعدادات")
+val numberTitle get()=tr("Número de canal|Channel number|Numéro de chaîne|رقم القناة")
+val categoryTitle get()=tr("Categoría|Category|Catégorie|الفئة")
+val sections get()=listOf("Catálogo|Catalog|Catalogue|المكتبة","Imagen|Picture|Image|الصورة","Reproducción|Playback|Lecture|التشغيل","Guía|Guide|Guide|الدليل","Mando|Remote|Télécommande|التحكم","Privacidad|Privacy|Confidentialité|الخصوصية").map(::tr)
+val off get()=tr("Desactivado|Off|Désactivé|إيقاف")
+val auto get()=tr("Automático|Auto|Auto|تلقائي")
+val corners get()=listOf(off,"↖","↗","↙","↘")
 val sizes=listOf(12,16,20,24,30,36)
 val zapDelays=listOf(0,200,400,600,800,1200,500,1000)+(2..15).map{it*1000}
 val ccMargins=listOf(0,4,8,12,16,20,25)
 val screenInsets=listOf(0,4,8,12,16,24,32)
 val guideHours=listOf(1,2,3,4)
 val volumeSteps=listOf(1,2,5,10,20)
-val toggle=listOf(off,tr("Activado|On|Activé|تشغيل"))
-val languages=listOf(auto,"Español","English","Français","العربية","Deutsch","Italiano","Português")
+val toggle get()=listOf(off,tr("Activado|On|Activé|تشغيل"))
+val languages get()=listOf(auto,"Español","English","Français","العربية","Deutsch","Italiano","Português")
 val codes=listOf(null,"es","en","fr","ar","de","it","pt")
-val systemKey=tr("Dejar al sistema|System behavior|Comportement système|سلوك النظام")
-val remoteActions=listOf(systemKey,"CH +","CH −",words[45],words[6],
+val systemKey get()=tr("Dejar al sistema|System behavior|Comportement système|سلوك النظام")
+val remoteActions get()=listOf(systemKey,"CH +","CH −",words[45],words[6],
  tr("Abrir menú|Open menu|Ouvrir le menu|فتح القائمة"),words[2],words[7],settingsTitle,
  tr("Pausar o reanudar|Pause or resume|Pause ou reprise|إيقاف مؤقت أو متابعة"),words[0],"− 10 s","+ 10 s","🔇 / 🔊","🔊 +","🔊 −","↺ "+words[0],"PiP","▦ "+words[7],
  words[4],words[3],"− 20 s","+ 20 s",tr("Programa actual|Now playing|Programme actuel|البرنامج الحالي"),
@@ -39,9 +38,9 @@ val remoteActions=listOf(systemKey,"CH +","CH −",words[45],words[6],
  tr("Archivo reciente|Recent catch-up|Replay récent|الأرشيف الأخير"),
  tr("Otra fuente del canal|Alternate source|Autre source de la chaîne|مصدر آخر للقناة"))
 // Los índices originales 0..8 se conservan en las copias de seguridad.
-val shortNames=listOf("CH +","CH −","Menu","◀◀","▶▶",tr("Rojo|Red|Rouge|أحمر"),tr("Verde|Green|Vert|أخضر"),tr("Amarillo|Yellow|Jaune|أصفر"),tr("Azul|Blue|Bleu|أزرق"),"OK","←","→","↑","↓","VOL −","VOL +","⌕ "+words[4],"⌫","Mute","PgUp","PgDown","▶ / Ⅱ","Back")
+val shortNames get()=listOf("CH +","CH −","Menu","◀◀","▶▶",tr("Rojo|Red|Rouge|أحمر"),tr("Verde|Green|Vert|أخضر"),tr("Amarillo|Yellow|Jaune|أصفر"),tr("Azul|Blue|Bleu|أزرق"),"OK","←","→","↑","↓","VOL −","VOL +","⌕ "+words[4],"⌫","Mute","PgUp","PgDown","▶ / Ⅱ","Back")
 val heldKeys=listOf(9,10,11,12,13,2,5,6,7,8,0,1,3,4,16,17,18,19,20,21,22,14,15)
-val keyNames=shortNames+heldKeys.map{tr("Pulsación larga|Long press|Appui long|ضغط مطول")+" · "+shortNames[it]}
+val keyNames get()=shortNames+heldKeys.map{tr("Pulsación larga|Long press|Appui long|ضغط مطول")+" · "+shortNames[it]}
 val remoteOrder=listOf(9,10,11,12,13,5,6,7,8,14,15,16,17,18,2,0,1,19,20,21,22,3,4)+heldKeys.indices.map{shortNames.size+it}
 val remoteDefaults=listOf(1,2,5,0,0,24,18,19,9,10,2,1,10,10,15,14,25,3,13,2,1,9,0,5,21,43,19,20,5)+List(heldKeys.size-6){0}
 val sleepTimes=listOf(0,15,30,45,60,90,120,180)
@@ -68,12 +67,12 @@ const val ADAPTIVE=5
 const val RESILIENT=6
 const val NEXTLIB=7
 const val MPV=8
-val readerNames=listOf("Media3 · ExoPlayer","Android · MediaPlayer","VLC · LibVLC","Mundi Fast","Mundi Classic",auto+" · Mundi","Mundi Live+","NextLib · FFmpeg","MPV · libmpv")
+val readerNames get()=listOf("Media3 · ExoPlayer","Android · MediaPlayer","VLC · LibVLC","Mundi Fast","Mundi Classic",auto+" · Mundi","Mundi Live+","NextLib · FFmpeg","MPV · libmpv")
 fun liteHidesReader(reader:Int)=reader==2 || reader==MPV
-val readerIds=readerNames.indices.filter{!BuildConfig.LITE || !liteHidesReader(it)}
+val readerIds=(0..MPV).filter{!BuildConfig.LITE || !liteHidesReader(it)}
 fun dialogReader(engine:Int)=engine==1 || engine==2 || engine==MPV
 fun media3Reader(engine:Int)=engine==0 || engine==FAST || engine==CLASSIC || engine==ADAPTIVE || engine==RESILIENT || engine==NEXTLIB
-val engines=readerIds.map{readerNames[it]}
+val engines get()=readerIds.map{readerNames[it]}
 fun storedChoice(key:String,index:Int)=when(key){
  "engine"->readerIds[index]
  "retries"->storedRetries.indexOf(index)
@@ -81,7 +80,7 @@ fun storedChoice(key:String,index:Int)=when(key){
 }
 fun profileFallback(reader:Int)=if(reader==ADAPTIVE)CLASSIC else null
 val audioOffsets=listOf(0,-1000,-500,-250,-100,-50,50,100,250,500,1000)
-val options=buildList {
+val options get()=buildList {
  fun addOption(group:Int,key:String,title:String,choices:List<String> =toggle,default:Int=0){
   add(Option(group,key,tr(title),choices,default))
  }
@@ -233,7 +232,7 @@ val options=buildList {
  addOption(5,"moduleRecent","Recientes en inicio|Recent on home|Récents à l’accueil|الأخيرة في الرئيسية",toggle,0)
  addOption(5,"moduleResume","Continuar en inicio|Resume on home|Reprendre à l’accueil|متابعة في الرئيسية",toggle,0)
 }
-val byKey=options.associateBy{it.key}
+val byKey get()=options.associateBy{it.key}
 fun choice(key:String,value:Int?):Int{
  val o=byKey.getValue(key)
  if(key=="retries")return storedRetries.getOrNull(value?:-1)?:o.default

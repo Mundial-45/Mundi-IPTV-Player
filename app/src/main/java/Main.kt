@@ -19,11 +19,12 @@ import androidx.media3.ui.*
 import kotlinx.coroutines.*
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 
 typealias Row=List<String>
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class Main:Activity() {
- val w=words
+ val w get()=words
  val users by lazy{getSharedPreferences("users",0)}
  val profile by lazy{users.getString("active","").orEmpty()}
  val db by lazy{Library(applicationContext,profile).apply{setWriteAheadLoggingEnabled(true)}}
@@ -199,6 +200,9 @@ class Main:Activity() {
    catch(e:Exception){message(if(e is SourceError)importReason(e) else w[22]+" · "+e.javaClass.simpleName)}
   }
  }
+ override fun attachBaseContext(newBase:Context){
+  super.attachBaseContext(AppLocale.wrap(newBase))
+ }
  override fun onCreate(state:Bundle?){
   super.onCreate(state)
   window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
@@ -281,7 +285,7 @@ class Main:Activity() {
   list.setOnItemClickListener{_,_,i,_->if(i<items.size) play(items[i][0]) else turn(i)}
   list.setOnItemLongClickListener{_,_,i,_->if(i<items.size) context(items[i]);true}
   setContentView(root)
-  window.decorView.layoutDirection=View.LAYOUT_DIRECTION_LOCALE
+  window.decorView.layoutDirection=if(AppLocale.rtl(Locale.getDefault()))View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
   applySystem()
   backgroundImage()
   refresh()

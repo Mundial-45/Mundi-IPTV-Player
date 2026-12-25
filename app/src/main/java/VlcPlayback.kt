@@ -11,9 +11,9 @@ import org.videolan.libvlc.Media
 import org.videolan.libvlc.MediaPlayer as VLC
 import org.videolan.libvlc.util.VLCVideoLayout
 
-val engineTitle=tr("Lector interno|Internal player|Lecteur interne|المشغل الداخلي")
+val engineTitle get()=tr("Lector interno|Internal player|Lecteur interne|المشغل الداخلي")
 
-val vlcLabel=tr("Reproducir con VLC|Play with VLC|Lire avec VLC|تشغيل بواسطة VLC")
+val vlcLabel get()=tr("Reproducir con VLC|Play with VLC|Lire avec VLC|تشغيل بواسطة VLC")
 fun Main.chooseEngine(id:String){
  val selected=if(enabled("rememberEngine"))readerIds.indexOf(prefs.getInt("reader.$id",-1)) else -1
  menu(engineTitle,engines+tr("Heredar del proveedor|Inherit provider|Hériter du fournisseur|اتبع المزود"),if(selected in engines.indices)selected else engines.size){i->

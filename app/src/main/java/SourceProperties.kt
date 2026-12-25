@@ -10,7 +10,7 @@ val sourceDefaults=linkedMapOf("reader" to -1,"liveEnabled" to 1,"flatList" to 0
 val xmlColumns=listOf("xml","xml2","xml3","xml4","xml5")
 val sourceSecrets=listOf("attributes")+xmlColumns.drop(1)
 val sourceFields=(sourceDefaults.keys+sourceSecrets).joinToString(",")
-val propertiesTitle=tr("Propiedades del proveedor|Provider properties|Propriétés du fournisseur|خصائص المزود")
+val propertiesTitle get()=tr("Propiedades del proveedor|Provider properties|Propriétés du fournisseur|خصائص المزود")
 fun resolveReader(forced:Int?,channel:Int,source:Int,profile:Int)=listOfNotNull(forced,channel,source,profile).firstOrNull{it in readerIds}?:0
 
 fun customHeaders(raw:String):Map<String,String>{

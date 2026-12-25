@@ -1,6 +1,6 @@
 package com.mundi.iptvplayer
-import java.util.Locale
-val words=when(Locale.getDefault().language){
+
+val words get()=when(uiLanguage()){
 "fr"->"Direct|Films et séries|Favoris|Historique|Rechercher|Sources|Audio|Guide|Ajouter|Fichier|Chaîne|Nom|Actualiser|Activer / désactiver|Supprimer|Renommer|Masquer|Masqués|Catégories|Précédent|Suivant|Enregistrer|Erreur|Ajouter une liste M3U autorisée ou une chaîne directe|Voix claires|Voix au maximum|Cinéma|Sports|Musique|Nuit|Personnalisé|Balance|Vidéo|Dernière chaîne au démarrage|Pistes|Vitesse|Format|Externe|Mot de passe|Utilisateur|Chargement|Aucun résultat|Reprendre|Son|Taille du texte|Chaîne précédente|Exporter|Restaurer et remplacer les données|Profils|Associer|Mise à jour automatique|Désactivé|Vérifier les versions"
 "ar"->"مباشر|أفلام ومسلسلات|المفضلة|السجل|بحث|المصادر|الصوت|الدليل|إضافة|ملف|قناة|الاسم|تحديث|تفعيل أو تعطيل|حذف|إعادة تسمية|إخفاء|مخفي|الفئات|السابق|التالي|حفظ|خطأ|أضف قائمة M3U مرخصة أو قناة مباشرة|صوت واضح|تعزيز الحوار|سينما|رياضة|موسيقى|ليلي|مخصص|التوازن|فيديو|آخر قناة عند البدء|المسارات|السرعة|الأبعاد|خارجي|كلمة المرور|المستخدم|تحميل|لا نتائج|متابعة|صوت|حجم الخط|القناة السابقة|تصدير|استعادة واستبدال البيانات|الملفات الشخصية|ربط|تحديث تلقائي|متوقف|التحقق من الإصدارات"
 "en"->"Live|Movies & series|Favorites|History|Search|Sources|Audio|Guide|Add|File|Channel|Name|Refresh|Enable / disable|Delete|Rename|Hide|Hidden|Categories|Previous|Next|Save|Error|Add an authorized M3U playlist or a direct channel|Clear voices|Max voices|Cinema|Sports|Music|Night|Custom|Balance|Video|Last channel on startup|Tracks|Speed|Aspect|External|Password|User|Loading|No results|Continue|Sound|Text size|Previous channel|Export|Restore and replace data|Profiles|Link|Auto update|Off|Check releases"
