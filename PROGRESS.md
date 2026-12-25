@@ -314,7 +314,7 @@ Aplica el parche de coincidencia de logotipos: prefijos `ES|`, `ES-AV|` y `[UK]`
 
 ## 0.1.37 · Enlace automático de EPG (ES/FR)
 
-La recarga de guías públicas lee `<channel>` y `<display-name>`, enlaza canales de directo sin depender solo del tvg-id literal y aísla España y Francia. Un tvg-id marcado como manual (`customEpg = 1`) no se sobrescribe. El filtro de programas sigue en streaming, sin acumular la guía en RAM. Pendiente la validación en TCL físico.
+La recarga de guías públicas lee `<channel>` y `<display-name>`, enlaza canales de directo sin depender solo del tvg-id literal y aísla España y Francia. Un tvg-id marcado como manual (`customEpg = 1`) no se sobrescribe. El filtro de programas sigue en streaming, sin acumular la guía en RAM. 81 pruebas JVM sin fallos. `assembleRelease` de la edición completa y Lite terminó sin errores y sin clave de firma. Pendiente la validación en TCL físico.
 
 ## 0.1.36 · Marco Opción C sin deformar logotipos
 
