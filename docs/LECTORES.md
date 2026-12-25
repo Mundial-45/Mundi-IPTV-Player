@@ -16,8 +16,8 @@ En **Ajustes → Reproductor → Lector interno** hay tres perfiles adicionales.
 
 | Perfil | Red y reproducción |
 |---|---|
-| Mundi Fast | OkHttp con conexiones reutilizables, inicio del directo a partir de 450 ms de datos y recuperación a partir de 1200 ms. Son umbrales de búfer, no tiempos de arranque garantizados. |
-| Mundi Classic | HTTP de Media3, búfer inicial de 900 ms y preferencia por el decodificador de audio FFmpeg en formatos compatibles. |
+| Mundi Fast | OkHttp con conexiones reutilizables, inicio del directo a partir de 200 ms de datos y recuperación a partir de 1000 ms. Son umbrales de búfer, no tiempos de arranque garantizados. |
+| Mundi Classic | OkHttp en directo, HTTP de Media3 en VOD, búfer inicial de 250 ms en vivo y preferencia por el decodificador de audio FFmpeg en formatos compatibles. |
 | Automático · Mundi | Comienza en Fast y puede probar Classic ante un fallo inicial. |
 | Mundi Live+ | Perfil de Media3 con tres retornos al directo y recuperación del presupuesto de reintentos tras un minuto estable. |
 

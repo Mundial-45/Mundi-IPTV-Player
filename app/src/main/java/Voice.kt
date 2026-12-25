@@ -33,14 +33,15 @@ private class Peak(rate:Int,hz:Double,db:Int) {
  }
 }
 class Voice(rate:Int, val tone:Tone) {
+ private val safeRate=if(rate>0) rate else 44100
  private val filters=Array(2){
   tone.bands.mapIndexedNotNull { i,g ->
    val hz=31.25*(1 shl i)
-   if(g==0 || hz>=rate*.48) null else Peak(rate,hz,g)
+   if(g==0 || hz>=safeRate*.48) null else Peak(safeRate,hz,g)
   }.toTypedArray()
  }
  private var envelope=0.0
- private val release=exp(-1.0/(rate*.2))
+ private val release=exp(-1.0/(safeRate*.2))
  private var gain=1.0
  private val left=min(1.0,1-tone.balance/100.0)
  private val right=min(1.0,1+tone.balance/100.0)

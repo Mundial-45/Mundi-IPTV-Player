@@ -12,8 +12,9 @@ import androidx.media3.datasource.*
 import androidx.media3.exoplayer.*
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.extractor.DefaultExtractorsFactory
-import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
+import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.ui.*
 import kotlinx.coroutines.*
 import java.text.SimpleDateFormat
@@ -29,7 +30,10 @@ class Main:Activity() {
  val prefs by lazy{getSharedPreferences("ui"+profile,0)}
  internal val logos by lazy{ChannelLogos(this)}
  val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main)
- val dsp=Dsp()
+ var activeDsp:Dsp?=null
+ private var playerKey:PlayerReuseKey?=null
+ private var playerListener:Player.Listener?=null
+ private var analyticsListener:androidx.media3.exoplayer.analytics.AnalyticsListener?=null
  val systemPlayback by lazy{SystemPlayback(this)}
  var previewJob:Job?=null
  var listening=false
@@ -566,10 +570,14 @@ class Main:Activity() {
   }
   menu("PCM · "+w[6],listOf("Normal")+w.subList(24,31)){i->
    fun applyTone(){
-    dsp.tone=tone(i)
+    val next=tone(i)
+    val dsp=activeDsp
+    val wasNeutral=(dsp?.tone ?: presets.first())==presets.first()
+    dsp?.tone=next
     val id=current
     if(id.isEmpty())prefs.edit().putInt("tone",i).apply()
     else scope.launch(Dispatchers.IO){db.exec("UPDATE media SET tone=? WHERE id=?",i,id)}
+    if(dsp!=null && player!=null && !cleanAudio && wasNeutral!=(next==presets.first())) reconfigureDsp()
    }
    if(i!=7)applyTone() else {
     val b=box()
@@ -690,8 +698,39 @@ class Main:Activity() {
  var activeReader=0
  var decoderName=""
  private val streamClient by lazy{
-  okhttp3.OkHttpClient.Builder().connectTimeout(6,java.util.concurrent.TimeUnit.SECONDS)
-   .readTimeout(12,java.util.concurrent.TimeUnit.SECONDS).build()
+  okhttp3.OkHttpClient.Builder()
+   .followRedirects(true)
+   .followSslRedirects(true)
+   .connectionPool(okhttp3.ConnectionPool(8,5,java.util.concurrent.TimeUnit.MINUTES))
+   .connectTimeout(6,java.util.concurrent.TimeUnit.SECONDS)
+   .readTimeout(15,java.util.concurrent.TimeUnit.SECONDS)
+   .build()
+ }
+ private fun reconfigureDsp(){
+  val p=player?:return
+  val live=!movie && !inArchive
+  val pos=p.currentPosition
+  val playing=p.playWhenReady
+  p.stop()
+  p.prepare()
+  if(!live && pos>0)p.seekTo(pos)
+  if(playing)p.play()
+ }
+ private fun httpFactory(agent:String,referer:String,live:Boolean,fast:Boolean):HttpDataSource.Factory{
+  val http:HttpDataSource.Factory=if(live || fast)
+   androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(streamClient).setUserAgent(agent)
+  else DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setUserAgent(agent)
+  if(referer.isNotBlank())http.setDefaultRequestProperties(mapOf("Referer" to referer))
+  return http
+ }
+ private fun liveExtractors()=DefaultExtractorsFactory()
+  .setTsExtractorFlags(tsExtractorFlags())
+  .setConstantBitrateSeekingEnabled(true)
+ private fun mediaSourceFor(link:String,http:HttpDataSource.Factory,extractors:DefaultExtractorsFactory):MediaSource{
+  val data=DefaultDataSource.Factory(this,http)
+  val item=MediaItem.Builder().setUri(link).apply{if(hlsHint(link))setMimeType(MimeTypes.APPLICATION_M3U8)}.build()
+  return if(hlsHint(link)) HlsMediaSource.Factory(data).setAllowChunklessPreparation(true).createMediaSource(item)
+  else DefaultMediaSourceFactory(data,extractors).createMediaSource(item)
  }
  fun startupMillis()=listOf(5000L,8000L,12000L,20000L)[opt("startLimit")]
  internal var barZoom=1f
@@ -721,9 +760,6 @@ class Main:Activity() {
   clearNotice()
   if(id!=current && !previewOnly){
    clearBanner()
-   video.setKeepContentOnPlayerReset(false)
-   // Detach the old surface before database lookup or native VLC teardown.
-   video.player=null
    alternative?.window?.apply{
     setWindowAnimations(0)
     attributes=attributes.apply{alpha=0f}
@@ -745,6 +781,10 @@ class Main:Activity() {
     }
     val engine=if(archive!=null)0 else if(attempt>0)forcedEngine?:activeReader else if(enabled("fixedReader") && forcedEngine==null && prefs.contains("opt.engine"))readerIds[opt("engine")] else resolveReader(forcedEngine,if(enabled("rememberEngine"))prefs.getInt("reader.$id",-1) else -1,info[6].toInt(),readerIds[opt("engine")])
     if(engine==1 || engine==2){
+      if(id!=current && !previewOnly){
+       video.setKeepContentOnPlayerReset(false)
+       video.player=null
+      }
       playbackJob=null
       if(engine==1)androidPlayback(id,attempt) else vlcPlayback(id,attempt)
       return@launch
@@ -757,56 +797,90 @@ class Main:Activity() {
      return@launch
     }
     val resume=resumeAt?:if(info[3]=="1" && archive==null)resumePoint(info[4].toLong()) else 0L
-    activeReader=engine
-    decoderName=""
     val fast=engine==FAST || engine==ADAPTIVE
     val wasBrowsing=previewOnly || attempt>0 && panel.visibility==View.VISIBLE
-    release()
+    val movieItem=info[3]=="1"
+    val liveItem=!movieItem && archive==null
+    val manager=getSystemService(ActivityManager::class.java)
+    val ram=ActivityManager.MemoryInfo().also(manager::getMemoryInfo)
+    val low=manager.isLowRamDevice || ram.totalMem<=2147483648L
+    val buffer=bufferSeconds[if(movieItem && opt("vodBuffer")!=0)opt("vodBuffer") else opt("buffer")].takeIf{it>0}?:if(low)8 else 12
+    val clean=enabled("clean") || attempt>0
+    val nextKey=PlayerReuseKey(engine,clean,preferSoftware,enabled("software"),enabled("softAudio"),enabled("fallback"),opt("buffer"),opt("vodBuffer"),opt("step"),movieItem,enabled("listenOff"),liveItem,archive!=null)
+    val reuse=canReuseLivePlayer(playerKey,nextKey,attempt,player!=null && video.player===player,player?.playerError!=null)
+    val agent=info[1].ifBlank{prefs.getString("agent","").orEmpty().ifBlank{"Mundi/0.1"}}
+    val http=httpFactory(agent,info[2],liveItem,fast)
+    val extractors=liveExtractors()
+    val factory=DefaultMediaSourceFactory(DefaultDataSource.Factory(this@Main,http),extractors)
+    val link=archive?:info[0]
+    val toneChoice=tone(info[5].toInt().takeIf{it>=0}?:prefs.getInt("tone",0))
+    if(!reuse){
+     if(id!=current && !previewOnly){
+      video.setKeepContentOnPlayerReset(false)
+      video.player=null
+     }
+     release()
+    }else{
+     playerListener?.let{player?.removeListener(it)}
+     analyticsListener?.let{player?.removeAnalyticsListener(it)}
+     playerListener=null
+     analyticsListener=null
+     watch?.cancel()
+     reconnect?.cancel()
+     readyAt=0L
+     decoderName=""
+    }
+    activeReader=engine
+    decoderName=""
     if(current!=id){previous=current;current=id}
     inArchive=archive!=null
     archiveMark=mark
     archiveUrl=archive
-    movie=info[3]=="1"
-    dsp.tone=tone(info[5].toInt().takeIf{it>=0}?:prefs.getInt("tone",0))
-    val agent=info[1].ifBlank{prefs.getString("agent","").orEmpty().ifBlank{"Mundi/0.1"}}
-    val http:HttpDataSource.Factory=if(fast)androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(streamClient).setUserAgent(agent)
-     else DefaultHttpDataSource.Factory().setUserAgent(agent)
-    if(info[2].isNotBlank())http.setDefaultRequestProperties(mapOf("Referer" to info[2]))
-    val extractors=DefaultExtractorsFactory().setTsExtractorFlags(
-     DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS or DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES)
-    val factory=DefaultMediaSourceFactory(DefaultDataSource.Factory(this@Main,http),extractors)
-    val manager=getSystemService(ActivityManager::class.java)
-    val ram=ActivityManager.MemoryInfo().also(manager::getMemoryInfo)
-    val low=manager.isLowRamDevice || ram.totalMem<=2147483648L
-    val buffer=bufferSeconds[if(movie && opt("vodBuffer")!=0)opt("vodBuffer") else opt("buffer")].takeIf{it>0}?:if(low)8 else 12
-    val step=seekSteps[opt("step")]*1000L
-    val clean=enabled("clean") || attempt>0
+    movie=movieItem
     cleanAudio=clean
-    val renderer=if(clean)DefaultRenderersFactory(this@Main) else Render(this@Main,dsp)
-    renderer.setExtensionRendererMode(if(engine==CLASSIC || enabled("softAudio"))
-     DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
-    renderer.setEnableDecoderFallback(enabled("fallback"))
-    val audioSoft=enabled("softAudio")
-    val videoSoft=preferSoftware || enabled("software")
-    if(videoSoft || audioSoft){
-     renderer.setMediaCodecSelector(MediaCodecSelector{mime,secure,tunnel->
-      val codecs=MediaCodecSelector.DEFAULT.getDecoderInfos(mime,secure,tunnel)
-      if((videoSoft && mime.startsWith("video/")) || (audioSoft && mime.startsWith("audio/")))codecs.sortedByDescending{it.softwareOnly} else codecs
-     })
+    val p=if(reuse){
+     val existing=player!!
+     activeDsp?.tone=toneChoice
+     existing
+    }else{
+     val dsp=if(clean)null else Dsp().also{it.tone=toneChoice;activeDsp=it}
+     val renderer=if(clean)DefaultRenderersFactory(this@Main) else Render(this@Main,dsp!!)
+     renderer.setExtensionRendererMode(if(engine==CLASSIC || enabled("softAudio"))
+      DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+     renderer.setEnableDecoderFallback(enabled("fallback"))
+     val audioSoft=enabled("softAudio")
+     val videoSoft=preferSoftware || enabled("software")
+     if(videoSoft || audioSoft){
+      renderer.setMediaCodecSelector(MediaCodecSelector{mime,secure,tunnel->
+       val codecs=MediaCodecSelector.DEFAULT.getDecoderInfos(mime,secure,tunnel)
+       if((videoSoft && mime.startsWith("video/")) || (audioSoft && mime.startsWith("audio/")))codecs.sortedByDescending{it.softwareOnly} else codecs
+      })
+     }
+     val step=seekSteps[opt("step")]*1000L
+     val plan=loadPlan(liveItem,fast,engine,buffer,low)
+     val load=DefaultLoadControl.Builder()
+      .setBufferDurationsMs(plan.minBufferMs,plan.maxBufferMs,plan.bufferForPlaybackMs,plan.bufferForPlaybackAfterRebufferMs)
+      .setTargetBufferBytes(plan.targetBufferBytes)
+      .setPrioritizeTimeOverSizeThresholds(true)
+     if(plan.live)load.setBackBuffer(0,false)
+     val created=ExoPlayer.Builder(this@Main,renderer)
+      .setSeekBackIncrementMs(step).setSeekForwardIncrementMs(step).setMediaSourceFactory(factory)
+      .setLoadControl(load.build()).build()
+     player=created
+     playerKey=nextKey
+     if(enabled("listenOff"))created.setWakeMode(C.WAKE_MODE_NETWORK)
+     video.player=created
+     created
     }
-    val p=ExoPlayer.Builder(this@Main,renderer)
-     .setSeekBackIncrementMs(step).setSeekForwardIncrementMs(step).setMediaSourceFactory(factory)
-     .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(3000,buffer*1000,if(fast && !movie)450 else 900,if(fast)1200 else 2000).setTargetBufferBytes((if(low)10 else 16)*1024*1024).build()).build()
-    player=p
-    if(enabled("listenOff"))p.setWakeMode(C.WAKE_MODE_NETWORK)
     systemPlayback.start(!movie && archive==null,engine)
     readyAt=0L
-    p.addAnalyticsListener(object:androidx.media3.exoplayer.analytics.AnalyticsListener{
+    val analytics=object:androidx.media3.exoplayer.analytics.AnalyticsListener{
      override fun onAudioDecoderInitialized(eventTime:androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,decoderName:String,initializedTimestampMs:Long,initializationDurationMs:Long){
       if(player===p)this@Main.decoderName=decoderName
      }
-    })
-    video.player=p
+    }
+    analyticsListener=analytics
+    p.addAnalyticsListener(analytics)
     configurePlayer()
     if(clean || !packageManager.hasSystemFeature("android.software.leanback")){
      p.trackSelectionParameters=p.trackSelectionParameters.buildUpon()
@@ -815,9 +889,8 @@ class Main:Activity() {
       .build()
     }
     if(wasBrowsing)browse() else full()
-    val link=archive?:info[0]
     val fallbackAllowed=attempt==0 && !movie && archive==null && profileFallback(engine)!=null
-    p.addListener(object:Player.Listener{
+    val listener=object:Player.Listener{
      val edge=LiveEdge()
      override fun onIsPlayingChanged(isPlaying:Boolean){
       if(player===p)systemPlayback.update(isPlaying,!movie && archive==null)
@@ -837,8 +910,7 @@ class Main:Activity() {
        p.prepare()
        return
       }
-      if(!started && !triedHls && error.errorCode==PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED &&
-         (link.startsWith("http://") || link.startsWith("https://"))){
+      if(error.errorCode==PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED && allowHlsContainerFallback(link,started,triedHls)){
        triedHls=true
        p.setMediaItem(MediaItem.Builder().setUri(link).setMimeType(MimeTypes.APPLICATION_M3U8).build())
        p.prepare()
@@ -846,8 +918,8 @@ class Main:Activity() {
        return
       }
       if(!started && fallbackAllowed && switchOnFailure(id))return
-      val decoder=error.errorCode in 4001..4005
-      recover(p,id,archive,attempt,preferSoftware || (decoder && enabled("fallback")),errorCode(error))
+      val decoder=decoderOrSinkFailure(error.errorCode)
+      recover(p,id,archive,attempt,preferSoftware || (decoder && (enabled("fallback") || error.errorCode in 5001..5004)),errorCode(error))
      }
      override fun onPlaybackStateChanged(state:Int){
       if(player!==p)return
@@ -868,11 +940,16 @@ class Main:Activity() {
        if(enabled("history"))scope.launch(Dispatchers.IO){db.exec("UPDATE media SET seen=?,plays=plays+1 WHERE id=?",System.currentTimeMillis(),id)}
       }
      }
-    })
-    val media=MediaItem.Builder().setUri(link)
-    if(hlsHint(link))media.setMimeType(MimeTypes.APPLICATION_M3U8)
-    p.setMediaItem(media.build())
-    if(resume>0)p.seekTo(resume)
+    }
+    playerListener=listener
+    p.addListener(listener)
+    if(reuse){
+     p.stop()
+     p.setMediaSource(mediaSourceFor(link,http,extractors),true)
+    }else{
+     p.setMediaSource(mediaSourceFor(link,http,extractors))
+     if(resume>0)p.seekTo(resume)
+    }
     p.prepare()
     p.play()
     monitor(p,id,archive,attempt,preferSoftware)
@@ -962,6 +1039,12 @@ class Main:Activity() {
   clockView.visibility=View.GONE
   qualityView.visibility=View.GONE
   reconnect?.cancel()
+  playerListener?.let{player?.removeListener(it)}
+  analyticsListener?.let{player?.removeAnalyticsListener(it)}
+  playerListener=null
+  analyticsListener=null
+  activeDsp=null
+  playerKey=null
   val p=player ?: return
   val savedMark=archiveMark
   if(savedMark!=null && enabled("resume") && p.playbackState!=Player.STATE_IDLE){
