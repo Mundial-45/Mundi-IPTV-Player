@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Neutral mid-tone plate for dark and light channel logos. ChannelLogos builds the same shape in memory. -->
+<!-- Soft light slate plate for dark and light channel logos. ChannelLogos draws the same shape. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
- <solid android:color="#6E7B8F"/>
- <corners android:radius="7dp"/>
- <stroke android:width="1dp" android:color="#A8B4C4"/>
- <size android:width="52dp" android:height="36dp"/>
- <padding android:left="4dp" android:top="4dp" android:right="4dp" android:bottom="4dp"/>
+ <solid android:color="#AEB8C4"/>
+ <corners android:radius="6dp"/>
+ <stroke android:width="1dp" android:color="#CBD4DF"/>
+ <size android:width="56dp" android:height="30dp"/>
 </shape>
