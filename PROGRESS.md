@@ -312,6 +312,10 @@ Aplica el parche de logotipos: valor inicial de logotipos en solo lista IPTV, op
 
 Aplica el parche de coincidencia de logotipos: prefijos `ES|`, `ES-AV|` y `[UK]`, etiquetas `ENF|` y `DOC|`, calidad o país pegados al nombre, alias `jr`/`discovery` y código `ma` hacia `world-africa`, con respaldo si el canal solo está en otro país. El sufijo `-afr` de esa carpeta se recorta al indexar. Cada logo se pinta sobre un rectángulo `#6E7B8F` de 52×36 dp, radio 7 dp, borde `#A8B4C4` y margen interior de 4 dp, en el catálogo, Directo, guía, cuadrícula y franja. 66 pruebas JVM sin fallos. `assembleRelease` de la edición completa y Lite terminó sin errores y sin clave de firma. Pendiente la validación en TCL físico.
 
+## 0.1.38 · Fuentes ES dobleM, FR XMLTV FR y EPG sin duplicados
+
+Se añaden al final de `guideFeeds` las guías públicas `ES · dobleM` (bit 6) y `FR · XMLTV FR` (bit 7). Los bits 0–5 de SQLite y de las copias no cambian. `feedCountry` reconoce España y Francia por la etiqueta. En la recarga, el primer feed que inserta programas para un `channel id` XMLTV gana; los siguientes omiten ese id y solo completan canales aún vacíos. El parseo sigue en streaming con `XmlPullParser`. Pendiente la validación en TCL físico.
+
 ## 0.1.37 · Enlace automático de EPG (ES/FR)
 
 La recarga de guías públicas lee `<channel>` y `<display-name>`, enlaza canales de directo sin depender solo del tvg-id literal y aísla España y Francia. Un tvg-id marcado como manual (`customEpg = 1`) no se sobrescribe. El filtro de programas sigue en streaming, sin acumular la guía en RAM. 81 pruebas JVM sin fallos. `assembleRelease` de la edición completa y Lite terminó sin errores y sin clave de firma. Pendiente la validación en TCL físico.

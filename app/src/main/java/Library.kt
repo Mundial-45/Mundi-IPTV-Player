@@ -194,6 +194,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    exec("DELETE FROM guide WHERE src=?",src)
    exec("UPDATE media SET guideLogo=NULL WHERE src=?",src)
    var filled=hashSetOf<String>()
+   val loadedChannelIds=hashSetOf<String>()
    fun liveChannels()=rows("SELECT id,title,genre,epg,coalesce(customEpg,0) FROM media WHERE src=? AND movie=0",src)
     .map{LiveEpgChannel(it[0],it[1],it[2],it[3],it[4]=="1")}
    fun markFilled(){
@@ -216,6 +217,8 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    }
    try{
    var count=0
+   var skippedLoaded=0
+   val insertedThisFeed=hashSetOf<String>()
    val input=if(link==automatic && link !in feeds)stream(link,secret(src,"agent"),secret(src,"ref"),customHeaders(secret(src,"attributes")))
     else stream(link,if(link in feeds)"Mundi IPTV Player" else "","")
    input.buffered().use { raw ->
@@ -244,6 +247,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
      if(p.eventType!=2 || p.name!="programme") continue
      if(!resolved)resolve()
      val channel=p.getAttributeValue(null,"channel") ?: continue
+     if(skipLoadedProgramme(channel,loadedChannelIds)){skippedLoaded++;continue}
      if(link in feeds && channel.lowercase() !in allowed)continue
      val start=runCatching{millis(p.getAttributeValue(null,"start"))}.getOrNull() ?: continue
      val end=runCatching{millis(p.getAttributeValue(null,"stop"))}.getOrNull() ?: continue
@@ -264,13 +268,15 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
       }
      }
      exec("INSERT INTO guide VALUES(?,?,?,?,?,?)",src,channel,start+shift,end+shift,title,guideDetails(desc,year,age))
+     insertedThisFeed.add(channel)
      count++
     }
    }
-   if(count==0)throw SourceError(Issue.EMPTY)
+   if(count==0 && skippedLoaded==0)throw SourceError(Issue.EMPTY)
    if(!resolved)resolve()
    for(item in links)if(item.overwrite)exec("UPDATE media SET epg=? WHERE id=? AND coalesce(customEpg,0)=0",item.xmltvId,item.mediaId)
    for((key,icon) in icons)exec("UPDATE media SET guideLogo=? WHERE src=? AND epg=? AND guideLogo IS NULL",seal(icon),src,key)
+   rememberLoadedChannels(loadedChannelIds,insertedThisFeed)
    markFilled()
    }catch(e:Exception){
     if(e is android.database.sqlite.SQLiteException || link==url || ++failures==urls.size)throw e

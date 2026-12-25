@@ -7,7 +7,9 @@ val guideFeeds=listOf(
  "FR · EPGShare01" to "https://epgshare01.online/epgshare01/epg_ripper_FR1.xml.gz",
  "ES · EPGShare01" to "https://epgshare01.online/epgshare01/epg_ripper_ES1.xml.gz",
  "ES · Open EPG" to "https://www.open-epg.com/files/spain.xml.gz",
- "FR · Open EPG" to "https://www.open-epg.com/files/france.xml.gz"
+ "FR · Open EPG" to "https://www.open-epg.com/files/france.xml.gz",
+ "ES · dobleM" to "https://raw.githubusercontent.com/davidmuma/EPG_dobleM/master/guiatv.xml.gz",
+ "FR · XMLTV FR" to "https://xmltvfr.fr/xmltv/xmltv_fr.xml.gz"
 )
 fun selectedFeeds(mask:Int)=guideFeeds.filterIndexed{i,_->mask and (1 shl i)!=0}.map{it.second}
 
@@ -23,6 +25,40 @@ fun feedCountry(url:String):String?{
   "france" in path || "/fr.xml" in path || "_fr" in path || path.endsWith("fr.xml.gz") || "/fr." in path->"fr"
   else->null
  }
+}
+
+/** XMLTV channel ids already loaded in this reload, compared without case. */
+fun epgChannelKey(id:String)=id.trim().lowercase()
+
+fun skipLoadedProgramme(channelId:String,loadedChannelIds:Set<String>):Boolean{
+ val key=epgChannelKey(channelId)
+ return key.isNotEmpty() && key in loadedChannelIds
+}
+
+fun rememberLoadedChannels(loadedChannelIds:MutableSet<String>,inserted:Iterable<String>){
+ for(id in inserted){
+  val key=epgChannelKey(id)
+  if(key.isNotEmpty())loadedChannelIds.add(key)
+ }
+}
+
+/**
+ * First feed that provides programmes for a channel id wins.
+ * Later feeds still contribute programmes for ids that had none yet.
+ */
+fun programmesWithoutOverlap(feeds:List<List<Pair<String,String>>>):List<Pair<String,String>>{
+ val loaded=linkedSetOf<String>()
+ val kept=mutableListOf<Pair<String,String>>()
+ for(feed in feeds){
+  val inserted=mutableListOf<String>()
+  for(row in feed){
+   if(skipLoadedProgramme(row.first,loaded))continue
+   kept+=row
+   inserted+=row.first
+  }
+  rememberLoadedChannels(loaded,inserted)
+ }
+ return kept
 }
 
 fun deriveGuide(link:String):String?{
