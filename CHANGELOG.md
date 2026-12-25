@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.40 · 24H TVE se asocia a 24 Horas, un tvg-id erróneo cede ante el título, y los iconos XMLTV rellenan guideLogo con respaldo si falta el de la lista.
 - 0.1.39 · Lista única de fuentes EPG, incluida la del proveedor, con casilla y orden de prioridad. La EPG de la fuente se puede desactivar. SQLite 12 y copia con epgOrder.
 - 0.1.38 · Fuentes EPG ES · dobleM y FR · XMLTV FR, con bits intactos, y recarga sin programas duplicados cuando varias guías comparten el mismo channel id.
 - 0.1.37 · Enlace automático de la guía XMLTV por tvg-id, nombre e identificadores equivalentes, con aislamiento ES/FR y respeto del tvg-id manual.
