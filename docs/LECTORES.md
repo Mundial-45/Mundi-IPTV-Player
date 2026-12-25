@@ -6,11 +6,11 @@
 
 | Motor | Uso | Límites de esta revisión |
 |---|---|---|
-| Media3 · ExoPlayer | Predeterminado en Lite. HLS, DASH, RTSP, TS y archivos compatibles. Controles de Mundi, filtros PCM, guía, reintentos, vista previa y PiP. | Códecs según el dispositivo. Para comprobar un bloqueo, probar sin efectos y consultar Diagnóstico. |
+| Media3 · ExoPlayer | Predeterminado en Lite. HLS, DASH, RTSP, TS y archivos compatibles. Controles de Mundi, filtros PCM, guía, reintentos, vista previa y PiP. `NextRenderersFactory` deja MediaCodec primero y usa FFmpeg de NextLib si el hardware falla. | Códecs según el dispositivo. Para comprobar un bloqueo, probar sin efectos y consultar Diagnóstico. |
 | Android · MediaPlayer | VideoView con controles nativos. Usa los códecs del sistema. | Puede fallar con los mismos formatos que el hardware de Media3. Sin filtros de voz de Mundi. |
 | VLC · LibVLC | Predeterminado en la edición completa desde 0.1.21. Motor de VideoLAN integrado. No requiere instalar otra aplicación. Selección de audio y subtítulos, formato, pausa, saltos en medios que admitan búsqueda y ajuste del desfase de audio. | Sin ecualizador de Mundi, vista previa ni PiP propios. Puede necesitar más memoria y CPU. |
 | NextLib · FFmpeg | Media3 1.5.1 con `NextRenderersFactory`. Prefiere decodificadores FFmpeg de vídeo y audio. Conserva OkHttp, extractores TS y el DSP por reproductor. Disponible en Lite. | Más CPU que el hardware. Las bibliotecas nativas se renombran para convivir con libmpv. |
-| MPV · libmpv | Edición completa. Superficie propia, `vo=gpu`, `hwdec=mediacodec,mediacodec-copy` y respaldo por software. Caché, tiempo de red, User-Agent y Referer. | Ausente en Lite. Sin vista previa ni PiP de Media3. Las bibliotecas nativas aumentan el APK. |
+| MPV · libmpv | Edición completa. Superficie propia, `vo=gpu`, `hwdec=mediacodec,mediacodec-copy` y respaldo por software. Caché, tiempo de red, User-Agent y Referer. El cierre nativo espera a `destroy()` antes de crear otra sesión. | Ausente en Lite. Sin vista previa ni PiP de Media3. Las bibliotecas nativas aumentan el APK. |
 
 ## Perfiles de Media3 desde 0.1.24
 
@@ -18,12 +18,12 @@ En **Ajustes → Reproductor → Lector interno** hay tres perfiles adicionales.
 
 | Perfil | Red y reproducción |
 |---|---|
-| Mundi Fast | OkHttp con conexiones reutilizables, inicio del directo a partir de 200 ms de datos y recuperación a partir de 1000 ms. Son umbrales de búfer, no tiempos de arranque garantizados. |
-| Mundi Classic | OkHttp en directo, HTTP de Media3 en VOD, búfer inicial de 250 ms en vivo y preferencia por el decodificador de audio FFmpeg en formatos compatibles. |
+| Mundi Fast | OkHttp con conexiones reutilizables, inicio del directo a partir de 200 ms de datos y recuperación a partir de 1000 ms. Son umbrales de búfer, no tiempos de arranque garantizados. MediaCodec primero; NextLib FFmpeg si el hardware no inicia. |
+| Mundi Classic | OkHttp en directo, HTTP de Media3 en VOD, búfer inicial de 250 ms en vivo y preferencia por FFmpeg de NextLib en vídeo y audio. |
 | Automático · Mundi | Comienza en Fast y puede probar Classic ante un fallo inicial. |
-| Mundi Live+ | Perfil de Media3 con tres retornos al directo y recuperación del presupuesto de reintentos tras un minuto estable. |
+| Mundi Live+ | Perfil de Media3 con tres retornos al directo y recuperación del presupuesto de reintentos tras un minuto estable. MediaCodec primero; NextLib FFmpeg si el hardware no inicia. |
 
-Media3 también admite SmoothStreaming y el decodificador FFmpeg de audio como alternativa en los otros perfiles. El nombre del decodificador activo se consulta en Diagnóstico. Los formatos de vídeo siguen dependiendo de los decodificadores disponibles. El modo automático de Mundi es diferente de heredar el lector del proveedor. Los accesos de Directo permiten navegar sobre el vídeo sin volver al catálogo.
+Desde 0.1.43 todos los lectores Media3 (0, Fast, Classic, automático, Live+ y NextLib) usan `NextRenderersFactory`. `EXTENSION_RENDERER_MODE_PREFER` se aplica a NextLib, Classic, audio por software y al reintento tras un fallo de decodificador. El resto usa `EXTENSION_RENDERER_MODE_ON`. Los reintentos activan siempre el respaldo entre decodificadores. El APK ya no incluye Jellyfin `libffmpegJNI.so`. Media3 también admite SmoothStreaming. El nombre del decodificador activo se consulta en Diagnóstico. El modo automático de Mundi es diferente de heredar el lector del proveedor. Los accesos de Directo permiten navegar sobre el vídeo sin volver al catálogo.
 
 ## Inicio del directo en 0.1.21
 

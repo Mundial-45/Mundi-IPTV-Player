@@ -272,6 +272,10 @@ El selector incluye **ES · dobleM** y **FR · XMLTV FR**. Las seis fuentes ante
 
 Al actualizar las fuentes EPG, Mundi lee los nombres publicados en cada XMLTV y puede asociar canales cuyo tvg-id esté vacío o use otro formato. Las guías de España y Francia no se cruzan. La asociación manual del canal sigue teniendo prioridad.
 
+## Media3, NextLib y MPV en 0.1.43
+
+Los lectores Media3, Fast, Classic, automático y Live+ usan la misma fábrica NextLib que **NextLib · FFmpeg**. El hardware sigue primero salvo en Classic, NextLib, audio por software o un reintento tras fallo de decodificador. El APK ya no incluye `libffmpegJNI.so`. Al cambiar de canal con **MPV · libmpv** en reproducción, Mundi espera a cerrar la sesión nativa anterior antes de abrir la siguiente.
+
 ## Lectores NextLib y MPV en 0.1.42
 
 En **Ajustes → Reproductor → Lector interno** aparecen al final **NextLib · FFmpeg** y, en la edición completa, **MPV · libmpv**. Los lectores anteriores conservan su posición. NextLib usa Media3 con decodificación FFmpeg de vídeo y audio preferente, el mismo arranque rápido de directo `.ts` y el DSP por reproductor. Sirve para probar canales `.ts` que fallen con los códecs del televisor. MPV abre una superficie propia, admite pausa, pistas, formato y reintentos de directo. En Lite, MPV no se ofrece; un valor guardado vuelve a Media3. El APK universal y Lite de 0.1.42 solo incluyen `armeabi-v7a` y `arm64-v8a`.

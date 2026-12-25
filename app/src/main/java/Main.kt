@@ -746,6 +746,8 @@ class Main:Activity() {
   return true
  }
  var vlcClosing:Job?=null
+ var mpvClosing:Job?=null
+ var mpvSessionId=0L
  fun switchingReader(){
   panel.visibility=View.INVISIBLE
   alternative?.let{
@@ -774,6 +776,7 @@ class Main:Activity() {
   playbackJob=scope.launch{
    try{
     vlcClosing?.join()
+    mpvClosing?.join()
     val info=withContext(Dispatchers.IO){
      val r=db.rows("""SELECT m.addr,agent,ref,movie,pos,tone,s.reader FROM media m JOIN sources s ON s.id=m.src
       WHERE m.id=? AND enabled=1 AND hidden=0 ${limitSql()}""",id).first()
@@ -848,16 +851,11 @@ class Main:Activity() {
      existing
     }else{
      val dsp=if(clean)null else Dsp().also{it.tone=toneChoice;activeDsp=it}
-     val next=engine==NEXTLIB
-     val renderer=when{
-      next && clean->io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory(this@Main)
-      next->NextRender(this@Main,dsp!!)
-      clean->DefaultRenderersFactory(this@Main)
-      else->Render(this@Main,dsp!!)
-     }
-     renderer.setExtensionRendererMode(if(next || engine==CLASSIC || enabled("softAudio"))
-      DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
-     renderer.setEnableDecoderFallback(enabled("fallback"))
+     val renderer=if(clean)
+      io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory(this@Main)
+     else NextRender(this@Main,dsp!!)
+     renderer.setExtensionRendererMode(media3ExtensionRendererMode(engine,enabled("softAudio"),preferSoftware))
+     renderer.setEnableDecoderFallback(media3DecoderFallback(enabled("fallback"),attempt))
      val audioSoft=enabled("softAudio")
      val videoSoft=preferSoftware || enabled("software")
      if(videoSoft || audioSoft){
@@ -1196,6 +1194,8 @@ class Main:Activity() {
   }
  }
  override fun onDestroy(){
+  switchingReader()
+  alternative?.dismiss()
   release()
   val job=scope.coroutineContext[Job]!!
   job.invokeOnCompletion{db.close()}

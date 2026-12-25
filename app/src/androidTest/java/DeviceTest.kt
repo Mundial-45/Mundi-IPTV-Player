@@ -23,7 +23,7 @@ class DeviceTest {
   lateinit var player:androidx.media3.exoplayer.ExoPlayer
   inst.runOnMainSync{
    val ctx=inst.targetContext
-   player=androidx.media3.exoplayer.ExoPlayer.Builder(ctx,Render(ctx,Dsp().apply{tone=presets[1]})).build()
+   player=androidx.media3.exoplayer.ExoPlayer.Builder(ctx,NextRender(ctx,Dsp().apply{tone=presets[1]})).build()
    player.addListener(object:androidx.media3.common.Player.Listener{
     override fun onPlaybackStateChanged(state:Int){if(state==androidx.media3.common.Player.STATE_ENDED)end.countDown()}
    })

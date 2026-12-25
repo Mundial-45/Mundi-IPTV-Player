@@ -65,6 +65,7 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
   }
   try{
    vlcClosing?.join()
+   mpvClosing?.join()
    val row=withContext(Dispatchers.IO){
     db.rows("""SELECT m.addr,s.agent,s.ref,m.movie,m.pos FROM media m JOIN sources s ON m.src=s.id
      WHERE m.id=? AND s.enabled=1 AND m.hidden=0 ${limitSql()}""",id).firstOrNull()?.let{r->r.take(3).map(db::open)+r.drop(3)}

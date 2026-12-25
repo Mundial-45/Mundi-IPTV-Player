@@ -17,6 +17,8 @@ val mpvLiteNotice=tr(
 internal fun mpvCacheBytes(lowRam:Boolean)=(if(lowRam)10 else 16)*1024*1024
 internal fun mpvHeaderFields(referer:String)=
  if(referer.isBlank() || referer.any{it.isISOControl()}) "" else "Referer: $referer"
+internal fun mpvNativeAllowed(closed:Boolean,session:Long,currentSession:Long)=
+ session>0L && !closed && session==currentSession
 
 fun Main.mpvPlayback(id:String,attempt:Int=0){
  if(BuildConfig.LITE){
@@ -37,8 +39,12 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
   var isMovie=false
   var finished=false
   var paused=false
+  var session=0L
+  var output:SurfaceView?=null
+  var surfaceCallback:SurfaceHolder.Callback?=null
   val main=Handler(Looper.getMainLooper())
   val dialog=ReaderDialog(this@mpvPlayback,MPV)
+  fun live()=mpvNativeAllowed(closed,session,mpvSessionId)
   fun close(){
    if(closed)return
    closed=true
@@ -51,7 +57,13 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
    }
    val watch=observer
    observer=null
-   if(started)scope.launch(Dispatchers.IO+NonCancellable){
+   val view=output
+   val callback=surfaceCallback
+   surfaceCallback=null
+   if(callback!=null)runCatching{view?.holder?.removeCallback(callback)}
+   val prior=mpvClosing
+   if(started)mpvClosing=scope.launch(Dispatchers.IO+NonCancellable){
+    prior?.join()
     try{
      watch?.let{MPVLib.removeObserver(it)}
      runCatching{MPVLib.detachSurface()}
@@ -59,9 +71,20 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
     }catch(_:Exception){}
     started=false
     withContext(Dispatchers.Main.immediate){if(dialog.isShowing)dialog.dismiss()}
-   }else if(dialog.isShowing)dialog.dismiss()
+   }else{
+    if(prior!=null)mpvClosing=scope.launch(Dispatchers.IO+NonCancellable){
+     prior.join()
+     withContext(Dispatchers.Main.immediate){if(dialog.isShowing)dialog.dismiss()}
+    }else if(dialog.isShowing)dialog.dismiss()
+   }
   }
   try{
+   withContext(Dispatchers.IO){
+    mpvClosing?.join()
+    vlcClosing?.join()
+   }
+   mpvSessionId+=1
+   session=mpvSessionId
    val row=withContext(Dispatchers.IO){
     db.rows("""SELECT m.addr,s.agent,s.ref,m.movie,m.pos FROM media m JOIN sources s ON m.src=s.id
      WHERE m.id=? AND s.enabled=1 AND m.hidden=0 ${limitSql()}""",id).firstOrNull()?.let{r->r.take(3).map(db::open)+r.drop(3)}
@@ -72,10 +95,11 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
    val resume=if(isMovie)resumePoint(row[4].toLong()) else 0L
    dialog.live=!isMovie
    val container=FrameLayout(this@mpvPlayback).apply{setBackgroundColor(Color.BLACK);keepScreenOn=enabled("keep")}
-   val output=SurfaceView(this@mpvPlayback).apply{tag="mpv-playback"}
+   val surface=SurfaceView(this@mpvPlayback).apply{tag="mpv-playback"}
+   output=surface
    val spinner=ProgressBar(this@mpvPlayback)
-   container.addView(output,FrameLayout.LayoutParams(-1,-1))
-   bindGestures(output,output,dialog)
+   container.addView(surface,FrameLayout.LayoutParams(-1,-1))
+   bindGestures(surface,surface,dialog)
    dialog.spinner=spinner
    container.addView(spinner,FrameLayout.LayoutParams(-2,-2,Gravity.CENTER))
    val manager=getSystemService(android.app.ActivityManager::class.java)
@@ -111,13 +135,15 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
     addView(strip)
    }
    container.addView(bar,FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM))
-   fun playing()=MPVLib.getPropertyBoolean("pause")!=true && MPVLib.getPropertyBoolean("idle-active")!=true
-   fun togglePlayback(){MPVLib.setPropertyBoolean("pause",playing())}
+   fun playing()=live() && MPVLib.getPropertyBoolean("pause")!=true && MPVLib.getPropertyBoolean("idle-active")!=true
+   fun togglePlayback(){if(live())MPVLib.setPropertyBoolean("pause",playing())}
    fun seek(delta:Long){
+    if(!live())return
     val duration=MPVLib.getPropertyDouble("duration")?:0.0
     if(duration>0)MPVLib.command(arrayOf("seek",(delta/1000.0).toString(),"relative")) else message(w[41])
    }
    fun tracks(audio:Boolean){
+    if(!live())return
     val count=MPVLib.getPropertyInt("track-list/count")?:0
     val list=(0 until count).mapNotNull{i->
      val type=MPVLib.getPropertyString("track-list/$i/type")?:return@mapNotNull null
@@ -128,7 +154,7 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
     }
     if(list.isEmpty())return message(w[41])
     menu(if(audio)w[6] else "CC",list.map{it.second}){i->
-     if(!closed)MPVLib.setPropertyInt(if(audio)"aid" else "sid",list[i].first)
+     if(live())MPVLib.setPropertyInt(if(audio)"aid" else "sid",list[i].first)
     }
    }
    if(isMovie){
@@ -140,7 +166,7 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
    strip.addView(tab("CC"){tracks(false)})
    strip.addView(tab(w[36]){
     menu(w[36],listOf("Fit","Fill","Zoom")){mode->
-     if(closed)return@menu
+     if(!live())return@menu
      when(mode){
       1->{MPVLib.setPropertyDouble("panscan",1.0);MPVLib.setPropertyString("video-aspect-override","-1")}
       2->{MPVLib.setPropertyDouble("panscan",0.0);MPVLib.setPropertyDouble("video-zoom",0.2)}
@@ -154,14 +180,15 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
     bar.visibility=if(bar.isShown)View.GONE else View.VISIBLE
     if(bar.isShown)strip.getChildAt(0).requestFocus()
    }
-   output.setOnClickListener{if(isMovie)toolbar() else livePanel()}
-   output.setOnLongClickListener{clearBanner();toolbar();true}
+   surface.setOnClickListener{if(isMovie)toolbar() else livePanel()}
+   surface.setOnLongClickListener{clearBanner();toolbar();true}
    dialog.setContentView(container)
    dialog.beforeSwitch={close()}
    dialog.setOnDismissListener{close()}
    dialog.toolbarVisible={bar.isShown}
    dialog.toggleBar={toolbar()}
    dialog.readerAction={action->
+    if(!live() && action!=16)return@readerAction
     when(action){
      9->togglePlayback()
      11,12,21,22->seek(jumpMillis(action))
@@ -169,12 +196,12 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
      29->strip.getChildAt(if(isMovie)5 else 2).performClick()
      30,31->tracks(action==30)
      39->{
-      val duration=MPVLib.getPropertyDouble("duration")?:0.0
+      val duration=if(live())MPVLib.getPropertyDouble("duration")?:0.0 else 0.0
       if(duration>0)slider(remoteActions[action],((MPVLib.getPropertyDouble("time-pos")?:0.0)*100/duration).toInt()){
-       if(!closed)MPVLib.command(arrayOf("seek",(duration*it/100.0).toString(),"absolute"))
+       if(live())MPVLib.command(arrayOf("seek",(duration*it/100.0).toString(),"absolute"))
       }else message(w[41])
      }
-     44->if((MPVLib.getPropertyDouble("duration")?:0.0)>0)MPVLib.command(arrayOf("seek","0","absolute")) else message(w[41])
+     44->if(live() && (MPVLib.getPropertyDouble("duration")?:0.0)>0)MPVLib.command(arrayOf("seek","0","absolute")) else message(w[41])
      else->message(w[41])
     }
    }
@@ -189,11 +216,11 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
     override fun eventProperty(property:String){}
     override fun eventProperty(property:String,value:Long){}
     override fun eventProperty(property:String,value:Double){
-     if(property=="time-pos")main.post{if(!closed)position=(value*1000).toLong()}
+     if(property=="time-pos")main.post{if(live())position=(value*1000).toLong()}
     }
     override fun eventProperty(property:String,value:Boolean){
      main.post{
-      if(closed)return@post
+      if(!live())return@post
       if(property=="pause"){
        paused=value
        systemPlayback.update(!value,!isMovie)
@@ -206,7 +233,7 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
     override fun eventProperty(property:String,value:String){}
     override fun event(eventId:Int){
      main.post{
-      if(closed)return@post
+      if(!live())return@post
       when(eventId){
        MPVLib.MPV_EVENT_FILE_LOADED,MPVLib.MPV_EVENT_PLAYBACK_RESTART->{
         systemPlayback.update(true,!isMovie)
@@ -215,8 +242,8 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
         spinner.visibility=View.GONE
         if(first){
          first=false
-         if(resume>0)MPVLib.command(arrayOf("seek",(resume/1000.0).toString(),"absolute"))
-         if(isMovie)MPVLib.setPropertyDouble("speed",speeds[opt("speed")].toDouble())
+         if(resume>0 && live())MPVLib.command(arrayOf("seek",(resume/1000.0).toString(),"absolute"))
+         if(isMovie && live())MPVLib.setPropertyDouble("speed",speeds[opt("speed")].toDouble())
          if(enabled("history")){
           if(!isMovie)prefs.edit().putString("last",id).apply()
           scope.launch(Dispatchers.IO){db.exec("UPDATE media SET seen=?,plays=plays+1 WHERE id=?",System.currentTimeMillis(),id)}
@@ -225,32 +252,34 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
         }
        }
        MPVLib.MPV_EVENT_END_FILE->if(!finished && recovery==null && isMovie){finished=true;dialog.dismiss()}
-       MPVLib.MPV_EVENT_SHUTDOWN->if(!closed)close()
+       MPVLib.MPV_EVENT_SHUTDOWN->if(live())close()
       }
      }
     }
    }
    observer=events
    MPVLib.addObserver(events)
-   output.holder.addCallback(object:SurfaceHolder.Callback{
+   val callback=object:SurfaceHolder.Callback{
     override fun surfaceCreated(holder:SurfaceHolder){
-     if(closed)return
+     if(!live())return
      MPVLib.attachSurface(holder.surface)
      MPVLib.setPropertyString("force-window","yes")
      MPVLib.setPropertyString("vo","gpu")
     }
     override fun surfaceChanged(holder:SurfaceHolder,format:Int,width:Int,height:Int){
-     if(!closed)MPVLib.setPropertyString("android-surface-size","${width}x$height")
+     if(live())MPVLib.setPropertyString("android-surface-size","${width}x$height")
     }
     override fun surfaceDestroyed(holder:SurfaceHolder){
-     if(!closed)runCatching{MPVLib.detachSurface()}
+     if(live())runCatching{MPVLib.detachSurface()}
     }
-   })
-   if(output.holder.surface?.isValid==true){
-    MPVLib.attachSurface(output.holder.surface)
+   }
+   surfaceCallback=callback
+   surface.holder.addCallback(callback)
+   if(live() && surface.holder.surface?.isValid==true){
+    MPVLib.attachSurface(surface.holder.surface)
     MPVLib.setPropertyString("vo","gpu")
    }
-   MPVLib.command(arrayOf("loadfile",row[0],"replace"))
+   if(live())MPVLib.command(arrayOf("loadfile",row[0],"replace"))
   }catch(e:CancellationException){dialog.dismiss();close();if(alternative==null && player==null && !isFinishing)browse();throw e}
   catch(e:Exception){dialog.dismiss();close();browse();message("MPV · "+w[22])}
   catch(e:LinkageError){dialog.dismiss();close();browse();message(if(BuildConfig.LITE)mpvLiteNotice else "MPV · ABI")}
