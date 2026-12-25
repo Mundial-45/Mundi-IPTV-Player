@@ -79,11 +79,12 @@ fun replay(template:String,begin:Long,end:Long,now:Long):String {
   .replace("{lutc}",(now/1000).toString())
 }
 
+// Lists often carry addresses that java.net.URI rejects (spaces, "|", "_" in host names).
 internal fun logoUrl(value:String,base:String):String{
  if(value.isBlank() || value.length>4096)return ""
  return runCatching{
-  val uri=URI(value.replace(" ","%20"))
-  val absolute=if(uri.isAbsolute)uri else URI(base).resolve(uri)
-  absolute.takeIf{(it.scheme=="http" || it.scheme=="https") && it.host!=null && it.userInfo==null}?.toString().orEmpty()
+  val clean=value.trim().replace(Regex("[ <>\"{}|\\\\^`]")){"%%%02X".format(it.value[0].code)}
+  val url=if("://" in clean.substringBefore('?'))java.net.URL(clean) else java.net.URL(java.net.URL(base),clean)
+  url.takeIf{(it.protocol=="http" || it.protocol=="https") && it.host.isNotBlank() && it.userInfo==null}?.toString().orEmpty()
  }.getOrDefault("")
 }

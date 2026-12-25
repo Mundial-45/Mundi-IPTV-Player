@@ -28,6 +28,7 @@ internal fun Main.syncSources(ids:List<String>,done:()->Unit){
     total to movies
    }
    refresh()
+   logos.prefetch()
    "✓ "+w[0]+": "+(totals.first-totals.second)+"\nVOD: "+totals.second
   }catch(e:CancellationException){throw e}
   catch(e:Exception){if(e is SourceError)importReason(e) else w[22]+" · "+e.javaClass.simpleName}

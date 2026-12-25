@@ -303,3 +303,7 @@ Iconos y nombres al enfocar, acceso Fuentes opcional y logotipos HTTP o HTTPS. P
 ## 0.1.33 · Parche mundi-todo-junto
 
 Compilados Universal y Lite con la firma permanente. Sin pruebas de funcionamiento. Pendiente comprobar la sincronización, la caché y la lectura de los datos anteriores en el dispositivo.
+
+## 0.1.34 · Parche de logotipos y guía compartida
+
+Aplica el parche de logotipos: valor inicial de logotipos en solo lista IPTV, opción para buscar logos que faltan, lectura de direcciones de imagen con caracteres que `URI` rechazaba, caché en disco con archivo temporal y préstamo de guía entre canales con el mismo nombre. 54 pruebas JVM sin fallos. `assembleRelease` de la edición completa y Lite terminó sin errores y sin clave de firma. Pendiente la validación en TCL físico.

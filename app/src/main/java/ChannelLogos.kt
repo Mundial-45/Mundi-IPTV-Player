@@ -20,7 +20,27 @@ internal class ChannelLogos(private val host:Main){
  @Volatile private var folder=LocalLogos(host)
  fun resetFolder(){folder=LocalLogos(host);cache.evictAll();shown.clear();failed.clear()}
  private val jobs=java.util.WeakHashMap<TextView,Job>()
- private val slots=Semaphore(4)
+ private val slots=Semaphore(8)
+ // One download per address. Redrawing a row stops its wait, not the download.
+ private val inflight=java.util.concurrent.ConcurrentHashMap<String,Deferred<Bitmap?>>()
+ private suspend fun fetch(url:String):Bitmap?{
+  cache.get(url)?.let{return it}
+  // Already on the TV: read it now instead of queueing behind network downloads.
+  runCatching{fileFor(url).takeIf{it.isFile}?.let{decode(it.readBytes())}}.getOrNull()?.let{cache.put(url,it);return it}
+  val task=inflight.computeIfAbsent(url){
+   host.scope.async(Dispatchers.IO,start=CoroutineStart.LAZY){
+    try{slots.withPermit{load(url)}}finally{inflight.remove(url)}
+   }
+  }
+  return task.await()
+ }
+ // Written to a temporary file first, so a half-written image is never read.
+ private fun store(file:java.io.File,bytes:ByteArray){
+  disk.mkdirs()
+  val part=java.io.File.createTempFile("logo",".part",disk)
+  part.writeBytes(bytes)
+  if(!part.renameTo(file))part.delete()
+ }
  private val cache=object:LruCache<String,Bitmap>(8*1024*1024){
   override fun sizeOf(key:String,value:Bitmap)=value.byteCount
  }
@@ -45,7 +65,7 @@ internal class ChannelLogos(private val host:Main){
    ?:runCatching{
     val bytes=read(url)
     val bitmap=decode(bytes)
-    if(bitmap!=null)runCatching{disk.mkdirs();file.writeBytes(bytes)}
+    if(bitmap!=null)runCatching{store(file,bytes)}
     bitmap
    }.getOrNull()
   if(image==null)failed[url]=now else{cache.put(url,image);failed.remove(url)}
@@ -65,13 +85,13 @@ internal class ChannelLogos(private val host:Main){
     repeat(3){launch{
      while(isActive && total.get()<40L*1024*1024){
       val row=rows.getOrNull(next.getAndIncrement())?:break
-      val sealed=(if(mode==2)row.reversed() else row).firstOrNull{it.isNotBlank()}?:continue
+      val sealed=(when(mode){1->row.take(1);2->row.reversed();else->row}).firstOrNull{it.isNotBlank()}?:continue
       runCatching{
        val url=host.db.open(sealed)
        val file=fileFor(url)
        if(!file.isFile){
         val bytes=read(url)
-        if(decode(bytes)!=null){disk.mkdirs();file.writeBytes(bytes);total.addAndGet(bytes.size.toLong())}
+        if(decode(bytes)!=null){store(file,bytes);total.addAndGet(bytes.size.toLong())}
        }
       }
      }
@@ -80,6 +100,12 @@ internal class ChannelLogos(private val host:Main){
   }
  }
  private fun fileFor(url:String)=java.io.File(disk,java.security.MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).joinToString(""){"%02x".format(it)})
+ // Public collection github.com/tv-logo/tv-logos, pinned to one commit so file names stay valid.
+ private val collection by lazy{LogoMatch(host.assets.open("tv-logos.txt").bufferedReader().readLines().asSequence())}
+ private fun online(title:String,genre:String):String?{
+  if(!host.enabled("onlineLogos"))return null
+  return collection.find(title,genre)?.let{"https://raw.githubusercontent.com/tv-logo/tv-logos/d32e347bb7c4c640dceec23957802ad9182f58a6/countries/"+it}
+ }
  fun bind(view:TextView,id:String?){
   jobs.remove(view)?.cancel()
   val mode=host.opt("logos")
@@ -87,10 +113,9 @@ internal class ChannelLogos(private val host:Main){
   if(known!=null)show(view,known) else view.setCompoundDrawablesRelative(null,null,null,null)
   if(mode==0 || id==null)return
   jobs[view]=host.scope.launch{
-   if(known==null)delay(30)
    val image=withContext(Dispatchers.IO){
-    slots.withPermit{
-     val row=host.db.rows("SELECT logo,guideLogo,epg,title FROM media WHERE id=?",id).firstOrNull()
+    run{
+     val row=host.db.rows("SELECT logo,guideLogo,epg,title,src,genre FROM media WHERE id=?",id).firstOrNull()
      if(mode>=3 && row!=null){
       val local=runCatching{
        folder.find(row[2],row[3])?.let{uri->
@@ -100,15 +125,24 @@ internal class ChannelLogos(private val host:Main){
         }?.also{cache.put(uri.toString(),it)}
        }
       }.getOrNull()
-      if(local!=null || mode==3)return@withPermit local
+      if(local!=null || mode==3)return@withContext local
      }
-     row?.take(2)?.let{if(mode==2)it.reversed() else it}?.filter{it.isNotBlank()}?.firstNotNullOfOrNull{sealed->
+     val urls=row?.let{
+      val own=it.take(2).let{two->when(mode){1->two.take(1);2->two.reversed();else->two}}
+      // Same name in the same list (another folder or address): borrow its logo.
+      own.asSequence()+sequence{yieldAll(host.db.rows("SELECT logo FROM media WHERE src=? AND title=? COLLATE NOCASE AND id<>? AND logo<>'' LIMIT 8",it[4],it[3],id).map{other->other[0]})}
+     }?.filter{it.isNotBlank()}?.map{runCatching{host.db.open(it)}.getOrNull()}
+      // Last resort: search the online collection by channel name and country.
+      ?.plus(sequence{online(row!![3],row!![5])?.let{yield(it)}})?.filterNotNull()?.toList().orEmpty()
+     var found:Bitmap?=null
+     for(url in urls){
       ensureActive()
-      runCatching{
-       val url=host.db.open(sealed)
-       load(url)?.also{shown["$mode:$id"]=url}
-      }.getOrNull()
+      found=try{
+       fetch(url)?.also{shown["$mode:$id"]=url}
+      }catch(e:CancellationException){throw e}catch(_:Exception){null}
+      if(found!=null)break
      }
+     found
     }
    }
    if(image==null){

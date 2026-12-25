@@ -91,6 +91,7 @@ fun Main.providerForm(kind:Int,prefill:String=""){
      },created={sourceId=it})
     }
     dialog.dismiss()
+    logos.prefetch()
     select(if(total==movies)1 else 0)
     AlertDialog.Builder(this@providerForm).setMessage("✓ "+w[0]+": "+(total-movies)+"\nVOD: "+movies)
      .setPositiveButton("OK",null).show()
