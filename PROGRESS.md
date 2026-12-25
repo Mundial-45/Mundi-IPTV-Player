@@ -314,7 +314,7 @@ Aplica el parche de coincidencia de logotipos: prefijos `ES|`, `ES-AV|` y `[UK]`
 
 ## 0.1.38 · Fuentes ES dobleM, FR XMLTV FR y EPG sin duplicados
 
-Se añaden al final de `guideFeeds` las guías públicas `ES · dobleM` (bit 6) y `FR · XMLTV FR` (bit 7). Los bits 0–5 de SQLite y de las copias no cambian. `feedCountry` reconoce España y Francia por la etiqueta. En la recarga, el primer feed que inserta programas para un `channel id` XMLTV gana; los siguientes omiten ese id y solo completan canales aún vacíos. El parseo sigue en streaming con `XmlPullParser`. Pendiente la validación en TCL físico.
+Se añaden al final de `guideFeeds` las guías públicas `ES · dobleM` (bit 6) y `FR · XMLTV FR` (bit 7). Los bits 0–5 de SQLite y de las copias no cambian. `feedCountry` reconoce España y Francia por la etiqueta. En la recarga, el primer feed que inserta programas para un `channel id` XMLTV gana; los siguientes omiten ese id y solo completan canales aún vacíos. El parseo sigue en streaming con `XmlPullParser`. 82 pruebas JVM sin fallos. `assembleRelease` de la edición completa y Lite terminó sin errores y sin clave de firma. Pendiente la validación en TCL físico.
 
 ## 0.1.37 · Enlace automático de EPG (ES/FR)
 
