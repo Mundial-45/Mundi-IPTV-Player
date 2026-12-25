@@ -73,7 +73,7 @@ fun skipLowerPriorityProgramme(channelId:String,loadedChannelIds:Set<String>,fil
 }
 
 /** Current and original playlist ids of live channels that already have programmes. */
-fun filledEpgKeys(live:List<LiveEpgChannel>,filled:Set<String>,originalEpg:Map<String,String>):Set<String>{
+internal fun filledEpgKeys(live:List<LiveEpgChannel>,filled:Set<String>,originalEpg:Map<String,String>):Set<String>{
  val keys=hashSetOf<String>()
  for(channel in live){
   if(channel.id !in filled)continue
@@ -82,7 +82,7 @@ fun filledEpgKeys(live:List<LiveEpgChannel>,filled:Set<String>,originalEpg:Map<S
  return keys
 }
 
-fun rememberFilledEpgKeys(loadedChannelIds:MutableSet<String>,live:List<LiveEpgChannel>,filled:Set<String>,originalEpg:Map<String,String>){
+internal fun rememberFilledEpgKeys(loadedChannelIds:MutableSet<String>,live:List<LiveEpgChannel>,filled:Set<String>,originalEpg:Map<String,String>){
  rememberLoadedChannels(loadedChannelIds,filledEpgKeys(live,filled,originalEpg))
 }
 
