@@ -1,6 +1,6 @@
 # Mundi 0.1.15 · 165 capturas de Android 8
 
-[Pruebas instrumentadas](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51008135869) · [Ajustes de referencia](../../ott-navigator-references/MOVIL.md) · [Lectores](../../LECTORES.md)
+[Pruebas instrumentadas](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/51008135869) · [Lectores](../../LECTORES.md)
 
 El mismo código de aplicación que la versión publicada se compiló para instrumentación sin divisiones de ABI. El número interno de versión del emulador se deriva de la ejecución de pruebas. El canal y los programas son sintéticos. Se recogieron las imágenes con screencap, sin añadir elementos a la interfaz.
 
