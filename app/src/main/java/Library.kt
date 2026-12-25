@@ -206,6 +206,13 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    exec("UPDATE media SET guideLogo=NULL WHERE src=?",src)
    var filled=hashSetOf<String>()
    val loadedChannelIds=hashSetOf<String>()
+   val winningIcons=linkedMapOf<String,String>()
+   fun applyGuideIcons(icons:Map<String,String>){
+    for((key,icon) in icons){
+     if(key.isBlank() || icon.isBlank())continue
+     exec("UPDATE media SET guideLogo=? WHERE src=? AND epg=? AND (guideLogo IS NULL OR guideLogo='')",seal(icon),src,key)
+    }
+   }
    fun liveChannels()=rows("SELECT id,title,genre,epg,coalesce(customEpg,0) FROM media WHERE src=? AND movie=0",src)
     .map{LiveEpgChannel(it[0],it[1],it[2],it[3],it[4]=="1")}
    val originalEpg=liveChannels().associate{it.id to it.epg}
@@ -289,7 +296,8 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    if(count==0 && skippedLoaded==0)throw SourceError(Issue.EMPTY)
    if(!resolved)resolve()
    for(item in links)if(item.overwrite)exec("UPDATE media SET epg=? WHERE id=? AND coalesce(customEpg,0)=0",item.xmltvId,item.mediaId)
-   for((key,icon) in icons)exec("UPDATE media SET guideLogo=? WHERE src=? AND epg=? AND guideLogo IS NULL",seal(icon),src,key)
+   for((key,icon) in icons)if(icon.isNotBlank() && key !in winningIcons)winningIcons[key]=icon
+   applyGuideIcons(icons)
    rememberLoadedChannels(loadedChannelIds,insertedThisFeed)
    markFilled()
    rememberFilledEpgKeys(loadedChannelIds,liveChannels(),filled,originalEpg)
@@ -303,6 +311,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    if(jobs.size>1)exec("DELETE FROM guide WHERE src=? AND rowid NOT IN (SELECT min(rowid) FROM guide WHERE src=? GROUP BY epg,beginAt,finish)",src,src)
    exec("DELETE FROM marks WHERE src=? AND stamp<?",src,System.currentTimeMillis()-90L*86400000L)
    shareGuide(src)
+   applyGuideIcons(winningIcons)
    db.setTransactionSuccessful()
   } finally {db.endTransaction()}
   prefs.edit().putLong("xmlStamp",System.currentTimeMillis()).apply()

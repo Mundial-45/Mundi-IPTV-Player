@@ -344,6 +344,7 @@ class Main:Activity() {
  fun select(m:Int){if(mode!=m)selectedShelf=null;mode=m;page=0;refresh()}
  fun turn(i:Int){page+=if(i==items.size && page>0)-1 else 1;refresh()}
  fun refresh(){
+  logos.noteGuideStamp(prefs.getLong("xmlStamp",0L))
   fetching?.cancel()
   fetching=scope.launch{
    val flat=enabled("plain")

@@ -54,6 +54,23 @@ internal fun normalizeTvgId(id:String):String{
  return text.replace(Regex("[.\\-_\\s]+"),"")
 }
 
+private val rtve24hKeys=setOf(
+ "24h","24htve","tve24h","canal24h","canal24horas","24horastve","rtve24h","24hcanal"
+)
+
+internal fun xmltvNameKeys(entry:XmltvGuideChannel):Set<String>{
+ val keys=linkedSetOf(epgNameKey(entry.id))
+ for(name in entry.names)keys+=epgNameKey(name)
+ keys.remove("")
+ return keys
+}
+
+internal fun idMatchAgreesWithTitle(entry:XmltvGuideChannel,title:String):Boolean{
+ val titleKey=epgNameKey(title)
+ if(titleKey.isEmpty())return true
+ return titleKey in xmltvNameKeys(entry)
+}
+
 internal fun epgNameKey(text:String):String{
  val labeled=splitChannelLabel(text)
  val name=logoWords(labeled.second).toMutableList()
@@ -62,7 +79,6 @@ internal fun epgNameKey(text:String):String{
  var key=name.filter{it !in logoNoise}.joinToString(" ")
   .replace("national geographic","nat geo").replace("natgeo","nat geo")
   .replace(Regex("\\bjr\\b"),"junior")
-  .replace(Regex("\\btve\\b"),"la")
   .replace(" ","")
   .replace(Regex("(raw|fhd|uhd|hd|sd|4k)+$"),"")
  if(key.startsWith("mplus"))key="movistar"+key.removePrefix("mplus")
@@ -70,6 +86,8 @@ internal fun epgNameKey(text:String):String{
  if(key=="tve1" || key=="la1")key="la1"
  if(key=="tve2" || key=="la2")key="la2"
  if(key=="discovery")key="discoverychannel"
+ if(key in rtve24hKeys)key="24horas"
+ if(key=="clantve")key="clan"
  return key
 }
 
@@ -116,9 +134,14 @@ internal fun linkEpgChannels(
   val country=detectChannelCountry(channel.title,channel.genre,channel.epg)
   val current=channel.epg.trim()
   val match=when{
-   current.isNotEmpty()->pick(byExact[current.lowercase()].orEmpty(),country,feedCountry)
-    ?:pick(byNorm[normalizeTvgId(current)].orEmpty(),country,feedCountry)
-    ?:pick(byName[epgNameKey(channel.title)].orEmpty(),country,feedCountry)
+   current.isNotEmpty()->{
+    val idMatch=pick(byExact[current.lowercase()].orEmpty(),country,feedCountry)
+     ?:pick(byNorm[normalizeTvgId(current)].orEmpty(),country,feedCountry)
+    val nameMatch=pick(byName[epgNameKey(channel.title)].orEmpty(),country,feedCountry)
+    // A wrong provider tvg-id must not beat an exact title hit in the same feed.
+    if(!channel.customEpg && idMatch!=null && nameMatch!=null && !idMatchAgreesWithTitle(idMatch,channel.title))nameMatch
+    else idMatch ?: nameMatch
+   }
    else->pick(byName[epgNameKey(channel.title)].orEmpty(),country,feedCountry)
   } ?: continue
   if(channel.customEpg){

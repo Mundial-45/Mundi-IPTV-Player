@@ -5,6 +5,10 @@
 4. DSP de voz, perfiles y validación con señales sintéticas.
 5. Validar APK, rendimiento y compatibilidad en TCL.
 
+## 0.1.40 · 24H TVE, tvg-id erróneo y logotipos XMLTV
+
+`epgNameKey` deja de convertir cada `tve` en `la`. `TVE 1`/`TVE1` siguen hacia `la1` y `TVE 2`/`TVE2` hacia `la2`. Los alias `24H`, `24H TVE` y equivalentes apuntan a `24horas`. `France 24` no cambia. `Clan TVE` apunta a `clan`. Si el tvg-id de la lista coincide con un canal XMLTV cuyos nombres no coinciden con el título, y el título sí encuentra otro canal del mismo feed y país, gana el título. Un tvg-id manual (`customEpg = 1`) no se sustituye. Si el título no coincide, se conserva el tvg-id. `reloadGuides` escribe `guideLogo` cuando está vacío o nulo, después de enlazar el `epg`, y vuelve a aplicar los iconos de la fuente ganadora tras compartir guía. Un feed de menor prioridad no pisa el icono ya guardado en la misma recarga. Una recarga nueva pone `guideLogo` a nulo y puede actualizar un valor antiguo. En modos 1 y 2 se prueba primero la lista o XMLTV y, si falta o falla, el otro origen, salvo logotipos desactivados o solo carpeta. Tras recargar la guía se olvidan las filas ya mostradas y los fallos recientes. 98 pruebas JVM sin fallos. `assembleRelease` de la edición completa y Lite terminó sin errores y sin clave de firma. Lite no incluye `libvlc` ni `libvlcjni`. Pendiente la validación en TCL físico.
+
 ## Estado preliminar de la rama main
 
 Los porcentajes estiman cobertura del alcance solicitado por área. No representan cobertura de líneas, certificación del fabricante ni garantías de uso. La columna API 26 distingue compilación, ejecución en emulador y pruebas físicas. No hay un TCL conectado a ADB.

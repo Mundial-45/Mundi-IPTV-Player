@@ -272,6 +272,12 @@ El selector incluye **ES · dobleM** y **FR · XMLTV FR**. Las seis fuentes ante
 
 Al actualizar las fuentes EPG, Mundi lee los nombres publicados en cada XMLTV y puede asociar canales cuyo tvg-id esté vacío o use otro formato. Las guías de España y Francia no se cruzan. La asociación manual del canal sigue teniendo prioridad.
 
+## Guía y logotipos en 0.1.40
+
+`ES| 24H TVE FHD` se asocia a **24 Horas**. `La 1`, `TVE 1`, `La 2`, `TVE 2` y `Clan TVE` conservan su canal. `France 24` sigue en la guía francesa. Si el tvg-id de la lista apunta a otro canal y el título coincide con uno del mismo feed, Mundi usa el título. Un tvg-id fijado a mano no cambia.
+
+En **Solo lista IPTV**, si el canal no trae logotipo o la imagen falla, se prueba el icono XMLTV. En **XMLTV → IPTV** se mantiene XMLTV primero y la lista como respaldo. **Solo carpeta** y el guion no cambian. Tras actualizar la guía, las filas vuelven a pedir el logotipo.
+
 ## Marco de logotipos en 0.1.36
 
 Cada logotipo se muestra sobre un rectángulo claro `#AEB8C4` de 56×30 dp, esquinas de 6 dp, borde `#CBD4DF` y un margen interior de 2 dp. La imagen se ajusta al marco conservando su proporción, de modo que los logos anchos no se aplastan. Si el canal no tiene imagen, no aparece un recuadro vacío.

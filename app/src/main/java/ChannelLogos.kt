@@ -18,6 +18,19 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
+/** Preferred remote logo addresses for a logos mode. Mode 1 keeps IPTV first, mode 2 keeps XMLTV first. */
+internal fun preferredLogoUrls(mode:Int,logo:String,guideLogo:String):List<String>{
+ val ordered=when(mode){
+  1->listOf(logo,guideLogo)
+  2->listOf(guideLogo,logo)
+  else->listOf(logo,guideLogo)
+ }
+ return ordered.filter{it.isNotBlank()}.distinct()
+}
+
+/** Empty or missing guideLogo can take the winning feed icon; a filled value stays until the next reload clears it. */
+internal fun shouldStoreGuideLogo(current:String?,incoming:String)=incoming.isNotBlank() && current.isNullOrBlank()
+
 internal fun channelLabel(title:String,provider:String,style:Int)=when{
  provider.isBlank()->title
  style==1->"$provider · $title"
@@ -39,7 +52,14 @@ internal fun fitLogoRect(srcW:Int,srcH:Int,boxW:Int,boxH:Int,pad:Int):IntArray{
 
 internal class ChannelLogos(private val host:Main){
  @Volatile private var folder=LocalLogos(host)
+ private var guideStamp=0L
  fun resetFolder(){folder=LocalLogos(host);cache.evictAll();shown.clear();failed.clear()}
+ fun noteGuideStamp(stamp:Long){
+  if(stamp==guideStamp)return
+  guideStamp=stamp
+  shown.clear()
+  failed.clear()
+ }
  private val jobs=java.util.WeakHashMap<TextView,Job>()
  private val slots=Semaphore(8)
  // One download per address. Redrawing a row stops its wait, not the download.
@@ -106,13 +126,14 @@ internal class ChannelLogos(private val host:Main){
     repeat(3){launch{
      while(isActive && total.get()<40L*1024*1024){
       val row=rows.getOrNull(next.getAndIncrement())?:break
-      val sealed=(when(mode){1->row.take(1);2->row.reversed();else->row}).firstOrNull{it.isNotBlank()}?:continue
-      runCatching{
-       val url=host.db.open(sealed)
-       val file=fileFor(url)
-       if(!file.isFile){
-        val bytes=read(url)
-        if(decode(bytes)!=null){store(file,bytes);total.addAndGet(bytes.size.toLong())}
+      for(sealed in preferredLogoUrls(mode,row[0],row[1])){
+       runCatching{
+        val url=host.db.open(sealed)
+        val file=fileFor(url)
+        if(!file.isFile){
+         val bytes=read(url)
+         if(decode(bytes)!=null){store(file,bytes);total.addAndGet(bytes.size.toLong())}
+        }
        }
       }
      }
@@ -149,7 +170,7 @@ internal class ChannelLogos(private val host:Main){
       if(local!=null || mode==3)return@withContext local
      }
      val urls=row?.let{
-      val own=it.take(2).let{two->when(mode){1->two.take(1);2->two.reversed();else->two}}
+      val own=preferredLogoUrls(mode,it[0],it[1])
       // Same name in the same list (another folder or address): borrow its logo.
       own.asSequence()+sequence{yieldAll(host.db.rows("SELECT logo FROM media WHERE src=? AND title=? COLLATE NOCASE AND id<>? AND logo<>'' LIMIT 8",it[4],it[3],id).map{other->other[0]})}
      }?.filter{it.isNotBlank()}?.map{runCatching{host.db.open(it)}.getOrNull()}

@@ -136,4 +136,138 @@ class EpgMatchTest {
   assertEquals("es",detectChannelCountry("Eurosport 1","SPAIN",""))
   assertEquals("fr",detectChannelCountry("FR: TF1","",""))
  }
+
+ @Test fun rtve24hKeysStayDistinctFromFrance24(){
+  assertEquals("24horas",epgNameKey("ES| 24H TVE FHD"))
+  assertEquals("24horas",epgNameKey("24 Horas"))
+  assertEquals("24horas",epgNameKey("24H TVE"))
+  assertEquals("24horas",epgNameKey("TVE 24H"))
+  assertEquals("24horas",epgNameKey("Canal 24H"))
+  assertEquals("24horas",epgNameKey("Canal 24 Horas"))
+  assertEquals("24horas",epgNameKey("RTVE 24H"))
+  assertEquals("france24",epgNameKey("France 24"))
+  assertEquals("france24",epgNameKey("FR| FRANCE 24 FHD"))
+  assertEquals("clan",epgNameKey("Clan TVE"))
+  assertEquals("clan",epgNameKey("Clan"))
+  assertEquals("la1",epgNameKey("La 1"))
+  assertEquals("la1",epgNameKey("TVE 1"))
+  assertEquals("la1",epgNameKey("TVE1"))
+  assertEquals("la2",epgNameKey("La 2"))
+  assertEquals("la2",epgNameKey("TVE 2"))
+  assertEquals("la2",epgNameKey("TVE2"))
+ }
+
+ @Test fun twentyFourHourTveMatchesDobleM24HorasNotClan(){
+  val xmltv=listOf(
+   xml("24 Horas","24 Horas","24H"),
+   xml("Clan","Clan","Clan TVE","Cine Clan TVE"),
+   xml("La1","La 1","TVE 1"),
+   xml("La2","La 2","TVE 2")
+  )
+  val links=linked(
+   listOf(
+    live("1","ES| 24H TVE FHD"),
+    live("2","Clan TVE","ESPAÑA"),
+    live("3","La 1","ESPAÑA"),
+    live("4","TVE 1","ESPAÑA"),
+    live("5","La 2","ESPAÑA"),
+    live("6","TVE 2","ESPAÑA")
+   ),
+   xmltv,
+   "es"
+  )
+  assertEquals("24 Horas",links.getValue("1").xmltvId)
+  assertEquals("Clan",links.getValue("2").xmltvId)
+  assertEquals("La1",links.getValue("3").xmltvId)
+  assertEquals("La1",links.getValue("4").xmltvId)
+  assertEquals("La2",links.getValue("5").xmltvId)
+  assertEquals("La2",links.getValue("6").xmltvId)
+ }
+
+ @Test fun wrongProviderTvgIdYieldsToExactTitleUnlessCustom(){
+  val xmltv=listOf(
+   xml("24 Horas","24 Horas"),
+   xml("Clan","Clan","Clan TVE")
+  )
+  val auto=linked(
+   listOf(live("1","ES| 24H TVE FHD",epg="Clan.es")),
+   xmltv,
+   "es"
+  )
+  assertEquals("24 Horas",auto.getValue("1").xmltvId)
+  assertTrue(auto.getValue("1").overwrite)
+  val clanId=linked(
+   listOf(live("2","ES| 24H TVE FHD",epg="Clan")),
+   xmltv,
+   "es"
+  )
+  assertEquals("24 Horas",clanId.getValue("2").xmltvId)
+  val custom=linkEpgChannels(
+   listOf(live("3","ES| 24H TVE FHD",epg="Clan",custom=true)),
+   xmltv,
+   "es"
+  )
+  assertEquals(1,custom.size)
+  assertEquals("Clan",custom.single().xmltvId)
+  assertFalse(custom.single().overwrite)
+  val kept=linkEpgChannels(
+   listOf(live("4","ES| 24H TVE FHD",epg="Clan.es",custom=true)),
+   xmltv,
+   "es"
+  )
+  assertEquals(1,kept.size)
+  assertEquals("Clan",kept.single().xmltvId)
+  assertFalse(kept.single().overwrite)
+ }
+
+ @Test fun unknownTvgIdStillWinsWhenTitleHasNoNameMatch(){
+  val links=linked(
+   listOf(live("1","Canal Raro XYZ",epg="Odd.Id.es")),
+   listOf(xml("Odd.Id.es","Nombre interno")),
+   "es"
+  )
+  assertEquals("Odd.Id.es",links.getValue("1").xmltvId)
+ }
+
+ @Test fun france24AndRtveStayInTheirCountryFeeds(){
+  val es=listOf(
+   xml("24 Horas","24 Horas"),
+   xml("Clan","Clan TVE"),
+   xml("La1","La 1")
+  )
+  val fr=listOf(
+   xml("France24.fr","France 24"),
+   xml("TF1.fr","TF1")
+  )
+  val spain=listOf(
+   live("1","ES| 24H TVE FHD"),
+   live("2","France 24","ESPAÑA")
+  )
+  val french=listOf(
+   live("3","FR| FRANCE 24 FHD"),
+   live("4","24H TVE","FRANCE")
+  )
+  val esOnEs=linked(spain,es,"es")
+  assertEquals("24 Horas",esOnEs.getValue("1").xmltvId)
+  assertNull(esOnEs["2"])
+  val frOnFr=linked(french,fr,"fr")
+  assertEquals("France24.fr",frOnFr.getValue("3").xmltvId)
+  assertNull(frOnFr["4"])
+  assertTrue(linked(spain,fr,"fr").isEmpty())
+  assertTrue(linked(french,es,"es").isEmpty())
+ }
+
+ @Test fun amcWesternMatchesDobleMName(){
+  assertEquals("amcwestern",epgNameKey("ES| AMC WESTERN FHD"))
+  assertEquals("amcwestern",epgNameKey("AMC Western"))
+  val links=linked(
+   listOf(live("1","ES| AMC WESTERN FHD")),
+   listOf(xml("AMC Western","AMC Western")),
+   "es"
+  )
+  assertEquals("AMC Western",links.getValue("1").xmltvId)
+  assertTrue(shouldStoreGuideLogo(null,"https://raw.githubusercontent.com/davidmuma/picons_dobleM/master/icon/AMC%20Western.png"))
+  assertTrue(shouldStoreGuideLogo("","https://raw.githubusercontent.com/davidmuma/picons_dobleM/master/icon/AMC%20Western.png"))
+  assertFalse(shouldStoreGuideLogo("https://example.invalid/old.png","https://raw.githubusercontent.com/davidmuma/picons_dobleM/master/icon/AMC%20Western.png"))
+ }
 }
