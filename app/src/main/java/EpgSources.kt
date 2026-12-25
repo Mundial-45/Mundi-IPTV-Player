@@ -11,6 +11,20 @@ val guideFeeds=listOf(
 )
 fun selectedFeeds(mask:Int)=guideFeeds.filterIndexed{i,_->mask and (1 shl i)!=0}.map{it.second}
 
+/** Country of a public guide feed. Bit positions of guideFeeds stay unchanged. */
+fun feedCountry(url:String):String?{
+ guideFeeds.firstOrNull{it.second==url}?.first?.let{label->
+  if(label.startsWith("ES"))return "es"
+  if(label.startsWith("FR"))return "fr"
+ }
+ val path=url.lowercase()
+ return when{
+  "spain" in path || "/es.xml" in path || "_es" in path || path.endsWith("es.xml.gz") || "/es." in path->"es"
+  "france" in path || "/fr.xml" in path || "_fr" in path || path.endsWith("fr.xml.gz") || "/fr." in path->"fr"
+  else->null
+ }
+}
+
 fun deriveGuide(link:String):String?{
  val uri=runCatching{java.net.URI(link)}.getOrNull()?:return null
  if(uri.scheme !in listOf("https","http") || uri.rawAuthority.isNullOrEmpty())return null

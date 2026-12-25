@@ -312,6 +312,10 @@ Aplica el parche de logotipos: valor inicial de logotipos en solo lista IPTV, op
 
 Aplica el parche de coincidencia de logotipos: prefijos `ES|`, `ES-AV|` y `[UK]`, etiquetas `ENF|` y `DOC|`, calidad o país pegados al nombre, alias `jr`/`discovery` y código `ma` hacia `world-africa`, con respaldo si el canal solo está en otro país. El sufijo `-afr` de esa carpeta se recorta al indexar. Cada logo se pinta sobre un rectángulo `#6E7B8F` de 52×36 dp, radio 7 dp, borde `#A8B4C4` y margen interior de 4 dp, en el catálogo, Directo, guía, cuadrícula y franja. 66 pruebas JVM sin fallos. `assembleRelease` de la edición completa y Lite terminó sin errores y sin clave de firma. Pendiente la validación en TCL físico.
 
+## 0.1.37 · Enlace automático de EPG (ES/FR)
+
+La recarga de guías públicas lee `<channel>` y `<display-name>`, enlaza canales de directo sin depender solo del tvg-id literal y aísla España y Francia. Un tvg-id marcado como manual (`customEpg = 1`) no se sobrescribe. El filtro de programas sigue en streaming, sin acumular la guía en RAM. Pendiente la validación en TCL físico.
+
 ## 0.1.36 · Marco Opción C sin deformar logotipos
 
 El marco de logotipo pasa a un rectángulo `#AEB8C4` de 56×30 dp, radio 6 dp, borde `#CBD4DF` de 1 dp y margen interior de 2 dp. Se retira el padding XML y el `LayerDrawable` que aplastaba logos anchos. Un `Drawable` propio pinta la placa y el bitmap con `fitCenter`, sin bitmap extra. Si el canal no tiene imagen, no aparece un recuadro vacío. Las pruebas JVM cubren logos anchos, 16:9, cuadrados y altos. 72 pruebas JVM sin fallos. `assembleRelease` de la edición completa y Lite terminó sin errores y sin clave de firma. Pendiente la validación en TCL físico.

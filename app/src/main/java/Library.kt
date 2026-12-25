@@ -152,9 +152,14 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     val after=rows("SELECT count(*) FROM pending WHERE movie='0'").single()[0].toLong()
     if(before>0 && after*4<=before*3)throw SourceError(Issue.PARTIAL)
    }
+   exec("CREATE TEMP TABLE prevguide(token TEXT PRIMARY KEY, epg TEXT)")
+   exec("INSERT INTO prevguide SELECT token,epg FROM media WHERE src=? AND movie=0 AND coalesce(customEpg,0)=0 AND epg<>''",src)
    exec("UPDATE media SET logo=(SELECT logo FROM pending WHERE hash=token),ordinal=(SELECT rowid FROM pending WHERE hash=token),replay=(SELECT replay FROM pending WHERE hash=token),epg=CASE WHEN customEpg=1 THEN epg ELSE (SELECT epg FROM pending WHERE hash=token) END,genre=CASE WHEN customGenre=1 THEN genre ELSE (SELECT genre FROM pending WHERE hash=token) END WHERE src=? AND token IN (SELECT hash FROM pending)",src)
    exec("INSERT OR IGNORE INTO media(src,title,genre,epg,addr,movie,token,replay,ordinal,logo) SELECT ?,title,genre,epg,addr,movie,hash,replay,rowid,logo FROM pending ORDER BY rowid",src)
    exec("DELETE FROM media WHERE src=? AND token NOT IN (SELECT hash FROM pending)",src)
+   // Keep an auto-linked guide id when the playlist tvg-id still has no programmes.
+   exec("UPDATE media SET epg=(SELECT epg FROM prevguide WHERE token=media.token) WHERE src=? AND movie=0 AND coalesce(customEpg,0)=0 AND token IN (SELECT token FROM prevguide) AND NOT EXISTS(SELECT 1 FROM guide g WHERE g.src=media.src AND g.epg=media.epg AND media.epg<>'') AND EXISTS(SELECT 1 FROM guide g WHERE g.src=media.src AND g.epg=(SELECT epg FROM prevguide WHERE token=media.token))",src)
+   exec("DROP TABLE prevguide")
    val counts=rows("SELECT count(*),coalesce(sum(movie),0) FROM media WHERE src=?",src).single()
    exec("DROP TABLE pending")
    shareGuide(src)
@@ -184,14 +189,31 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    val automatic=automaticFeed(src)
    val feeds=publicFeeds(src)
    val urls=(xmlColumns.map{secret(src,it)}.filter(String::isNotBlank)+listOfNotNull(automatic)+feeds).distinct()
-   val ids=if(feeds.isEmpty())emptySet() else rows("SELECT DISTINCT epg FROM media WHERE src=? AND epg<>''",src).map{it[0]}.toHashSet()
    var failures=0
    val shift=rows("SELECT minuteShift FROM sources WHERE id=?",src).single()[0].toLong()*60000L
    exec("DELETE FROM guide WHERE src=?",src)
    exec("UPDATE media SET guideLogo=NULL WHERE src=?",src)
+   var filled=hashSetOf<String>()
+   fun liveChannels()=rows("SELECT id,title,genre,epg,coalesce(customEpg,0) FROM media WHERE src=? AND movie=0",src)
+    .map{LiveEpgChannel(it[0],it[1],it[2],it[3],it[4]=="1")}
+   fun markFilled(){
+    filled=rows("SELECT id FROM media WHERE src=? AND movie=0 AND epg<>'' AND EXISTS(SELECT 1 FROM guide g WHERE g.src=media.src AND g.epg=media.epg)",src)
+     .map{it[0]}.toHashSet()
+   }
    for(link in urls){
    val base=rows("SELECT coalesce(max(rowid),0) FROM guide").single()[0].toLong()
    val icons=mutableMapOf<String,String>()
+   val live=liveChannels()
+   val xmltv=mutableListOf<XmltvGuideChannel>()
+   val country=if(link in feeds)feedCountry(link) else null
+   var links=emptyList<EpgLink>()
+   var allowed=epgFilterIds(live,links).map{it.lowercase()}.toHashSet()
+   var resolved=false
+   fun resolve(){
+    links=linkEpgChannels(live,xmltv,country,filled)
+    allowed=epgFilterIds(live,links).map{it.lowercase()}.toHashSet()
+    resolved=true
+   }
    try{
    var count=0
    val input=if(link==automatic && link !in feeds)stream(link,secret(src,"agent"),secret(src,"ref"),customHeaders(secret(src,"attributes")))
@@ -205,16 +227,24 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     while(p.next()!=XmlPullParser.END_DOCUMENT) {
      if(p.eventType==2 && p.name=="channel"){
       val key=p.getAttributeValue(null,"id").orEmpty()
+      val names=mutableListOf<String>()
       while(p.next()!=1 && !(p.eventType==3 && p.name=="channel")){
+       if(p.eventType==2 && p.name=="display-name"){
+        val label=p.nextText().trim()
+        if(label.isNotEmpty())names+=label
+       }
        if(key.isNotBlank() && p.eventType==2 && p.name=="icon"){
         val icon=logoUrl(p.getAttributeValue(null,"src").orEmpty(),link)
-        if(icon.isNotBlank() && (link !in feeds || key in ids))icons[key]=icon
+        if(icon.isNotBlank())icons[key]=icon
        }
       }
+      if(key.isNotBlank())xmltv+=XmltvGuideChannel(key,names)
+      if(resolved)resolve()
      }
      if(p.eventType!=2 || p.name!="programme") continue
+     if(!resolved)resolve()
      val channel=p.getAttributeValue(null,"channel") ?: continue
-     if(link in feeds && channel !in ids)continue
+     if(link in feeds && channel.lowercase() !in allowed)continue
      val start=runCatching{millis(p.getAttributeValue(null,"start"))}.getOrNull() ?: continue
      val end=runCatching{millis(p.getAttributeValue(null,"stop"))}.getOrNull() ?: continue
      var title=""
@@ -238,7 +268,10 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     }
    }
    if(count==0)throw SourceError(Issue.EMPTY)
+   if(!resolved)resolve()
+   for(item in links)if(item.overwrite)exec("UPDATE media SET epg=? WHERE id=? AND coalesce(customEpg,0)=0",item.xmltvId,item.mediaId)
    for((key,icon) in icons)exec("UPDATE media SET guideLogo=? WHERE src=? AND epg=? AND guideLogo IS NULL",seal(icon),src,key)
+   markFilled()
    }catch(e:Exception){
     if(e is android.database.sqlite.SQLiteException || link==url || ++failures==urls.size)throw e
     exec("DELETE FROM guide WHERE src=? AND rowid>?",src,base)
