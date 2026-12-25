@@ -373,10 +373,11 @@ class VideoTest {
        for(engine in readerIds){
         fun playing(id:String){
          awaitState("engine=$engine id=$id"){a->
-          a.current==id && (if(engine!=1 && engine!=2)a.hasWindowFocus() else a.alternative?.window?.decorView?.hasWindowFocus()==true) && when(engine){
-           0,FAST,CLASSIC,ADAPTIVE,RESILIENT->a.activeReader==engine && a.panel.visibility==android.view.View.GONE && a.player?.isPlaying==true &&
+          a.current==id && (if(!dialogReader(engine) || engine==NEXTLIB)a.hasWindowFocus() else a.alternative?.window?.decorView?.hasWindowFocus()==true) && when(engine){
+           0,FAST,CLASSIC,ADAPTIVE,RESILIENT,NEXTLIB->a.activeReader==engine && a.panel.visibility==android.view.View.GONE && a.player?.isPlaying==true &&
             (engine!=CLASSIC || (a.decoderName.contains("ffmpeg",true) && (a.player?.audioDecoderCounters?.renderedOutputBufferCount?:0)>0))
            1->a.alternative?.window?.decorView?.findViewWithTag<android.widget.VideoView>("native-playback")?.isPlaying==true
+           MPV->(a.alternative as? ReaderDialog)?.engine==MPV
            else->a.vlcPlayer?.let{it.isPlaying && it.time>0}==true
           }
          }

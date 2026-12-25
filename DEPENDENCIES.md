@@ -6,6 +6,8 @@
 | kotlinx-coroutines-android | 1.9.0 | [Apache 2.0](https://github.com/Kotlin/kotlinx.coroutines/blob/master/LICENSE.txt) |
 | Media3 exoplayer, exoplayer-hls, exoplayer-dash, exoplayer-rtsp, datasource-rtmp, ui | 1.5.1 | [Apache 2.0](https://github.com/androidx/media/blob/release/LICENSE) |
 | LibVLC Android | 3.6.5 | [VideoLAN](https://code.videolan.org/videolan/libvlcjni) · [LGPL 2.1](app/src/main/assets/licenses/LibVLC-LGPL-2.1.txt) |
+| NextLib Media3 FFmpeg | v0.8.4 (`com.github.anilbeesetti.nextlib:nextlib-media3ext`) | [GPLv3](https://github.com/anilbeesetti/nextlib) · JitPack. Compilado contra Media3 1.5.1. Las versiones Maven Central `io.github.anilbeesetti:nextlib-media3ext` empiezan en Media3 1.7.1. |
+| libmpv Android | 0.5.1 (`dev.jdtech.mpv:libmpv`) | [MIT](https://github.com/jarnedemeulemeester/libmpv-android) el envoltorio; libmpv/FFmpeg bajo GPL. minSdk 26, `armeabi-v7a` y `arm64-v8a`. Compatible con compileSdk 35. Las versiones 1.0.0 y 1.1.0 piden compileSdk 36. Solo edición completa. |
 | RTMP Client | 3.2.0 | [Ant Media](https://github.com/ant-media/Librtmp-Client-for-Android) · Apache 2.0 según el POM |
 | Gson streaming | 2.11.0 | [Apache 2.0](https://github.com/google/gson/blob/main/LICENSE) |
 | JUnit para pruebas | 4.13.2 | [EPL 1.0](https://github.com/junit-team/junit4/blob/main/LICENSE-junit.txt) |
@@ -68,7 +70,9 @@ Licencias declaradas en los POM de la compilación.
 
 El código de Mundi IPTV Player se distribuye bajo [GPLv3](LICENSE). Las bibliotecas conservan sus licencias respectivas. Las fuentes correspondientes al código distribuido se encuentran en la etiqueta de esta versión, con los scripts de compilación y los siguientes proyectos externos.
 
-- [Jellyfin media3-ffmpeg-decoder 1.5.0+1](https://github.com/jellyfin/jellyfin-androidx-media/tree/9bbeb8b73a05ec3f09751a6589cc87ce651585d6), GPLv3. El script build.sh especifica los decodificadores. Para reconstruir, clonar esa revisión con los submódulos [FFmpeg](https://github.com/FFmpeg/FFmpeg/tree/b98349b2055a93b2a22381bc1a4c09c229f2b3cb) y [Media3](https://github.com/androidx/media/tree/df887a942222914836081f868067960eb0149547) en las revisiones indicadas por git.
+- [Jellyfin media3-ffmpeg-decoder 1.5.0+1](https://github.com/jellyfin/jellyfin-androidx-media/tree/9bbeb8b73a05ec3f09751a6589cc87ce651585d6), GPLv3. El script build.sh especifica los decodificadores. Para reconstruir, clonar esa revisión con los submódulos [FFmpeg](https://github.com/FFmpeg/FFmpeg/tree/b98349b2055a93b2a22381bc1a4c09c229f2b3cb) y [Media3](https://github.com/androidx/media/tree/df887a942222914836081f868067960eb0149547) en las revisiones indicadas por git. No comparte `libffmpegJNI.so` ni clases con NextLib.
+- [NextLib media3ext v0.8.4](https://github.com/anilbeesetti/nextlib/tree/v0.8.4), GPLv3. JitPack `com.github.anilbeesetti.nextlib:nextlib-media3ext:v0.8.4`. El script `scripts/rename_nextlib_ffmpeg.py` renombra sus `.so` de FFmpeg 6.0 (`libnxcodec.so`, `libnlutil.so`, `libnlresample.so`, `libnxscale.so`) para no sustituir las de libmpv (FFmpeg n8.1).
+- [libmpv-android 0.5.1](https://github.com/jarnedemeulemeester/libmpv-android), Maven Central `dev.jdtech.mpv:libmpv:0.5.1`. El AAR declara MIT; los binarios nativos de mpv/FFmpeg son GPL. Se elige 0.5.1 porque 1.0.0 exige compileSdk 36 y el proyecto conserva compileSdk 35. Lite excluye `libmpv.so`, `libplayer.so` y las `.so` FFmpeg de MPV. El script `scripts/prepare_mpv_natives.py` retira `libc++_shared.so` de libmpv para conservar la copia de LibVLC.
 - [OkHttp 4.12.0](https://github.com/square/okhttp/tree/parent-4.12.0) bajo Apache 2.0 y [Media3 datasource-okhttp y exoplayer-smoothstreaming 1.5.1](https://github.com/androidx/media/tree/1.5.1) bajo Apache 2.0.
 
 - ZXing core 3.5.3 (com.google.zxing:core), Apache License 2.0. Lectura local de QR desde imágenes. [Licencia](https://github.com/zxing/zxing/blob/zxing-3.5.3/LICENSE).

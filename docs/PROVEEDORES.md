@@ -2,7 +2,7 @@
 
 [Menú de fuente](screenshots/v0.1.16/720x1280-0/sourceactions.jpg) · [Propiedades](screenshots/v0.1.16/720x1280-0/sourceproperties.jpg) · [Elegir lector](screenshots/v0.1.16/720x1280-0/sourcereader.jpg)
 
-En **Fuentes**, elige una lista y abre **Propiedades del proveedor → Lector interno**. En francés, el recorrido es **Sources → [nom de la liste] → Propriétés du fournisseur → Lecteur interne**. Elige Media3, Android o VLC. **Auto** usa el lector del perfil. Abre otra vez el canal para aplicar el cambio.
+En **Fuentes**, elige una lista y abre **Propiedades del proveedor → Lector interno**. En francés, el recorrido es **Sources → [nom de la liste] → Propriétés du fournisseur → Lecteur interne**. Elige Media3, Android, VLC, NextLib o MPV, además de los perfiles Fast, Classic, automático y Live+. **Auto** usa el lector del perfil. Abre otra vez el canal para aplicar el cambio.
 
 La elección puntual tiene prioridad. Después se consulta la excepción guardada por canal, el lector del proveedor y finalmente el del perfil. Si un canal tiene su propio lector, mantén pulsado el canal y elige **Lector interno → Auto** para borrar esa excepción. Los programas de archivo continúan con Media3.
 

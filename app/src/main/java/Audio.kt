@@ -19,6 +19,16 @@ class Render(context:Context,val dsp:Dsp):DefaultRenderersFactory(context) {
 }
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+class NextRender(context:Context,val dsp:Dsp):io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory(context) {
+ override fun buildAudioSink(context:Context,enableFloatOutput:Boolean,enableAudioTrackPlaybackParams:Boolean)=
+  DefaultAudioSink.Builder(context)
+   .setEnableFloatOutput(enableFloatOutput)
+   .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+   .setAudioProcessors(arrayOf(dsp))
+   .build()
+}
+
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class Dsp:BaseAudioProcessor() {
  @Volatile var tone=presets.first()
  private var voice:Voice?=null

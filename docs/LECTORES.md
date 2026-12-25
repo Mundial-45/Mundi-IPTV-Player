@@ -9,6 +9,8 @@
 | Media3 · ExoPlayer | Predeterminado en Lite. HLS, DASH, RTSP, TS y archivos compatibles. Controles de Mundi, filtros PCM, guía, reintentos, vista previa y PiP. | Códecs según el dispositivo. Para comprobar un bloqueo, probar sin efectos y consultar Diagnóstico. |
 | Android · MediaPlayer | VideoView con controles nativos. Usa los códecs del sistema. | Puede fallar con los mismos formatos que el hardware de Media3. Sin filtros de voz de Mundi. |
 | VLC · LibVLC | Predeterminado en la edición completa desde 0.1.21. Motor de VideoLAN integrado. No requiere instalar otra aplicación. Selección de audio y subtítulos, formato, pausa, saltos en medios que admitan búsqueda y ajuste del desfase de audio. | Sin ecualizador de Mundi, vista previa ni PiP propios. Puede necesitar más memoria y CPU. |
+| NextLib · FFmpeg | Media3 1.5.1 con `NextRenderersFactory`. Prefiere decodificadores FFmpeg de vídeo y audio. Conserva OkHttp, extractores TS y el DSP por reproductor. Disponible en Lite. | Más CPU que el hardware. Las bibliotecas nativas se renombran para convivir con libmpv. |
+| MPV · libmpv | Edición completa. Superficie propia, `vo=gpu`, `hwdec=mediacodec,mediacodec-copy` y respaldo por software. Caché, tiempo de red, User-Agent y Referer. | Ausente en Lite. Sin vista previa ni PiP de Media3. Las bibliotecas nativas aumentan el APK. |
 
 ## Perfiles de Media3 desde 0.1.24
 
@@ -29,7 +31,7 @@ La edición completa selecciona VLC una vez al abrir cada perfil tras la actuali
 
 Con lector fijo, la selección global explícita tiene prioridad sobre preferencias guardadas por canal y proveedor. Un error mantiene el lector manual elegido durante los reintentos. Solo Automático permite pasar de Fast a Classic. El número de reintentos es configurable entre 0 y 30. La espera inicial admite 5, 8, 12 o 20 segundos.
 
-**Lite** se compila con `./gradlew -Plite assembleRelease`. Comparte paquete y certificado con la edición completa. Se excluyen las bibliotecas nativas de VLC y se conservan Media3, Android y RTMP. En Lite, los valores de lector VLC guardados se omiten al resolver el motor. Ambas ediciones son alternativas para una misma instalación. Exporta el perfil antes de cambiar de edición.
+**Lite** se compila con `./gradlew -Plite assembleRelease`. Comparte paquete y certificado con la edición completa. Se excluyen las bibliotecas nativas de VLC y de libmpv. Se conservan Media3, Android, RTMP y NextLib. En Lite, los valores de lector VLC o MPV guardados se omiten al resolver el motor. Ambas ediciones son alternativas para una misma instalación. Exporta el perfil antes de cambiar de edición. Desde 0.1.42 el APK universal y Lite solo empaquetan `armeabi-v7a` y `arm64-v8a`.
 
 ## Prueba si el vídeo se queda fijo y sin audio
 
