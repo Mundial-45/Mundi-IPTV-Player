@@ -4,9 +4,9 @@
 
 [Licencia GPLv3](LICENSE) · [Código y licencias de dependencias](DEPENDENCIES.md) · [Perfiles de reproducción](docs/LECTORES.md)
 
-**[Descargar APK universal 0.1.36](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.36/app-universal-release.apk)**
+**[Descargar APK universal 0.1.37](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.37/app-universal-release.apk)**
 
-**[Descargar Lite 0.1.36](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.36/app-lite-release.apk)** · Media3 y Android. La edición completa incluye VLC como lector inicial.
+**[Descargar Lite 0.1.37](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.37/app-lite-release.apk)** · Media3 y Android. La edición completa incluye VLC como lector inicial.
 
 [Configurar el mando](AJUSTES.md#mando) · [Capturas del mando en Android 8](docs/screenshots/v0.1.20/README.md)
 
@@ -68,7 +68,7 @@ Desactiva la depuración al terminar. Las firmas debug de distintos equipos o ej
 Consulta la [guía de ajustes, teclas y control parental](AJUSTES.md). Las copias anteriores se pueden importar. Vuelve a configurar el PIN y los bloqueos en cada instalación.
 
 - En **Fuentes** añade una URL de lista M3U, un documento local o una URL directa de emisión. Para HLS con manifiesto maestro usa la opción de canal directo. Las rutas relativas de listas remotas se resuelven respecto a la URL de la lista.
-- Para Xtream escribe la URL base con esquema y puerto, usuario y contraseña. Elige API de directo, API de películas o la lista get.php. Los catálogos se añaden por separado. Importa XMLTV o XMLTV.gz en el menú de cada fuente. El identificador tvg-id debe coincidir con channel en la guía.
+- Para Xtream escribe la URL base con esquema y puerto, usuario y contraseña. Elige API de directo, API de películas o la lista get.php. Los catálogos se añaden por separado. Importa XMLTV o XMLTV.gz en el menú de cada fuente. Si el tvg-id falta o no coincide, Mundi intenta enlazar el canal por identificador normalizado o por nombre, sin cruzar guías de España y Francia. Un tvg-id fijado a mano se conserva.
 - Selecciona con OK. Mantén pulsada una fila para favoritos, renombrado, ocultación, guía o asociación manual. CH+/CH− recorren la página visible. Atrás abre el catálogo con el vídeo al lado. Menú abre controles durante la reproducción. En móvil usa Atrás y el botón Vídeo.
 - **Audio** aplica un perfil al canal actual. Sin canal activo cambia el perfil predeterminado. Personalizado permite variar diez bandas, balance y compresión. Empieza con Voces claras a volumen bajo. Normal deja intacto el PCM estéreo. La mezcla de seis u ocho canales presupone orden frontal izquierdo, derecho, centro, LFE y envolventes. La salida comprimida directa al receptor puede omitir los efectos.
 - **Perfiles** crea bibliotecas independientes con un PIN opcional común al dispositivo. Actualización automática revisa los proveedores activos y sus guías mientras la actividad existe. Los intervalos son 6, 12, 24 o 48 horas.
