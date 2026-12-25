@@ -96,7 +96,7 @@ Los porcentajes estiman cobertura del alcance solicitado por área. No represent
 
 ## Revisión 0.1.12
 
-[Capturas](docs/screenshots/README.md) · [Auditoría por pantalla](docs/ott-navigator-references/RESULTADOS.md) · [Fuentes](docs/ott-navigator-references/FUENTES.md) · [APK](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/tag/v0.1.12)
+[Capturas](docs/screenshots/README.md) · [APK](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/tag/v0.1.12)
 
 | Área | Estimación funcional | Prueba | Pendiente en Android 8 |
 |---|---|---|---|
@@ -113,7 +113,7 @@ Los porcentajes funcionales son estimaciones, no resultados del checklist. Mante
 | Función | Avance estimado | Evidencia | Pendiente en Android 8 |
 |---|---|---|---|
 | Selector de lector | 75 % | Compilación con Media3, VideoView y LibVLC, selección global y excepción por canal | Comparar en TCL, comprobar zapping y reanudación prolongados |
-| Ajustes y navegación | 70 % | 27 páginas y 112 preferencias indexadas. Prueba JVM de accesibilidad de cada clave desde la raíz y validez de opciones | Validación individual con mando físico. Revisar [diferencias por captura](docs/ott-navigator-references/MOVIL.md) |
+| Ajustes y navegación | 70 % | 27 páginas y 112 preferencias indexadas. Prueba JVM de accesibilidad de cada clave desde la raíz y validez de opciones | Validación individual con mando físico. |
 | Recuperación | 65 % | Pruebas de contador de fotogramas, orden de salto y vencimiento de canales omitidos | Provocar interrupciones reales de red en TCL |
 | RTMP | 30 % | Parser de M3U y URL directa, dependencia AndroidX y binario JNI | Emisión real autorizada |
 | Estilo y catálogo | 65 % | Opciones de columnas, tipografía, fondo, vista compacta, posición y orden. Pruebas de normalización de títulos | Logotipos, traducciones largas, consumo de RAM y rotación |

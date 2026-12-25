@@ -1,98 +1,57 @@
 # Mundi IPTV Player
 
-![Mundi](app/src/main/res/drawable/banner.png)
+## Descripción
 
-[Licencia GPLv3](LICENSE) · [Código y licencias de dependencias](DEPENDENCIES.md) · [Perfiles de reproducción](docs/LECTORES.md)
+Mundi IPTV Player es un reproductor de listas IPTV para Android 8 o posterior, pensado para televisores Android TV y también usable en móvil. Reproduce contenido propio o autorizado a partir de las listas que aporta el usuario. La aplicación carece de canales incluidos, publicidad propia, suscripciones, servidores propios y grabación.
 
-**[Descargar APK universal 0.1.37](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.37/app-universal-release.apk)**
+Hay dos ediciones con el mismo paquete y la misma firma. La edición completa incluye LibVLC, NextLib, MPV, Media3 y el reproductor Android. La edición Lite incluye Media3, NextLib y Android, sin LibVLC ni MPV. Ambas funcionan en `armeabi-v7a` y `arm64-v8a`.
 
-**[Descargar Lite 0.1.37](https://github.com/Mundial-45/Mundi-IPTV-Player/releases/download/v0.1.37/app-lite-release.apk)** · Media3 y Android. La edición completa incluye VLC como lector inicial.
+La interfaz está en español, francés, inglés y árabe, con diseño de derecha a izquierda en árabe. El código se distribuye bajo licencia GPLv3.
 
-[Configurar el mando](AJUSTES.md#mando) · [Capturas del mando en Android 8](docs/screenshots/v0.1.20/README.md)
+## Manual de uso
 
-[Editar una fuente y elegir un lector por proveedor](docs/PROVEEDORES.md)
+### Instalar y actualizar
 
-[Cómo elegir Media3, Android o VLC](docs/LECTORES.md)
+Descarga el APK de la edición completa o de Lite en https://github.com/Mundial-45/Mundi-IPTV-Player/releases e instálalo en el televisor o el móvil. Autoriza temporalmente la instalación desde el gestor de archivos si Android lo pide. Las versiones release posteriores se instalan encima y conservan los datos.
 
-[Comparación funcional con OTT Navigator 1.7.6.1](COMPARATIVA.md) · [Guía de ajustes y mando](AJUSTES.md)
+Si todavía usas una versión debug anterior a 0.1.17, exporta cada perfil, comprueba la copia y desinstala esa edición antes de instalar el APK release. Después restaura las copias y vuelve a configurar el PIN y los bloqueos.
 
-[Comparación con las 35 capturas móviles](docs/ott-navigator-references/MOVIL.md)
+### Añadir listas M3U y Xtream
 
-[177 capturas de Mundi](docs/screenshots/v0.1.16/README.md) · [Revisión de los 80 puntos](docs/ott-navigator-references/RESULTADOS.md) · [Referencias visuales](docs/ott-navigator-references/FUENTES.md)
+1. Abre **Fuentes → Añadir**.
+2. Para una lista M3U elige **M3U / M3U8 · URL**, un archivo local, una imagen QR o el escáner de cámara. Pega el enlace completo, con protocolo. El nombre es obligatorio.
+3. Para Xtream indica la URL base con esquema y puerto, el usuario y la contraseña. Elige la API de directo, la API de películas o la lista `get.php`.
+4. Si el proveedor lo pide, abre **Ajustes avanzados** e indica User-Agent o Referer.
+5. Guarda. Tras importar, revisa los contadores de directo y películas.
 
-Si el vídeo queda fijo y sin audio, mantén pulsado el canal y selecciona **Reproducir con Android**. Consulta también [los controles y el diagnóstico](AJUSTES.md#reproducción-y-diagnóstico-en-0112).
+También puedes añadir una URL directa de emisión. Usa HTTPS cuando el proveedor lo permita. Mantén en privado los enlaces y las credenciales.
 
-Reproductor Android para contenido propio o autorizado. Requiere Android 8 o posterior. Versión preliminar, sin listas incluidas, publicidad propia, suscripciones, servidores propios ni grabación. Lee [el estado de las funciones](PROGRESS.md) antes de usarlo con un proveedor.
+### Configurar la guía EPG
 
-[Descargas y sumas SHA-256](https://github.com/Mundial-45/Mundi-IPTV-Player/releases) · [Compilaciones](https://github.com/Mundial-45/Mundi-IPTV-Player/actions) · [Dependencias](DEPENDENCIES.md) · [Pruebas TCL](QA.md)
+En **Fuentes**, abre el menú de la lista e importa XMLTV o XMLTV.gz. También puedes usar **Ajustes → Guía → Fuentes EPG** o **Propiedades del proveedor → Fuentes EPG**.
 
-## Añadir una lista M3U por URL
+Marca **EPG de la fuente** y las guías públicas que necesites. Ordena la prioridad con ▲ y ▼, y pulsa **Guardar**. Mundi asocia cada canal por `tvg-id`, identificador normalizado o nombre, y mantiene separadas las guías de España y Francia. Un `tvg-id` fijado a mano se conserva.
 
-1. Abre **Fuentes → Añadir → M3U / M3U8 · URL**. En francés, el recorrido es **Sources → Ajouter → M3U / M3U8 · URL**.
-2. Asigna un nombre y pega el enlace completo, incluido el protocolo que proporciona el servicio. No hace falta una extensión de archivo. El enlace puede contener credenciales. Usa HTTPS si lo admite el proveedor.
-3. **Mostrar URL** o **Afficher l’URL** permite revisar el texto. Las marcas que lo ocultan no forman parte del enlace. Ocúltalo antes de enviar capturas.
-4. Deja **Ajustes avanzados** cerrado salvo que necesites indicar User-Agent o Referer. Guarda con **Guardar** o **Enregistrer**.
-5. Tras importar, comprueba los contadores de directo y VOD. **Continuar** o **Reprendre** solo muestra vídeos ya iniciados que tienen una posición guardada.
+Si falta la programación, actualiza la guía y comprueba la corrección horaria en Ajustes.
 
-Desde 0.1.9 puedes conservar el enlace de distribución original si el servidor responde con HTTP 302. Mundi sigue hasta cinco redirecciones HTTP 301, 302, 303, 307 y 308, incluido el paso a HTTPS. Los canales con rutas relativas se resuelven desde la dirección final de la lista. Al actualizar, la aplicación vuelve a solicitar el enlace original. Evita guardar el enlace temporal de destino como proveedor.
+### Elegir y cambiar de lector
 
-Por seguridad, la aplicación rechaza una redirección de HTTPS a HTTP y no reenvía las cabeceras personalizadas a otro servidor. Si el destino devuelve una página de inicio de sesión o una lista vacía, el aviso corresponde a esa respuesta final. No publiques tu enlace ni los datos del proveedor.
+En **Ajustes → Reproductor → Lector interno** elige el motor del perfil. En la edición completa el valor inicial es VLC. En Lite es Media3.
 
-Si falla, revisa el aviso dentro del formulario. Si aparece HTTP 401 o 403, comprueba si el proveedor permite el acceso. HTTP 404 indica que no encontró ese recurso. Con HTTP 429 espera antes de repetir. Una página web en lugar de la lista puede indicar que se pegó el enlace del panel del proveedor. Para informar de un error basta comunicar el aviso y el código HTTP. No compartas el enlace privado.
+Puedes fijar un lector distinto por proveedor en **Propiedades del proveedor**, o por canal manteniendo pulsada la fila y eligiendo **Lector interno**. **Auto** quita esa excepción.
 
-## Pasar a la firma permanente de 0.1.17
+Si un canal se queda fijo o sin audio, prueba otro lector. **Reproducir con Android** usa los códecs del sistema. **NextLib · FFmpeg** sirve cuando el hardware no abre el formato. MPV solo está en la edición completa.
 
-Si tienes una versión debug anterior, exporta cada perfil a un archivo externo y comprueba la copia antes de quitar la aplicación. Android exige una última desinstalación al cambiar de certificado en el mismo paquete. Instala el APK release, vuelve a crear los perfiles, restaura las copias y configura de nuevo el PIN y las reglas locales. Si aún no tienes Mundi, instala directamente la edición release.
+### Mando y navegación
 
-Desde 0.1.17, instala las siguientes versiones release encima de la anterior. Android verifica el certificado y conserva los datos en una actualización normal. No instales una edición debug encima ni desinstales para saltarte un error de firma.
+- OK selecciona. Mantén pulsada una fila para favoritos, renombrar, ocultar, ver la guía o asociar la EPG.
+- En directo, OK, arriba o abajo abren la lista de canales sobre el vídeo. Izquierda y derecha, o CH+ y CH−, cambian de canal.
+- Atrás vuelve al catálogo o cierra el panel. Menú abre los controles durante la reproducción. INFO abre la rueda de acciones.
+- En móvil usa Atrás y el botón Vídeo.
+- En **Ajustes → Reproductor → Mando** puedes reasignar las teclas.
 
-## Instalación en TCL y Android
+### Copias de seguridad
 
-1. Empieza por el APK universal. Las tres variantes usan el mismo código Kotlin sin bibliotecas nativas propias. Para conocer las ABI del sistema ejecuta `adb shell getprop ro.product.cpu.abilist`.
-2. En Windows, compara `Get-FileHash .\app-universal-release.apk -Algorithm SHA256` con SHA256SUMS de la misma versión. La suma comprueba la descarga. No garantiza por sí sola el origen.
-3. Puedes copiar el APK a una memoria USB y abrirlo en el televisor con un gestor de archivos. Autoriza temporalmente la instalación desde esa aplicación.
-4. Si el TCL permite depuración por red, habilítala en Opciones de desarrollador solo en una red privada y acepta la huella de tu equipo. Con Android SDK Platform Tools en PATH ejecuta lo siguiente, sustituyendo IP_DEL_TV por la IP del televisor.
+**Exportar** guarda el perfil actual en un archivo cifrado. Usa una contraseña exclusiva de 12 caracteres o más. **Restaurar** reemplaza los datos del perfil seleccionado. Prueba primero en un perfil nuevo.
 
-```powershell
-adb connect IP_DEL_TV:5555
-adb devices
-adb install -r .\app-universal-release.apk
-adb shell am start -n com.mundi.iptvplayer/.Main
-adb disconnect IP_DEL_TV:5555
-```
-
-Desactiva la depuración al terminar. Las firmas debug de distintos equipos o ejecuciones pueden cambiar. Si Android indica INSTALL_FAILED_UPDATE_INCOMPATIBLE, conserva la instalación y exporta cada perfil antes de valorar una desinstalación. Desinstalar elimina la base local y su clave. Las primeras versiones sin exportación requieren reconfigurar las fuentes.
-
-## Primer uso
-
-Consulta la [guía de ajustes, teclas y control parental](AJUSTES.md). Las copias anteriores se pueden importar. Vuelve a configurar el PIN y los bloqueos en cada instalación.
-
-- En **Fuentes** añade una URL de lista M3U, un documento local o una URL directa de emisión. Para HLS con manifiesto maestro usa la opción de canal directo. Las rutas relativas de listas remotas se resuelven respecto a la URL de la lista.
-- Para Xtream escribe la URL base con esquema y puerto, usuario y contraseña. Elige API de directo, API de películas o la lista get.php. Los catálogos se añaden por separado. Importa XMLTV o XMLTV.gz en el menú de cada fuente. Si el tvg-id falta o no coincide, Mundi intenta enlazar el canal por identificador normalizado o por nombre, sin cruzar guías de España y Francia. Un tvg-id fijado a mano se conserva.
-- Selecciona con OK. Mantén pulsada una fila para favoritos, renombrado, ocultación, guía o asociación manual. CH+/CH− recorren la página visible. Atrás abre el catálogo con el vídeo al lado. Menú abre controles durante la reproducción. En móvil usa Atrás y el botón Vídeo.
-- **Audio** aplica un perfil al canal actual. Sin canal activo cambia el perfil predeterminado. Personalizado permite variar diez bandas, balance y compresión. Empieza con Voces claras a volumen bajo. Normal deja intacto el PCM estéreo. La mezcla de seis u ocho canales presupone orden frontal izquierdo, derecho, centro, LFE y envolventes. La salida comprimida directa al receptor puede omitir los efectos.
-- **Perfiles** crea bibliotecas independientes con un PIN opcional común al dispositivo. Actualización automática revisa los proveedores activos y sus guías mientras la actividad existe. Los intervalos son 6, 12, 24 o 48 horas.
-- **Exportar** guarda los datos del perfil actual en un documento cifrado. Usa una contraseña exclusiva de 12 caracteres o más. **Restaurar** reemplaza los datos del perfil seleccionado. Prueba primero en un perfil nuevo. Límite de lectura de 12 MiB cifrados. No borres el original sin verificar que puedes restaurar. Los permisos de archivos locales no se transfieren entre dispositivos.
-- Usa HTTPS. HTTP expone el tráfico a la red. Android Keystore protege URL y cabeceras en reposo. Títulos, historial, identificadores y favoritos se guardan en la base privada sin cifrado adicional. Abrir un reproductor externo comparte la URL completa, incluidas posibles credenciales, con el reproductor elegido. No publiques registros que contengan URLs.
-
-## Android Studio en Windows
-
-En **Get from Version Control** pega `https://github.com/Mundial-45/Mundi-IPTV-Player.git`. Elige como destino la carpeta Mundi-IPTV-Player dentro de Adkar APP en tu escritorio. Abre la raíz que contiene settings.gradle.kts. Usa Android Studio Ladybug 2024.2.1 o compatible, Gradle JDK 17, SDK 35, Build Tools 34.0.0 y 35.0.0, Platform Tools. El Wrapper descarga Gradle 8.9. El proyecto fija AGP 8.7.3 y Kotlin 2.0.21. Sincroniza Gradle y elige app en Run.
-
-```powershell
-.\gradlew.bat testDebugUnitTest lintDebug assembleDebug
-.\gradlew.bat -PdeviceTest connectedDebugAndroidTest
-.\gradlew.bat assembleRelease
-```
-
-La segunda orden necesita un dispositivo o un AVD API 26 encendido. Usa un emulador limpio para las pruebas. Encuentra los APK en app/build/outputs/apk. Para enviar modificaciones crea una rama desde main, usa Commit y luego Push desde Android Studio con tu cuenta GitHub. No añadas local.properties, archivos de firma ni datos de proveedores.
-
-La opción Consultar versiones solicita a GitHub las últimas cinco publicaciones, muestra las notas y marca con ✓ la versión instalada si aparece. El botón GitHub abre la página de la versión elegida en un navegador externo.
-
-## Firma y distribución
-
-Las versiones oficiales usan la [firma permanente](docs/FIRMA.md). El flujo Android valida el certificado antes de publicar y omite la publicación automática si faltan secretos. No generes una nueva clave para actualizar una instalación existente.
-
-## Límites de la reproducción diferida
-
-Si la lista define catchup-source como URL HTTP o HTTPS absoluta, la guía permite pedir programas terminados de las últimas 24 horas o hasta 14 días según Ajustes. Se admiten las variables {utc}, {start}, {utcend}, {end}, {duration} y {lutc} en segundos. El proveedor decide si permite el acceso. La aplicación no captura emisiones. Tras restaurar una copia, actualiza la lista para recuperar las plantillas. El desplazamiento en directo depende de la ventana publicada por la fuente.
+El PIN, los bloqueos parentales y los permisos de archivos locales no viajan con la copia. Vuelve a configurarlos en cada instalación o dispositivo.

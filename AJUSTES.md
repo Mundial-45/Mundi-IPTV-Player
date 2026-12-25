@@ -1,6 +1,6 @@
 # Guía de ajustes de Mundi IPTV Player
 
-Abre **Ajustes** desde la barra o el menú del vídeo. Pulsa OK para seleccionar un valor o cambiar un interruptor. Atrás sube un nivel. El árbol reúne las preferencias de cada perfil, incluidas las asignaciones del mando. Consulta [las pantallas comparadas](docs/ott-navigator-references/MOVIL.md) y [los tres lectores internos](docs/LECTORES.md). Los apartados siguientes describen las funciones por tema.
+Abre **Ajustes** desde la barra o el menú del vídeo. Pulsa OK para seleccionar un valor o cambiar un interruptor. Atrás sube un nivel. El árbol reúne las preferencias de cada perfil, incluidas las asignaciones del mando. Consulta [los lectores internos](docs/LECTORES.md). Los apartados siguientes describen las funciones por tema.
 
 ## Catálogo
 
