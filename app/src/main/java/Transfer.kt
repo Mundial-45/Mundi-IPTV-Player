@@ -26,7 +26,7 @@ fun Library.export(output:OutputStream,password:String,prefs:SharedPreferences){
    }
   }
   // Appendix after original tables. Backups without it retain their old defaults.
-  out.writeByte(5)
+  out.writeByte(6)
   val extra=options.filter{it.key!="sleep"}
   out.writeInt(extra.size)
   extra.forEach{
@@ -72,6 +72,10 @@ fun Library.export(output:OutputStream,password:String,prefs:SharedPreferences){
    out.writeBoolean(true);out.writeLong(row[0].toLong());out.writeInt(row[1].toInt());out.writeBoolean(row[2]=="1")
   }
   out.writeBoolean(false)
+  for(row in rows("SELECT id,coalesce(epgOrder,'') FROM sources")){
+   out.writeBoolean(true);out.writeLong(row[0].toLong());out.writeUTF(row[1])
+  }
+  out.writeBoolean(false)
  }
 }
 fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
@@ -100,7 +104,7 @@ fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
    }
    val extension=data.read()
    if(extension!=-1){
-    require(extension in 1..5)
+    require(extension in 1..6)
     val count=data.readInt()
     require(count in 0..500)
     repeat(count){
@@ -141,6 +145,10 @@ fun Library.restore(input:InputStream,password:String,prefs:SharedPreferences){
     if(extension>=5)while(data.readBoolean()){
      val id=data.readLong()
      exec("UPDATE sources SET epgMask=?,epgAuto=? WHERE id=?",data.readInt(),if(data.readBoolean())1 else 0,id)
+    }
+    if(extension>=6)while(data.readBoolean()){
+     val id=data.readLong()
+     exec("UPDATE sources SET epgOrder=? WHERE id=?",encodeEpgOrder(normalizeEpgOrder(data.readUTF())),id)
     }
     require(data.read()==-1)
    }

@@ -242,7 +242,7 @@ Los marcadores, posiciones de archivo y títulos seguidos se incluyen en la copi
 
 En **Ajustes → Guía → Fuentes EPG**, elige el proveedor. También puedes abrir **Propiedades del proveedor → Fuentes EPG**. Marca una o varias guías ES o FR de Free EPG, EPGShare01, Open EPG, dobleM y XMLTV FR. Pulsa **Guardar** para actualizar. Se guardan por proveedor y perfil. Las ocho son opcionales y se descargan sin las cabeceras privadas del proveedor. Los canales se asocian primero por tvg-id exacto, después por identificador normalizado (`La1.es` y `La.1.es`) y después por nombre, incluidos prefijos `ES|`/`FR|`, calidad y alias como `TVE 1` o `M+`. Un canal con país detectado no se enlaza a la guía del otro país. Si fijas el tvg-id a mano, esa asociación no se sustituye. Cuando hay varias guías, la siguiente solo completa canales cuyo identificador XMLTV aún no tiene programas.
 
-**EPG automática del proveedor** aparece cuando se reconoce el enlace. La aplicación cambia el segmento de ruta /m3u/ por /xml/ o la extensión .m3u o .m3u8 por .xml. Conserva el dominio y los parámetros. En Xtream de directo usa xmltv.php con la cuenta del proveedor. Desmarca la opción para dejar de consultarla. Al añadir una lista puedes desactivarla en Ajustes avanzados antes de guardarla. En listas existentes se aplica al guardar o al actualizar la guía. Se mantienen los cinco enlaces manuales. Si coinciden canal, inicio y fin, se da prioridad al manual, después al automático y luego a las guías públicas en el orden mostrado.
+**EPG de la fuente** aparece en la misma lista que las guías públicas. La aplicación cambia el segmento de ruta /m3u/ por /xml/ o la extensión .m3u o .m3u8 por .xml. Conserva el dominio y los parámetros. En Xtream de directo usa xmltv.php con la cuenta del proveedor. Desmarca la casilla para dejar de consultarla. Al añadir una lista puedes desactivarla en Ajustes avanzados antes de guardarla. En listas existentes se aplica al guardar o al actualizar la guía. Se mantienen los cinco enlaces manuales, que se recargan antes de la lista ordenable.
 
 **Protección de la caché**. Las actualizaciones automáticas y manuales preparan la lista antes de reemplazar los datos. Si la descarga falla, llega vacía, es parcial HTTP 206 o termina con una ficha sin enlace, Mundi conserva la lista anterior. También rechaza una caída de al menos el 25 % de canales de directo en la misma URL. Este umbral puede rechazar reducciones reales y no detecta todos los cortes. La caché conserva los datos de canales, no el vídeo. La reproducción sigue necesitando conexión.
 
@@ -259,6 +259,10 @@ En **Ajustes → Canales**, **Logotipos** empieza en **Solo lista IPTV**. **Busc
 ## Marco de logotipos en 0.1.35
 
 Cada logotipo se muestra sobre un rectángulo de tono medio `#6E7B8F`, esquinas de 7 dp, borde fino y margen interior, para que se lean tanto los logos oscuros como los claros. Si el canal no tiene imagen, no aparece un recuadro vacío. La búsqueda en internet reconoce prefijos como `ES|`, `ES-AV|` o `[UK]`, etiquetas `ENF|` o `DOC|`, calidad o país pegados al nombre y alias como Discovery o Junior.
+
+## Fuentes EPG ordenables en 0.1.39
+
+En **Fuentes EPG** cada proveedor muestra una sola lista: **EPG de la fuente** y las guías públicas. Marca o desmarca cada fila y usa **▲** y **▼** para cambiar la prioridad. El número de la izquierda es el orden de recarga. Por ejemplo, si dejas primero **ES · dobleM**, después **ES · EPGShare01**, luego **FR · XMLTV FR** y al final **EPG de la fuente**, los canales de España toman la primera guía y solo los que sigan sin programas pasan a la siguiente. Los canales de Francia usan **FR · XMLTV FR**. Si desmarcas **EPG de la fuente**, esa guía no se descarga. **Guardar** aplica el orden y vuelve a cargar la guía.
 
 ## Fuentes EPG y programas sin duplicar en 0.1.38
 

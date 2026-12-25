@@ -13,6 +13,40 @@ val guideFeeds=listOf(
 )
 fun selectedFeeds(mask:Int)=guideFeeds.filterIndexed{i,_->mask and (1 shl i)!=0}.map{it.second}
 
+const val epgAutoKey="auto"
+data class OrderedEpgFeed(val key:String,val url:String,val isPublicFeed:Boolean,val country:String?)
+
+fun defaultEpgOrder()=listOf(epgAutoKey)+guideFeeds.indices.map{it.toString()}
+fun encodeEpgOrder(keys:List<String>)=normalizeEpgOrder(keys.joinToString(",")).joinToString(",")
+
+/** Keep the saved order, drop unknown or repeated tokens, and append any new feed keys. */
+fun normalizeEpgOrder(raw:String):List<String>{
+ val known=defaultEpgOrder().toSet()
+ val seen=linkedSetOf<String>()
+ for(token in raw.split(',')){
+  val key=token.trim()
+  if(key in known)seen.add(key)
+ }
+ for(key in defaultEpgOrder())seen.add(key)
+ return seen.toList()
+}
+
+fun orderedEnabledEpgFeeds(autoEnabled:Boolean,mask:Int,rawOrder:String,automaticUrl:String?):List<OrderedEpgFeed>{
+ val feeds=mutableListOf<OrderedEpgFeed>()
+ for(key in normalizeEpgOrder(rawOrder)){
+  if(key==epgAutoKey){
+   if(autoEnabled && !automaticUrl.isNullOrBlank())feeds+=OrderedEpgFeed(key,automaticUrl,false,null)
+  }else{
+   val index=key.toIntOrNull()?:continue
+   if(index in guideFeeds.indices && mask and (1 shl index)!=0){
+    val url=guideFeeds[index].second
+    feeds+=OrderedEpgFeed(key,url,true,feedCountry(url))
+   }
+  }
+ }
+ return feeds
+}
+
 /** Country of a public guide feed. Bit positions of guideFeeds stay unchanged. */
 fun feedCountry(url:String):String?{
  guideFeeds.firstOrNull{it.second==url}?.first?.let{label->
@@ -30,9 +64,26 @@ fun feedCountry(url:String):String?{
 /** XMLTV channel ids already loaded in this reload, compared without case. */
 fun epgChannelKey(id:String)=id.trim().lowercase()
 
-fun skipLoadedProgramme(channelId:String,loadedChannelIds:Set<String>):Boolean{
+fun skipLoadedProgramme(channelId:String,loadedChannelIds:Set<String>)=
+ skipLowerPriorityProgramme(channelId,loadedChannelIds)
+
+fun skipLowerPriorityProgramme(channelId:String,loadedChannelIds:Set<String>,filledKeys:Set<String> = emptySet()):Boolean{
  val key=epgChannelKey(channelId)
- return key.isNotEmpty() && key in loadedChannelIds
+ return key.isNotEmpty() && (key in loadedChannelIds || key in filledKeys)
+}
+
+/** Current and original playlist ids of live channels that already have programmes. */
+internal fun filledEpgKeys(live:List<LiveEpgChannel>,filled:Set<String>,originalEpg:Map<String,String>):Set<String>{
+ val keys=hashSetOf<String>()
+ for(channel in live){
+  if(channel.id !in filled)continue
+  rememberLoadedChannels(keys,listOf(channel.epg,originalEpg[channel.id].orEmpty()))
+ }
+ return keys
+}
+
+internal fun rememberFilledEpgKeys(loadedChannelIds:MutableSet<String>,live:List<LiveEpgChannel>,filled:Set<String>,originalEpg:Map<String,String>){
+ rememberLoadedChannels(loadedChannelIds,filledEpgKeys(live,filled,originalEpg))
 }
 
 fun rememberLoadedChannels(loadedChannelIds:MutableSet<String>,inserted:Iterable<String>){

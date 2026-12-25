@@ -15,7 +15,7 @@ import javax.crypto.spec.SecretKeySpec
 import java.security.SecureRandom
 import org.xmlpull.v1.XmlPullParser
 
-class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,11),java.io.Closeable {
+class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,12),java.io.Closeable {
  private val prefs by lazy{ctx.getSharedPreferences("ui"+profile,0)}
  private val lockTable="CREATE TABLE locks(kind TEXT,value TEXT,PRIMARY KEY(kind,value))"
  override fun onCreate(db:SQLiteDatabase) {
@@ -29,11 +29,15 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
   db.execSQL("CREATE TABLE guide(src INTEGER, epg TEXT, beginAt INTEGER, finish INTEGER, title TEXT, details TEXT)")
   db.execSQL("CREATE INDEX programs ON guide(src,epg,finish)")
   addFeeds(db)
+  addEpgOrder(db)
   createMarks(db)
  }
  private fun addFeeds(db:SQLiteDatabase){
   db.execSQL("ALTER TABLE sources ADD COLUMN epgAuto INTEGER NOT NULL DEFAULT 1")
   db.execSQL("ALTER TABLE sources ADD COLUMN epgMask INTEGER NOT NULL DEFAULT 0")
+ }
+ private fun addEpgOrder(db:SQLiteDatabase){
+  db.execSQL("ALTER TABLE sources ADD COLUMN epgOrder TEXT NOT NULL DEFAULT ''")
  }
  private fun createMarks(db:SQLiteDatabase){
   db.execSQL("""CREATE TABLE marks(src INTEGER,token TEXT,stamp INTEGER,title TEXT,
@@ -45,6 +49,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
  }
  private fun indexQuality(db:SQLiteDatabase)=db.execSQL("CREATE INDEX IF NOT EXISTS quality ON media(src,title COLLATE NOCASE)")
  override fun onUpgrade(db:SQLiteDatabase,old:Int,new:Int){
+  if(old<12)addEpgOrder(db)
   if(old<11)addFeeds(db)
   if(old<10)createMarks(db)
   if(old<9)indexQuality(db)
@@ -186,9 +191,15 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     require(column in xmlColumns)
     exec("UPDATE sources SET $column=? WHERE id=?",if(url.isBlank())"" else seal(url),src)
    }
-   val automatic=automaticFeed(src)
-   val feeds=publicFeeds(src)
-   val urls=(xmlColumns.map{secret(src,it)}.filter(String::isNotBlank)+listOfNotNull(automatic)+feeds).distinct()
+   val source=rows("SELECT epgAuto,epgMask,coalesce(epgOrder,'') FROM sources WHERE id=?",src).single()
+   val ordered=orderedEnabledEpgFeeds(source[0]=="1",source[1].toInt(),source[2],if(source[0]=="1")automaticUrl(src) else null)
+   val jobs=mutableListOf<OrderedEpgFeed>()
+   val seen=hashSetOf<String>()
+   for(column in xmlColumns){
+    val manual=secret(src,column)
+    if(manual.isNotBlank() && seen.add(manual))jobs+=OrderedEpgFeed(column,manual,false,null)
+   }
+   for(feed in ordered)if(seen.add(feed.url))jobs+=feed
    var failures=0
    val shift=rows("SELECT minuteShift FROM sources WHERE id=?",src).single()[0].toLong()*60000L
    exec("DELETE FROM guide WHERE src=?",src)
@@ -197,16 +208,19 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    val loadedChannelIds=hashSetOf<String>()
    fun liveChannels()=rows("SELECT id,title,genre,epg,coalesce(customEpg,0) FROM media WHERE src=? AND movie=0",src)
     .map{LiveEpgChannel(it[0],it[1],it[2],it[3],it[4]=="1")}
+   val originalEpg=liveChannels().associate{it.id to it.epg}
    fun markFilled(){
     filled=rows("SELECT id FROM media WHERE src=? AND movie=0 AND epg<>'' AND EXISTS(SELECT 1 FROM guide g WHERE g.src=media.src AND g.epg=media.epg)",src)
      .map{it[0]}.toHashSet()
    }
-   for(link in urls){
+   for(job in jobs){
+   val link=job.url
    val base=rows("SELECT coalesce(max(rowid),0) FROM guide").single()[0].toLong()
    val icons=mutableMapOf<String,String>()
    val live=liveChannels()
    val xmltv=mutableListOf<XmltvGuideChannel>()
-   val country=if(link in feeds)feedCountry(link) else null
+   val country=job.country
+   val filledKeys=filledEpgKeys(live,filled,originalEpg)
    var links=emptyList<EpgLink>()
    var allowed=epgFilterIds(live,links).map{it.lowercase()}.toHashSet()
    var resolved=false
@@ -219,8 +233,8 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    var count=0
    var skippedLoaded=0
    val insertedThisFeed=hashSetOf<String>()
-   val input=if(link==automatic && link !in feeds)stream(link,secret(src,"agent"),secret(src,"ref"),customHeaders(secret(src,"attributes")))
-    else stream(link,if(link in feeds)"Mundi IPTV Player" else "","")
+   val input=if(job.key==epgAutoKey)stream(link,secret(src,"agent"),secret(src,"ref"),customHeaders(secret(src,"attributes")))
+    else stream(link,if(job.isPublicFeed)"Mundi IPTV Player" else "","")
    input.buffered().use { raw ->
     raw.mark(2)
     val gz=raw.read()==31 && raw.read()==139
@@ -247,8 +261,8 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
      if(p.eventType!=2 || p.name!="programme") continue
      if(!resolved)resolve()
      val channel=p.getAttributeValue(null,"channel") ?: continue
-     if(skipLoadedProgramme(channel,loadedChannelIds)){skippedLoaded++;continue}
-     if(link in feeds && channel.lowercase() !in allowed)continue
+     if(skipLowerPriorityProgramme(channel,loadedChannelIds,filledKeys)){skippedLoaded++;continue}
+     if(job.isPublicFeed && channel.lowercase() !in allowed)continue
      val start=runCatching{millis(p.getAttributeValue(null,"start"))}.getOrNull() ?: continue
      val end=runCatching{millis(p.getAttributeValue(null,"stop"))}.getOrNull() ?: continue
      var title=""
@@ -278,14 +292,15 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    for((key,icon) in icons)exec("UPDATE media SET guideLogo=? WHERE src=? AND epg=? AND guideLogo IS NULL",seal(icon),src,key)
    rememberLoadedChannels(loadedChannelIds,insertedThisFeed)
    markFilled()
+   rememberFilledEpgKeys(loadedChannelIds,liveChannels(),filled,originalEpg)
    }catch(e:Exception){
-    if(e is android.database.sqlite.SQLiteException || link==url || ++failures==urls.size)throw e
+    if(e is android.database.sqlite.SQLiteException || link==url || ++failures==jobs.size)throw e
     exec("DELETE FROM guide WHERE src=? AND rowid>?",src,base)
    }
    }
    val days=listOf(0,1,2,3,7,14,30)[choice("retention",prefs.getInt("opt.retention",0))]
    if(days>0)exec("DELETE FROM guide WHERE src=? AND finish<?",src,System.currentTimeMillis()-days*86400000L)
-   if(urls.size>1)exec("DELETE FROM guide WHERE src=? AND rowid NOT IN (SELECT min(rowid) FROM guide WHERE src=? GROUP BY epg,beginAt,finish)",src,src)
+   if(jobs.size>1)exec("DELETE FROM guide WHERE src=? AND rowid NOT IN (SELECT min(rowid) FROM guide WHERE src=? GROUP BY epg,beginAt,finish)",src,src)
    exec("DELETE FROM marks WHERE src=? AND stamp<?",src,System.currentTimeMillis()-90L*86400000L)
    shareGuide(src)
    db.setTransactionSuccessful()
