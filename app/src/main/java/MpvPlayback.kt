@@ -188,8 +188,7 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
    dialog.toolbarVisible={bar.isShown}
    dialog.toggleBar={toolbar()}
    dialog.readerAction={action->
-    if(!live() && action!=16)return@readerAction
-    when(action){
+    if(live() || action==16)when(action){
      9->togglePlayback()
      11,12,21,22->seek(jumpMillis(action))
      16->play(id,forcedEngine=MPV)
