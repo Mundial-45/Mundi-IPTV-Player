@@ -66,8 +66,13 @@ const val FAST=3
 const val CLASSIC=4
 const val ADAPTIVE=5
 const val RESILIENT=6
-val readerNames=listOf("Media3 · ExoPlayer","Android · MediaPlayer","VLC · LibVLC","Mundi Fast","Mundi Classic",auto+" · Mundi","Mundi Live+")
-val readerIds=readerNames.indices.filter{it!=2 || !BuildConfig.LITE}
+const val NEXTLIB=7
+const val MPV=8
+val readerNames=listOf("Media3 · ExoPlayer","Android · MediaPlayer","VLC · LibVLC","Mundi Fast","Mundi Classic",auto+" · Mundi","Mundi Live+","NextLib · FFmpeg","MPV · libmpv")
+fun liteHidesReader(reader:Int)=reader==2 || reader==MPV
+val readerIds=readerNames.indices.filter{!BuildConfig.LITE || !liteHidesReader(it)}
+fun dialogReader(engine:Int)=engine==1 || engine==2 || engine==MPV
+fun media3Reader(engine:Int)=engine==0 || engine==FAST || engine==CLASSIC || engine==ADAPTIVE || engine==RESILIENT || engine==NEXTLIB
 val engines=readerIds.map{readerNames[it]}
 fun storedChoice(key:String,index:Int)=when(key){
  "engine"->readerIds[index]

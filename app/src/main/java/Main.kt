@@ -751,7 +751,7 @@ class Main:Activity() {
   alternative?.let{
    alternative=null
    val reader=it as? ReaderDialog
-   if(reader?.engine==2)reader.beforeSwitch() else it.dismiss()
+   if(reader?.engine==2 || reader?.engine==MPV)reader.beforeSwitch() else it.dismiss()
   }
  }
  fun play(id:String,archive:String?=null,attempt:Int=0,preferSoftware:Boolean=false,resumeAt:Long?=null,forcedEngine:Int?=null,previewOnly:Boolean=false,mark:Mark?=null){
@@ -780,13 +780,17 @@ class Main:Activity() {
      r.take(3).map{db.open(it)}+r.drop(3)
     }
     val engine=if(archive!=null)0 else if(attempt>0)forcedEngine?:activeReader else if(enabled("fixedReader") && forcedEngine==null && prefs.contains("opt.engine"))readerIds[opt("engine")] else resolveReader(forcedEngine,if(enabled("rememberEngine"))prefs.getInt("reader.$id",-1) else -1,info[6].toInt(),readerIds[opt("engine")])
-    if(engine==1 || engine==2){
+    if(dialogReader(engine)){
       if(id!=current && !previewOnly){
        video.setKeepContentOnPlayerReset(false)
        video.player=null
       }
       playbackJob=null
-      if(engine==1)androidPlayback(id,attempt) else vlcPlayback(id,attempt)
+      when(engine){
+       1->androidPlayback(id,attempt)
+       2->vlcPlayback(id,attempt)
+       else->mpvPlayback(id,attempt)
+      }
       return@launch
     }
     if(engine==activeReader && attempt==0 && id==current && player!=null && video.player===player && !inArchive && archive==null && player?.playerError==null && player?.playbackState==Player.STATE_READY){
@@ -844,8 +848,14 @@ class Main:Activity() {
      existing
     }else{
      val dsp=if(clean)null else Dsp().also{it.tone=toneChoice;activeDsp=it}
-     val renderer=if(clean)DefaultRenderersFactory(this@Main) else Render(this@Main,dsp!!)
-     renderer.setExtensionRendererMode(if(engine==CLASSIC || enabled("softAudio"))
+     val next=engine==NEXTLIB
+     val renderer=when{
+      next && clean->io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory(this@Main)
+      next->NextRender(this@Main,dsp!!)
+      clean->DefaultRenderersFactory(this@Main)
+      else->Render(this@Main,dsp!!)
+     }
+     renderer.setExtensionRendererMode(if(next || engine==CLASSIC || enabled("softAudio"))
       DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
      renderer.setEnableDecoderFallback(enabled("fallback"))
      val audioSoft=enabled("softAudio")

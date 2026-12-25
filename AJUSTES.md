@@ -272,6 +272,10 @@ El selector incluye **ES · dobleM** y **FR · XMLTV FR**. Las seis fuentes ante
 
 Al actualizar las fuentes EPG, Mundi lee los nombres publicados en cada XMLTV y puede asociar canales cuyo tvg-id esté vacío o use otro formato. Las guías de España y Francia no se cruzan. La asociación manual del canal sigue teniendo prioridad.
 
+## Lectores NextLib y MPV en 0.1.42
+
+En **Ajustes → Reproductor → Lector interno** aparecen al final **NextLib · FFmpeg** y, en la edición completa, **MPV · libmpv**. Los lectores anteriores conservan su posición. NextLib usa Media3 con decodificación FFmpeg de vídeo y audio preferente, el mismo arranque rápido de directo `.ts` y el DSP por reproductor. Sirve para probar canales `.ts` que fallen con los códecs del televisor. MPV abre una superficie propia, admite pausa, pistas, formato y reintentos de directo. En Lite, MPV no se ofrece; un valor guardado vuelve a Media3. El APK universal y Lite de 0.1.42 solo incluyen `armeabi-v7a` y `arm64-v8a`.
+
 ## Guía y logotipos en 0.1.40
 
 `ES| 24H TVE FHD` se asocia a **24 Horas**. `La 1`, `TVE 1`, `La 2`, `TVE 2` y `Clan TVE` conservan su canal. `France 24` sigue en la guía francesa. Si el tvg-id de la lista apunta a otro canal y el título coincide con uno del mismo feed, Mundi usa el título. Un tvg-id fijado a mano no cambia.
