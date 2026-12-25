@@ -62,4 +62,87 @@ class EpgSourcesTest {
   assertTrue(skipLoadedProgramme("mega.es",loaded))
   assertFalse(skipLoadedProgramme("Telecinco.es",loaded))
  }
+ @Test fun normalizeEmptyOrderKeepsAutoThenBitOrder(){
+  val expected=listOf("auto")+guideFeeds.indices.map{it.toString()}
+  assertEquals(expected,normalizeEpgOrder(""))
+  assertEquals(expected,normalizeEpgOrder("   "))
+  assertEquals(expected,defaultEpgOrder())
+ }
+ @Test fun normalizeCustomOrderMovesAutoAndAppendsMissingFeeds(){
+  assertEquals(listOf("6","3","7","auto","0","1","2","4","5"),normalizeEpgOrder("6,3,7,auto"))
+  assertEquals(listOf("auto","6","3","0","1","2","4","5","7"),normalizeEpgOrder("auto,6,3"))
+  assertEquals(listOf("6","auto","3","0","1","2","4","5","7"),normalizeEpgOrder("6,auto,3"))
+ }
+ @Test fun normalizeIgnoresUnknownAndDuplicateTokens(){
+  assertEquals(listOf("auto","6","0","1","2","3","4","5","7"),normalizeEpgOrder("foo,auto,99,auto,6,6,bar"))
+  assertEquals("6,3,7,auto,0,1,2,4,5",encodeEpgOrder(listOf("6","3","7","auto")))
+ }
+ @Test fun orderedEnabledFeedsFollowCustomPriority(){
+  val autoUrl="https://provider.example/xmltv.php?username=a&password=b"
+  val order="6,3,7,auto"
+  val mask=(1 shl 6) or (1 shl 3) or (1 shl 7)
+  val enabled=orderedEnabledEpgFeeds(true,mask,order,autoUrl)
+  assertEquals(listOf("6","3","7","auto"),enabled.map{it.key})
+  assertEquals(listOf(
+   "https://raw.githubusercontent.com/davidmuma/EPG_dobleM/master/guiatv.xml.gz",
+   "https://epgshare01.online/epgshare01/epg_ripper_ES1.xml.gz",
+   "https://xmltvfr.fr/xmltv/xmltv_fr.xml.gz",
+   autoUrl
+  ),enabled.map{it.url})
+  assertEquals(listOf(true,true,true,false),enabled.map{it.isPublicFeed})
+  assertEquals(listOf("es","es","fr",null),enabled.map{it.country})
+  val withoutAuto=orderedEnabledEpgFeeds(false,mask,order,autoUrl)
+  assertEquals(listOf("6","3","7"),withoutAuto.map{it.key})
+  assertTrue(withoutAuto.none{it.url==autoUrl})
+  assertTrue(orderedEnabledEpgFeeds(true,mask,order,null).none{it.key=="auto"})
+ }
+ @Test fun laterFeedsFillGapsWithoutOverwritingOrDuplicating(){
+  val live=listOf(
+   LiveEpgChannel("1","Mega","ESPAÑA","Mega.es",false),
+   LiveEpgChannel("2","Telecinco","ESPAÑA","Telecinco.es",false),
+   LiveEpgChannel("3","Antena 3","ESPAÑA","Antena3.es",false)
+  )
+  val original=live.associate{it.id to it.epg}
+  val loaded=hashSetOf<String>()
+  val first=listOf("Mega" to "19:45-20:40")
+  val kept=mutableListOf<Pair<String,String>>()
+  val filledAfterFirst=hashSetOf<String>()
+  for(row in first){
+   if(skipLowerPriorityProgramme(row.first,loaded,filledEpgKeys(live,filledAfterFirst,original)))continue
+   kept+=row
+  }
+  rememberLoadedChannels(loaded,first.map{it.first})
+  val linked=live.map{if(it.id=="1")it.copy(epg="Mega") else it}
+  filledAfterFirst+="1"
+  rememberFilledEpgKeys(loaded,linked,filledAfterFirst,original)
+  val filledKeys=filledEpgKeys(linked,filledAfterFirst,original)
+  assertTrue("mega" in filledKeys)
+  assertTrue("mega.es" in filledKeys)
+  val second=listOf("Mega.es" to "19:55-20:45","Telecinco.es" to "22:00-23:00")
+  val insertedSecond=mutableListOf<String>()
+  for(row in second){
+   if(skipLowerPriorityProgramme(row.first,loaded,filledKeys))continue
+   kept+=row
+   insertedSecond+=row.first
+  }
+  rememberLoadedChannels(loaded,insertedSecond)
+  val afterSecond=linked.map{if(it.id=="2")it.copy(epg="Telecinco.es") else it}
+  val filledAfterSecond=filledAfterFirst+ "2"
+  rememberFilledEpgKeys(loaded,afterSecond,filledAfterSecond,original)
+  val autoKeys=filledEpgKeys(afterSecond,filledAfterSecond,original)
+  val auto=listOf("Mega.es" to "20:00-21:00","Telecinco.es" to "22:10-23:10","Antena3.es" to "21:00-22:00")
+  for(row in auto){
+   if(skipLowerPriorityProgramme(row.first,loaded,autoKeys))continue
+   kept+=row
+  }
+  assertEquals(listOf("Mega" to "19:45-20:40","Telecinco.es" to "22:00-23:00","Antena3.es" to "21:00-22:00"),kept)
+  assertEquals(1,kept.count{it.first.equals("Mega",true) || it.first.equals("Mega.es",true)})
+  assertEquals(1,kept.count{it.first.equals("Telecinco.es",true)})
+ }
+ @Test fun disabledAutoExcludesAutomaticUrl(){
+  val autoUrl="https://provider.example/xmltv.php?username=demo&password=secret"
+  val feeds=orderedEnabledEpgFeeds(false,1 shl 6,"6,auto",autoUrl)
+  assertEquals(listOf("https://raw.githubusercontent.com/davidmuma/EPG_dobleM/master/guiatv.xml.gz"),feeds.map{it.url})
+  assertFalse(feeds.any{it.key=="auto" || it.url==autoUrl})
+ }
 }

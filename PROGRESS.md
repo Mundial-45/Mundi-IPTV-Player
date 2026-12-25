@@ -312,6 +312,10 @@ Aplica el parche de logotipos: valor inicial de logotipos en solo lista IPTV, op
 
 Aplica el parche de coincidencia de logotipos: prefijos `ES|`, `ES-AV|` y `[UK]`, etiquetas `ENF|` y `DOC|`, calidad o país pegados al nombre, alias `jr`/`discovery` y código `ma` hacia `world-africa`, con respaldo si el canal solo está en otro país. El sufijo `-afr` de esa carpeta se recorta al indexar. Cada logo se pinta sobre un rectángulo `#6E7B8F` de 52×36 dp, radio 7 dp, borde `#A8B4C4` y margen interior de 4 dp, en el catálogo, Directo, guía, cuadrícula y franja. 66 pruebas JVM sin fallos. `assembleRelease` de la edición completa y Lite terminó sin errores y sin clave de firma. Pendiente la validación en TCL físico.
 
+## 0.1.39 · Fuentes EPG ordenables y EPG del proveedor opcional
+
+La lista de fuentes EPG incluye **EPG de la fuente** junto a las ocho guías públicas. Cada fila se marca o desmarca y se mueve con ▲ ▼. El orden guardado en `epgOrder` decide la recarga: la primera fuente que aporta programas para un canal se conserva y las siguientes solo completan canales vacíos. Si la EPG de la fuente está desmarcada, no se descarga `xmltv.php` ni la URL derivada. Los bits 0–7 de `epgMask` y `epgAuto` no cambian. SQLite 12 añade `epgOrder` sin perder proveedores, favoritos ni historial. Las copias anteriores se restauran con el orden predeterminado. Pendiente la validación en TCL físico.
+
 ## 0.1.38 · Fuentes ES dobleM, FR XMLTV FR y EPG sin duplicados
 
 Se añaden al final de `guideFeeds` las guías públicas `ES · dobleM` (bit 6) y `FR · XMLTV FR` (bit 7). Los bits 0–5 de SQLite y de las copias no cambian. `feedCountry` reconoce España y Francia por la etiqueta. En la recarga, el primer feed que inserta programas para un `channel id` XMLTV gana; los siguientes omiten ese id y solo completan canales aún vacíos. El parseo sigue en streaming con `XmlPullParser`. 82 pruebas JVM sin fallos. `assembleRelease` de la edición completa y Lite terminó sin errores y sin clave de firma. Pendiente la validación en TCL físico.
