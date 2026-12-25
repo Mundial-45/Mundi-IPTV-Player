@@ -259,3 +259,7 @@ En **Ajustes → Canales**, **Logotipos** empieza en **Solo lista IPTV**. **Busc
 ## Marco de logotipos en 0.1.35
 
 Cada logotipo se muestra sobre un rectángulo de tono medio `#6E7B8F`, esquinas de 7 dp, borde fino y margen interior, para que se lean tanto los logos oscuros como los claros. Si el canal no tiene imagen, no aparece un recuadro vacío. La búsqueda en internet reconoce prefijos como `ES|`, `ES-AV|` o `[UK]`, etiquetas `ENF|` o `DOC|`, calidad o país pegados al nombre y alias como Discovery o Junior.
+
+## Marco de logotipos en 0.1.36
+
+Cada logotipo se muestra sobre un rectángulo claro `#AEB8C4` de 56×30 dp, esquinas de 6 dp, borde `#CBD4DF` y un margen interior de 2 dp. La imagen se ajusta al marco conservando su proporción, de modo que los logos anchos no se aplastan. Si el canal no tiene imagen, no aparece un recuadro vacío.

@@ -2,11 +2,18 @@ package com.mundi.iptvplayer
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.drawable.BitmapDrawable
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.util.LruCache
 import android.widget.TextView
+import kotlin.math.roundToInt
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -16,6 +23,18 @@ internal fun channelLabel(title:String,provider:String,style:Int)=when{
  style==1->"$provider · $title"
  style==2->"$title · $provider"
  else->title
+}
+
+/** Fit src into box with pad, preserving aspect ratio. Returns left, top, right, bottom. */
+internal fun fitLogoRect(srcW:Int,srcH:Int,boxW:Int,boxH:Int,pad:Int):IntArray{
+ val availW=(boxW-pad*2).coerceAtLeast(1)
+ val availH=(boxH-pad*2).coerceAtLeast(1)
+ val scale=minOf(availW.toFloat()/srcW.coerceAtLeast(1),availH.toFloat()/srcH.coerceAtLeast(1))
+ val dstW=(srcW*scale).roundToInt().coerceAtLeast(1)
+ val dstH=(srcH*scale).roundToInt().coerceAtLeast(1)
+ val left=(boxW-dstW)/2
+ val top=(boxH-dstH)/2
+ return intArrayOf(left,top,left+dstW,top+dstH)
 }
 
 internal class ChannelLogos(private val host:Main){
@@ -51,29 +70,10 @@ internal class ChannelLogos(private val host:Main){
  // Addresses that failed recently; they are tried again after two minutes.
  private val failed=java.util.concurrent.ConcurrentHashMap<String,Long>()
  private val disk=java.io.File(host.cacheDir,"logos")
- // Mid-tone plate so dark and light logos stay readable on navy cards and on the light theme.
+ // Soft light slate plate so dark and light logos stay readable. The bitmap is drawn
+ // with fitCenter inside a 2 dp inset, without LayerDrawable padding.
  private fun show(view:TextView,image:Bitmap){
-  val plateW=host.dp(52)
-  val plateH=host.dp(36)
-  val pad=host.dp(4)
-  val innerW=(plateW-pad*2).coerceAtLeast(1)
-  val innerH=(plateH-pad*2).coerceAtLeast(1)
-  val scale=minOf(innerW.toFloat()/image.width.coerceAtLeast(1),innerH.toFloat()/image.height.coerceAtLeast(1))
-  val logoW=(image.width*scale).toInt().coerceAtLeast(1)
-  val logoH=(image.height*scale).toInt().coerceAtLeast(1)
-  val left=pad+(innerW-logoW)/2
-  val top=pad+(innerH-logoH)/2
-  val plate=(host.resources.getDrawable(R.drawable.logo_plate,host.theme).mutate() as GradientDrawable).apply{
-   setSize(plateW,plateH)
-  }
-  val logo=BitmapDrawable(view.resources,image)
-  val framed=object:LayerDrawable(arrayOf(plate,logo)){
-   override fun getIntrinsicWidth()=plateW
-   override fun getIntrinsicHeight()=plateH
-  }.apply{
-   setLayerInset(1,left,top,plateW-left-logoW,plateH-top-logoH)
-   setBounds(0,0,plateW,plateH)
-  }
+  val framed=LogoPlate(host,image).apply{setBounds(0,0,intrinsicWidth,intrinsicHeight)}
   view.compoundDrawablePadding=host.dp(8)
   view.setCompoundDrawablesRelative(framed,null,null,null)
  }
@@ -188,4 +188,37 @@ internal class ChannelLogos(private val host:Main){
   while(maxOf(options.outWidth,options.outHeight)>128*options.inSampleSize)options.inSampleSize*=2
   return BitmapFactory.decodeByteArray(bytes,0,bytes.size,options)
  }
+}
+
+private class LogoPlate(host:Main,private val image:Bitmap):Drawable(){
+ private val plateW=host.dp(56)
+ private val plateH=host.dp(30)
+ private val pad=host.dp(2)
+ private val radius=host.dp(6).toFloat()
+ private val plate=(host.resources.getDrawable(R.drawable.logo_plate,host.theme).mutate() as GradientDrawable).apply{setSize(plateW,plateH)}
+ private val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+ private val dest=Rect()
+ private val clip=Path()
+ private val inner=RectF()
+ override fun getIntrinsicWidth()=plateW
+ override fun getIntrinsicHeight()=plateH
+ override fun onBoundsChange(bounds:Rect){plate.bounds=bounds}
+ override fun draw(canvas:Canvas){
+  val b=bounds
+  plate.draw(canvas)
+  val fit=fitLogoRect(image.width,image.height,b.width(),b.height(),pad)
+  dest.set(b.left+fit[0],b.top+fit[1],b.left+fit[2],b.top+fit[3])
+  inner.set(b.left+pad.toFloat(),b.top+pad.toFloat(),b.right-pad.toFloat(),b.bottom-pad.toFloat())
+  clip.reset()
+  val innerRadius=(radius-pad).coerceAtLeast(0f)
+  clip.addRoundRect(inner,innerRadius,innerRadius,Path.Direction.CW)
+  val saved=canvas.save()
+  canvas.clipPath(clip)
+  canvas.drawBitmap(image,null,dest,paint)
+  canvas.restoreToCount(saved)
+ }
+ override fun setAlpha(alpha:Int){plate.alpha=alpha;paint.alpha=alpha}
+ override fun setColorFilter(colorFilter:ColorFilter?){plate.colorFilter=colorFilter;paint.colorFilter=colorFilter}
+ @Deprecated("Deprecated in Java")
+ override fun getOpacity()=PixelFormat.TRANSLUCENT
 }
