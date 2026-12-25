@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.43 · Los lectores Media3 usan NextLib FFmpeg sin `libffmpegJNI.so`. MPV serializa create/destroy al cambiar de canal.
 - 0.1.42 · APK universal y Lite solo ARM, lectores NextLib · FFmpeg y MPV · libmpv añadidos al final de la lista, sin mover los índices 0..6.
 - 0.1.41 · Zapping instantáneo de directo MPEG-TS, DSP propio por reproductor Media3 y mejor lectura de pistas TS, incluido DTS HDMV.
 - 0.1.40 · 24H TVE se asocia a 24 Horas, un tvg-id erróneo cede ante el título, y los iconos XMLTV rellenan guideLogo con respaldo si falta el de la lista.

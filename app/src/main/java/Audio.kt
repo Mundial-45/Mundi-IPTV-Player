@@ -4,19 +4,8 @@ import android.content.Context
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import androidx.media3.common.audio.BaseAudioProcessor
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import java.nio.ByteBuffer
-
-@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-class Render(context:Context,val dsp:Dsp):DefaultRenderersFactory(context) {
- override fun buildAudioSink(context:Context,enableFloatOutput:Boolean,enableAudioTrackPlaybackParams:Boolean)=
-  DefaultAudioSink.Builder(context)
-   .setEnableFloatOutput(enableFloatOutput)
-   .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-   .setAudioProcessors(arrayOf(dsp))
-   .build()
-}
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class NextRender(context:Context,val dsp:Dsp):io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory(context) {

@@ -29,6 +29,15 @@ fun allowHlsContainerFallback(link:String,started:Boolean,triedHls:Boolean):Bool
 
 fun decoderOrSinkFailure(errorCode:Int)=errorCode in 4001..4005 || errorCode in 5001..5004
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+fun media3ExtensionRendererMode(engine:Int,softAudio:Boolean,preferSoftware:Boolean)=
+ if(engine==NEXTLIB || engine==CLASSIC || softAudio || preferSoftware)
+  androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+ else
+  androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
+
+fun media3DecoderFallback(fallback:Boolean,attempt:Int)=fallback || attempt>0
+
 data class PlayerReuseKey(
  val engine:Int,
  val clean:Boolean,
