@@ -157,10 +157,16 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    exec("DELETE FROM media WHERE src=? AND token NOT IN (SELECT hash FROM pending)",src)
    val counts=rows("SELECT count(*),coalesce(sum(movie),0) FROM media WHERE src=?",src).single()
    exec("DROP TABLE pending")
+   shareGuide(src)
    db.setTransactionSuccessful()
    created(src)
    return counts[0].toInt() to counts[1].toInt()
   } finally {db.endTransaction()}
+ }
+ // A channel without programmes takes the guide id of a channel with the same name in its list.
+ private fun shareGuide(src:String){
+  val donor="SELECT o.epg FROM media o WHERE o.src=media.src AND o.title=media.title COLLATE NOCASE AND o.epg<>'' AND EXISTS(SELECT 1 FROM guide g WHERE g.src=o.src AND g.epg=o.epg) LIMIT 1"
+  exec("UPDATE media SET epg=($donor) WHERE src=? AND movie=0 AND coalesce(customEpg,0)=0 AND NOT EXISTS(SELECT 1 FROM guide g WHERE g.src=media.src AND g.epg=media.epg AND media.epg<>'') AND EXISTS($donor)",src)
  }
  fun guide(src:String,url:String,slot:Int=1) {
   require(slot in 1..5)
@@ -242,6 +248,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    if(days>0)exec("DELETE FROM guide WHERE src=? AND finish<?",src,System.currentTimeMillis()-days*86400000L)
    if(urls.size>1)exec("DELETE FROM guide WHERE src=? AND rowid NOT IN (SELECT min(rowid) FROM guide WHERE src=? GROUP BY epg,beginAt,finish)",src,src)
    exec("DELETE FROM marks WHERE src=? AND stamp<?",src,System.currentTimeMillis()-90L*86400000L)
+   shareGuide(src)
    db.setTransactionSuccessful()
   } finally {db.endTransaction()}
   prefs.edit().putLong("xmlStamp",System.currentTimeMillis()).apply()

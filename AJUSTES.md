@@ -251,3 +251,7 @@ En **Ajustes → Guía → Fuentes EPG**, elige el proveedor. También puedes ab
 La barra izquierda y la cuadrícula compacta muestran el nombre bajo el icono al mover el foco con el mando. Para recuperar el acceso directo a **Fuentes**, desactivado por defecto, abre **Ajustes → Ajustes avanzados → Pantalla principal → Módulos habilitados → Fuentes en inicio**. También puedes gestionar tus listas desde **Ajustes → Fuentes**.
 
 Se admiten logotipos HTTP y HTTPS sin credenciales en la autoridad de la URL. Utiliza HTTPS cuando esté disponible. HTTP expone la ruta de la imagen a la red y permite alterar la respuesta.
+
+## Logotipos y guía compartida en 0.1.34
+
+En **Ajustes → Canales**, **Logotipos** empieza en **Solo lista IPTV**. **Buscar logos que faltan en internet** consulta una colección pública cuando el canal no trae imagen. Un canal sin guía puede tomar el identificador de otro canal de la misma lista con el mismo nombre.
