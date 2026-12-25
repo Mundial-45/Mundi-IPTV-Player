@@ -11,7 +11,7 @@ internal class LogoMatch(paths:Sequence<String>){
    val country=path.substringBefore('/')
    var stem=path.substringAfterLast('/').substringBeforeLast('.')
    codes.entries.firstOrNull{it.value==country}?.let{stem=stem.removeSuffix("-"+it.key)}
-   stem=stem.replace(Regex("-(int|uk|us|mea)$"),"")
+   stem=stem.replace(Regex("-(int|uk|us|mea|afr)$"),"")
    val key=key(words(stem))
    if(key.isEmpty())continue
    val folders=index.getOrPut(key){HashMap()}
@@ -20,20 +20,40 @@ internal class LogoMatch(paths:Sequence<String>){
   }
  }
  fun find(title:String,folder:String,home:String="es"):String?{
-  val name=words(title).toMutableList()
   var code:String?=null
-  // Country written before the name ("ES| DMAX", "ES-DMAX", "ES: DMAX") or after it ("DMAX ES").
-  if(name.size>1 && name.first() in codes){code=name.removeAt(0)}
-  else if(name.size>1 && name.last() in codes){code=name.removeAt(name.lastIndex)}
-  val key=key(name)
-  val folders=index[key]?:return null
-  val hint=code?:words(folder).firstOrNull{it in codes}
-  if(hint!=null)return folders[codes.getValue(hint)]?:folders["international"]
-  return folders[codes[home]]?:folders["international"]?:folders.values.singleOrNull()
+  var text=title
+  // A leading label such as "ES|", "ES-AV|" or "[UK]" is not part of the channel name.
+  Regex("^\\s*\\[?([^|:\\]]{1,12})[|:\\]]").find(text)?.let{label->
+   val found=words(label.groupValues[1]).firstOrNull{it in codes}
+   code=found
+   // "ENF|", "DOC|" and similar category tags are not part of the name either.
+   if(found!=null || label.value.trimEnd().endsWith("|"))text=text.substring(label.range.last+1)
+  }
+  val name=words(text).toMutableList()
+  if(code==null && name.size>1 && name.first() in codes){code=name.removeAt(0)}
+  else if(code==null && name.size>1 && name.last() in codes){code=name.removeAt(name.lastIndex)}
+  // Without a code in the name, the folder decides the country.
+  var hint=code?:words(folder).firstOrNull{it in codes}
+  var key=key(name)
+  var folders=index[key]
+  // Quality glued to the name: "DMAXHD", "DMAXRAW".
+  if(folders==null){
+   key=key.replace(Regex("(raw|fhd|uhd|hd|sd|4k)+$"),"")
+   folders=index[key]
+  }
+  // Country glued to the name: "ESDMAX".
+  if(folders==null)codes.keys.firstOrNull{key.startsWith(it) && (hint==null || codes[it]==codes[hint]) && index[key.removePrefix(it)]?.containsKey(codes[it])==true}?.let{
+   hint=it
+   folders=index[key.removePrefix(it)]
+  }
+  val found=folders?:return null
+  // Same channel only filed under another country is better than no logo.
+  hint?.let{return found[codes.getValue(it)]?:found["international"]?:found[codes[home]]?:found.values.minOrNull()}
+  return found[codes[home]]?:found["international"]?:found.values.singleOrNull()
  }
  private fun key(words:List<String>):String=words.filter{it !in noise}.joinToString(" ")
-  .replace("national geographic","nat geo").replace("natgeo","nat geo").replace(" ","")
-  .let{if(it=="la1" || it=="la2")"tve"+it.last() else it}
+  .replace("national geographic","nat geo").replace("natgeo","nat geo").replace(Regex("\\bjr\\b"),"junior").replace(" ","")
+  .let{if(it=="la1" || it=="la2")"tve"+it.last() else if(it=="discovery")"discoverychannel" else it}
  private fun words(text:String):List<String> =Normalizer.normalize(text,Normalizer.Form.NFKD)
   .replace(Regex("\\p{M}+"),"").lowercase().replace("+"," plus ").replace("&"," and ")
   .split(Regex("[^a-z0-9]+")).filter{it.isNotEmpty()}
@@ -41,6 +61,6 @@ internal class LogoMatch(paths:Sequence<String>){
   val noise=setOf("sd","hd","fhd","uhd","raw","4k","8k","hevc","h264","h265","1080","1080p","720p","2160p","50fps","60fps","fps","vip","backup","hq","lq")
   val codes=mapOf("es" to "spain","esp" to "spain","uk" to "united-kingdom","gb" to "united-kingdom","us" to "united-states","usa" to "united-states",
    "fr" to "france","de" to "germany","it" to "italy","pt" to "portugal","nl" to "netherlands","be" to "belgium","pl" to "poland","tr" to "turkey",
-   "ro" to "romania","ch" to "switzerland","at" to "austria","ca" to "canada","mx" to "mexico","br" to "brazil","gr" to "greece","ar" to "world-middle-east")
+   "ro" to "romania","ch" to "switzerland","at" to "austria","ca" to "canada","mx" to "mexico","br" to "brazil","gr" to "greece","ar" to "world-middle-east","ma" to "world-africa")
  }
 }

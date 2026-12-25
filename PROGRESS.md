@@ -307,3 +307,7 @@ Compilados Universal y Lite con la firma permanente. Sin pruebas de funcionamien
 ## 0.1.34 · Parche de logotipos y guía compartida
 
 Aplica el parche de logotipos: valor inicial de logotipos en solo lista IPTV, opción para buscar logos que faltan, lectura de direcciones de imagen con caracteres que `URI` rechazaba, caché en disco con archivo temporal y préstamo de guía entre canales con el mismo nombre. 54 pruebas JVM sin fallos. `assembleRelease` de la edición completa y Lite terminó sin errores y sin clave de firma. Pendiente la validación en TCL físico.
+
+## 0.1.35 · LogoMatch mejorado y marco equilibrado para logos
+
+Aplica el parche de coincidencia de logotipos: prefijos `ES|`, `ES-AV|` y `[UK]`, etiquetas `ENF|` y `DOC|`, calidad o país pegados al nombre, alias `jr`/`discovery` y código `ma` hacia `world-africa`, con respaldo si el canal solo está en otro país. El sufijo `-afr` de esa carpeta se recorta al indexar. Cada logo se pinta sobre un rectángulo `#6E7B8F` de 52×36 dp, radio 7 dp, borde `#A8B4C4` y margen interior de 4 dp, en el catálogo, Directo, guía, cuadrícula y franja. 66 pruebas JVM sin fallos. `assembleRelease` de la edición completa y Lite terminó sin errores y sin clave de firma. Pendiente la validación en TCL físico.

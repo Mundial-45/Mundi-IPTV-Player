@@ -35,8 +35,10 @@ fun Main.channelBanner(parent:FrameLayout,id:String){
    maxLines=1
    ellipsize=android.text.TextUtils.TruncateAt.END
   }
-  val header=box(false)
-  header.addView(line(data.first,18,mint).apply{setTypeface(typeface,android.graphics.Typeface.BOLD)},LinearLayout.LayoutParams(0,-2,1f))
+  val header=box(false).apply{gravity=Gravity.CENTER_VERTICAL}
+  val channelName=line(data.first,18,mint).apply{setTypeface(typeface,android.graphics.Typeface.BOLD)}
+  logos.bind(channelName,id)
+  header.addView(channelName,LinearLayout.LayoutParams(0,-2,1f))
   header.addView(line(fmt.format(Date()),16,Color.WHITE))
   sheet.addView(header)
   fun event(r:Row?)=if(r==null)tr("Sin programación|No guide data|Programme indisponible|لا توجد بيانات") else stamp(r[0])+" – "+stamp(r[1])+"    "+r[2]

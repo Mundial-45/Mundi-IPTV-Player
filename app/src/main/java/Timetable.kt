@@ -88,7 +88,9 @@ fun Main.timetable():AlertDialog{
     val name=button(row[1]){dialog.dismiss();play(row[0])}.apply{
      setOnLongClickListener{channelGuide(row){dialog.dismiss()};true}
      maxLines=2
+     gravity=Gravity.CENTER_VERTICAL or Gravity.START
     }
+    logos.bind(name,row[0])
     line.addView(name,nameWidth,dp(60))
     val zone=FrameLayout(this@timetable)
     line.addView(zone,axis,dp(60))

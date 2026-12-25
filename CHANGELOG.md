@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.35 · Coincidencia de logotipos más tolerante con prefijos, calidad pegada y país, y marco rectangular de tono medio para logos oscuros y claros.
 - 0.1.34 · Logotipos de la lista IPTV por defecto, búsqueda opcional de logos que faltan, direcciones de imagen más tolerantes y guía compartida entre canales con el mismo nombre.
 - 0.1.33 · Caché de logotipos, progreso de sincronización de listas y optimización del cifrado local de direcciones.
 - 0.1.32 · Iconos vectoriales con texto al enfocar, acceso opcional a Fuentes desde el inicio y logotipos HTTP y HTTPS.
