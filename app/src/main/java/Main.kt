@@ -729,6 +729,7 @@ class Main:Activity() {
  var activeReader=0
  var decoderName=""
  var lastMpvAbi=""
+ var lastVlcAbi=""
  var tiviTunnelAllowed=true
  var tiviTunnelingActive=false
  var ottnSoftwareFallback=false

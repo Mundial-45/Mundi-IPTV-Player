@@ -1,5 +1,9 @@
 # Guía de ajustes de Mundi IPTV Player
 
+## LibVLC y MPV en 0.1.51
+
+La edición completa vuelve a incluir LibVLC 3.6.5 tal como lo publica VideoLAN, con su propio `libc++_shared.so`. MPV carga `libmpv_shared.so`, un runtime C++ aparte, para seguir abriendo en `armeabi-v7a`. Lite no incluye VLC, MPV ni esos runtime C++. Media3, NextLib, TiVi, OttN y Android no cambian. Si VLC no puede enlazar las bibliotecas nativas, el aviso y Diagnóstico muestran un fragmento del motivo.
+
 ## TiVi, OttN y reproductor externo en 0.1.50
 
 En **Ajustes → Reproductor → Lector interno** y en el selector por canal aparecen **TiVi**, **OttN** y **Reproductor externo**. Los lectores anteriores no cambian de sitio.
@@ -10,7 +14,7 @@ En **Ajustes → Reproductor → Lector interno** y en el selector por canal apa
 
 **Reproductor externo** abre el canal en otra aplicación de vídeo instalada, con el título y las cabeceras User-Agent y Referer cuando el reproductor las admite. Si no hay ninguna, Mundi lo indica y no cierra el catálogo.
 
-MPV, solo en la edición completa, empaqueta el `libc++_shared.so` de libmpv para que `libmpv.so` cargue también en `armeabi-v7a`. Si aún fallara el enlace nativo, el aviso incluye un fragmento del motivo.
+MPV, solo en la edición completa, empaqueta `libmpv_shared.so` para que `libmpv.so` cargue también en `armeabi-v7a` sin sustituir el libc++ de LibVLC. Si aún fallara el enlace nativo, el aviso incluye un fragmento del motivo.
 
 ## Directo HD, congelación y MPV en 0.1.49
 
@@ -26,7 +30,7 @@ En Directo, ← abre las categorías, → vuelve a los canales y ↑ desde la pr
 
 ## Actualizar la aplicación en 0.1.47
 
-En **Ajustes → Ajustes avanzados → Sistema → Actualizar aplicación** aparece la versión instalada y la edición, por ejemplo `v0.1.50 · Full` o `v0.1.50 · Lite`. La misma entrada está en **Ajustes avanzados**, junto a **Consultar versiones**.
+En **Ajustes → Ajustes avanzados → Sistema → Actualizar aplicación** aparece la versión instalada y la edición, por ejemplo `v0.1.51 · Full` o `v0.1.51 · Lite`. La misma entrada está en **Ajustes avanzados**, junto a **Consultar versiones**.
 
 Pulsa OK para comprobar GitHub. Mundi indica si ya estás al día, si hay una versión nueva o si falló la red. Si hay actualización, muestra el número, el tamaño y un resumen. **Descargar e instalar** baja solo el APK de tu edición. Puedes cancelar. Nada se descarga ni se instala sin esa acción.
 
