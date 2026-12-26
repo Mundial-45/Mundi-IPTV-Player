@@ -213,6 +213,7 @@ private val optionsCache=LangCache{buildList {
  addOption(0,"listRight","Lista a la derecha|Lists on right|Listes à droite|القائمة على اليمين",toggle,0)
  addOption(0,"gap","Separar elementos|Space between items|Espacer les éléments|تباعد العناصر",toggle,1)
  addOption(0,"cards","Formato de lista|List layout|Présentation des listes|عرض القائمة",listOf(auto,tr("Simple|Simple|Simple|بسيط"),"Compact","Compact II","XL","L","M","S","XS"),0)
+ addOption(0,"cardWidth","Anchura de tarjetas|Card width|Largeur des cartes|عرض البطاقات",cardWidthPercents.map{"$it %"},CARD_WIDTH_DEFAULT_INDEX)
  addOption(0,"favNumbers","Numerar favoritos por posición|Number favorites by position|Numéroter les favoris par position|ترقيم المفضلة",toggle,0)
  addOption(0,"position","Numerar por posición|Number by position|Numéroter par position|ترقيم حسب الترتيب",toggle,0)
  addOption(1,"quality","Calidad de emisión|Stream quality|Qualité du flux|جودة البث",listOf(off,"SD / HD / FHD","1920 × 1080"),0)

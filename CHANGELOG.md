@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.52 · Los logotipos quedan en filesDir ya reducidos. Directo abre en categorías; al entrar se ven canales y la guía a la derecha. El mando da la vuelta al final de grupos y canales. Las tarjetas miden un 40 % ajustable. Derecha abre la lista EPG y permite sintonizar al empezar el programa. El progreso queda bajo la EPG. El menú Media3 pasa a una barra inferior tipo VLC.
 - 0.1.51 · LibVLC vuelve a empaquetar su libc++ original. MPV usa libmpv_shared.so para no sustituir ese runtime. Lite sigue sin VLC ni MPV y conserva NextLib para Media3.
 - 0.1.50 · Añade los lectores TiVi, OttN y Reproductor externo. TiVi usa MediaCodec, SurfaceView y túnel con respaldo. OttN pasa a VLC o a Media3 por software si el hardware no abre el canal. MPV conserva el libc++ de libmpv para cargar en armeabi-v7a.
 - 0.1.49 · El directo HD usa SurfaceView, búfer más holgado y MediaCodec primero. Si la imagen se congela unos 7 s, el canal se reabre solo. MPV espera a la superficie antes de cargar el `.ts`.

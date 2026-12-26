@@ -1,5 +1,21 @@
 # Guía de ajustes de Mundi IPTV Player
 
+## Catálogo, guía y menú Media3 en 0.1.52
+
+Al abrir **Directo**, Mundi muestra solo las categorías. Entra en un grupo con OK o →. Entonces aparecen los canales y la guía a la derecha; al subir o bajar, la guía sigue al canal resaltado. Atrás o ← vuelve a las categorías y deja el foco en el grupo de origen.
+
+En categorías y en canales, ↓ en el último elemento pasa al primero y ↑ en el primero pasa al último.
+
+**Ajustes → Ajustes de listas → Anchura de tarjetas** fija el ancho de las tarjetas de categoría y de canal. El valor inicial es **40 %**. En un teléfono en vertical el ancho no baja de un mínimo legible.
+
+Con el foco en un canal, → abre la lista de programas de ese canal. ← o Atrás vuelve al canal. Un programa futuro ofrece **Empezar a reproducir cuando empiece el programa**. Si ya está programado, la fila muestra ⏱ y la misma acción lo cancela. El recordatorio y el catch-up siguen disponibles.
+
+La barra de progreso del programa actual queda debajo de la línea EPG.
+
+Durante la reproducción Media3, Menú o mantener OK abre una barra inferior con **Audio**, **Pistas**, **Formato**, **★ Favoritos**, **Reproducir con Android**, **Reproducir con VLC** (edición completa), **Lector interno** y **×**. Velocidad, PiP, CH, Ajustes, volumen, Guía, acciones rápidas y Diagnóstico siguen en el mando, la barra lateral y Ajustes. Si no hay fps o bitrate, la cabecera no muestra `-1`.
+
+Los logotipos se guardan en el almacenamiento interno de la aplicación, ya reducidos, para reaparecer al momento al volver a abrir Mundi.
+
 ## LibVLC y MPV en 0.1.51
 
 La edición completa vuelve a incluir LibVLC 3.6.5 tal como lo publica VideoLAN, con su propio `libc++_shared.so`. MPV carga `libmpv_shared.so`, un runtime C++ aparte, para seguir abriendo en `armeabi-v7a`. Lite no incluye VLC, MPV ni esos runtime C++. Media3, NextLib, TiVi, OttN y Android no cambian. Si VLC no puede enlazar las bibliotecas nativas, el aviso y Diagnóstico muestran un fragmento del motivo.
@@ -24,13 +40,13 @@ El directo `.ts` usa `SurfaceView` y un búfer más holgado para HD/FHD. Media3,
 
 En el catálogo, ↑ ↓ ← → recorren la barra lateral, las categorías y los canales. El elemento con foco muestra un borde menta. Si el foco se pierde al cambiar de categoría o al actualizar la lista, vuelve al panel en el que estabas.
 
-En Directo, ← abre las categorías, → vuelve a los canales y ↑ desde la primera fila pasa a **×** o **Categorías**. La guía de la derecha no recibe el foco mientras recorres canales o categorías.
+En Directo, ← abre las categorías, → vuelve a los canales y ↑ desde la primera fila pasa a **×** o **Categorías**. En 0.1.52, → sobre un canal entra en la lista EPG de la derecha.
 
 **A continuación** permanece en un bloque compacto anclado abajo del panel derecho, con el programa actual arriba. El ajuste **Siguientes en Directo** sigue entre 1 y 8 programas.
 
 ## Actualizar la aplicación en 0.1.47
 
-En **Ajustes → Ajustes avanzados → Sistema → Actualizar aplicación** aparece la versión instalada y la edición, por ejemplo `v0.1.51 · Full` o `v0.1.51 · Lite`. La misma entrada está en **Ajustes avanzados**, junto a **Consultar versiones**.
+En **Ajustes → Ajustes avanzados → Sistema → Actualizar aplicación** aparece la versión instalada y la edición, por ejemplo `v0.1.52 · Full` o `v0.1.52 · Lite`. La misma entrada está en **Ajustes avanzados**, junto a **Consultar versiones**.
 
 Pulsa OK para comprobar GitHub. Mundi indica si ya estás al día, si hay una versión nueva o si falló la red. Si hay actualización, muestra el número, el tamaño y un resumen. **Descargar e instalar** baja solo el APK de tu edición. Puedes cancelar. Nada se descarga ni se instala sin esa acción.
 

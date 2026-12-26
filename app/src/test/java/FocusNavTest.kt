@@ -32,7 +32,8 @@ class FocusNavTest {
  @Test fun catalogHorizontalRouting(){
   assertEquals(NavPane.CATEGORIES,catalogHorizontalTarget(NavPane.CHANNELS,true,true,true,true))
   assertNull(catalogHorizontalTarget(NavPane.CHANNELS,true,false,true,true))
-  assertNull(catalogHorizontalTarget(NavPane.CHANNELS,false,true,true,true))
+  assertEquals(NavPane.GUIDE,catalogHorizontalTarget(NavPane.CHANNELS,false,true,true,true))
+  assertEquals(NavPane.CHANNELS,catalogHorizontalTarget(NavPane.GUIDE,true,true,true,true))
   assertEquals(NavPane.SIDEBAR,catalogHorizontalTarget(NavPane.CATEGORIES,true,true,true,true))
   assertEquals(NavPane.CHANNELS,catalogHorizontalTarget(NavPane.CATEGORIES,false,true,true,true))
   assertEquals(NavPane.CATEGORIES,catalogHorizontalTarget(NavPane.SIDEBAR,false,true,true,true))
@@ -41,7 +42,8 @@ class FocusNavTest {
  }
  @Test fun livePanelDoesNotSendFocusToGuide(){
   assertEquals(NavPane.CATEGORIES,livePanelHorizontalTarget(NavPane.CHANNELS,true,false,false))
-  assertNull(livePanelHorizontalTarget(NavPane.CHANNELS,false,false,false))
+  assertEquals(NavPane.GUIDE,livePanelHorizontalTarget(NavPane.CHANNELS,false,false,false))
+  assertEquals(NavPane.CHANNELS,livePanelHorizontalTarget(NavPane.GUIDE,true,false,false))
   assertEquals(NavPane.CHANNELS,livePanelHorizontalTarget(NavPane.CATEGORIES,false,true,false))
   assertEquals(NavPane.CHANNELS,livePanelHorizontalTarget(NavPane.GUIDE,true,false,false))
   assertEquals(NavPane.CATEGORIES,livePanelHorizontalTarget(NavPane.NONE,false,true,false))

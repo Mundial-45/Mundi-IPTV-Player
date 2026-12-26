@@ -52,15 +52,32 @@ class Main:Activity() {
  val brokenUntil=mutableMapOf<String,Long>()
  internal lateinit var catalogGuide:LiveGuide
  private var returningToGroup=false
+ internal var catalogInside=false
+ internal var playerBar:View?=null
+ internal var playerBarVisible=false
+ internal var autoTuneJob:Job?=null
  private fun updateGuide(index:Int=list.selectedItemPosition.coerceAtLeast(0)){
-  val show=mode==0 && panel.width>=dp(600) && panel.isShown
-  if(catalogGuide.view.isShown!=show || !show && catalogGuide.view.visibility==View.VISIBLE){
-   catalogGuide.view.visibility=if(show)View.VISIBLE else View.GONE
-   val lp=rail.layoutParams as LinearLayout.LayoutParams
-   lp.weight=if(show).51f else .34f
-   rail.layoutParams=lp
-  }
+  val show=mode==0 && catalogInside && list.isShown && panel.width>=dp(600) && panel.isShown
+  catalogGuide.view.visibility=if(show)View.VISIBLE else View.GONE
+  applyCatalogCardWidths()
   if(show)catalogGuide.show(items.getOrNull(index)) else catalogGuide.close()
+ }
+ internal fun applyCatalogCardWidths(){
+  val parent=list.parent as? View ?: panel
+  val available=(parent.width.takeIf{it>0}?:panel.width).coerceAtLeast(dp(240))
+  val portrait=resources.configuration.screenHeightDp>resources.configuration.screenWidthDp
+  val card=catalogCardWidthPx(available,cardWidthPercent(opt("cardWidth")),portrait,dp(220))
+  fun size(view:View,width:Int,weight:Float){
+   val lp=view.layoutParams as LinearLayout.LayoutParams
+   lp.width=if(weight>0f)0 else width
+   lp.weight=weight
+   view.layoutParams=lp
+  }
+  if(rail.visibility==View.VISIBLE)size(rail,card,0f)
+  if(list.visibility==View.VISIBLE){
+   if(catalogGuide.view.visibility==View.VISIBLE)size(list,card,0f) else size(list,0,1f)
+  }
+  if(catalogGuide.view.visibility==View.VISIBLE)size(catalogGuide.view,0,1f)
  }
  internal fun focusGroup(){
   val index=(0 until rail.count).firstOrNull{rail.getItemAtPosition(it)==selectedShelf}?:0
@@ -252,12 +269,12 @@ class Main:Activity() {
   installTabs(body)
   rail=ListView(this).apply{divider=null;dividerHeight=dp(5);isVerticalScrollBarEnabled=false;bindFocusVisibility()}
   body.addView(rail,LinearLayout.LayoutParams(0,-1,.34f).apply{marginEnd=dp(8)})
-  list=GridView(this).apply{horizontalSpacing=dp(6);verticalSpacing=dp(5);bindFocusVisibility()}
+  list=GridView(this).apply{horizontalSpacing=dp(6);verticalSpacing=dp(5);bindFocusVisibility();visibility=View.GONE}
   body.addView(list,LinearLayout.LayoutParams(0,-1,.66f))
   catalogGuide=LiveGuide(this,true)
   body.addView(catalogGuide.view,LinearLayout.LayoutParams(0,-1,.61f).apply{marginStart=dp(8)})
   catalogGuide.view.visibility=View.GONE
-  panel.addOnLayoutChangeListener{_,l,_,r,_,oldL,_,oldR,_->if(r-l!=oldR-oldL)updateGuide()}
+  panel.addOnLayoutChangeListener{_,l,_,r,_,oldL,_,oldR,_->if(r-l!=oldR-oldL){applyCatalogCardWidths();updateGuide()}}
   list.onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
    override fun onItemSelected(parent:AdapterView<*>?,v:View?,position:Int,id:Long){updateGuide(position);previewOnFocus(position)}
    override fun onNothingSelected(parent:AdapterView<*>?)=Unit
@@ -295,6 +312,8 @@ class Main:Activity() {
   logos.prefetch()
   schedule()
   restoreAlerts()
+  restoreAutoTunes()
+  consumeAutoTuneIntent(intent)
   scope.launch{
    if(withContext(Dispatchers.IO){db.rows("SELECT id FROM sources LIMIT 1").isEmpty()}) {if(!restricted())add()}
    else if(prefs.getBoolean("auto",false)) prefs.getString("last",null)?.let{play(it)}
@@ -352,7 +371,7 @@ class Main:Activity() {
   }
  }
  var updating:Job?=null
- fun select(m:Int){if(mode!=m)selectedShelf=null;mode=m;page=0;refresh()}
+ fun select(m:Int){if(mode!=m)selectedShelf=null;catalogInside=false;mode=m;page=0;refresh()}
  fun turn(i:Int){page+=if(i==items.size && page>0)-1 else 1;refresh()}
  fun refresh(){
   logos.noteGuideStamp(prefs.getLong("xmlStamp",0L))
@@ -363,6 +382,25 @@ class Main:Activity() {
    val flat=enabled("plain")
    val shelves=if(mode in 0..1 && !flat)withContext(Dispatchers.IO){db.shelves(mode==1,limitSql(),enabled("mergeGroups"))}else emptyList()
    showShelves(shelves)
+   val grouped=groupedCatalog(mode,flat,shelves.size)
+   if(categoriesOnly(grouped,catalogInside)){
+    items=emptyList()
+    list.adapter=null
+    list.visibility=View.GONE
+    rail.visibility=View.VISIBLE
+    catalogGuide.close()
+    catalogGuide.view.visibility=View.GONE
+    status.maxLines=1
+    status.ellipsize=android.text.TextUtils.TruncateAt.END
+    status.text="◉  Mundi   ·   "+w[mode]+"   ·   "+w[18]
+    stylePanel()
+    overlay()
+    applyCatalogCardWidths()
+    if(panel.isShown)focusGroup()
+    return@launch
+   }
+   list.visibility=View.VISIBLE
+   if(grouped)rail.visibility=View.GONE
    val shelf=selectedShelf
    val filter=when(mode){
     0,1->if(flat)"movie=$mode" else "movie=$mode AND ${shelf?.condition?:"0"}";2->"fav=1";3->"seen>0";42->"movie=1 AND pos>0"
@@ -427,44 +465,61 @@ class Main:Activity() {
    val focusId=itemsBefore.getOrNull(list.selectedItemPosition)?.firstOrNull()?:current
    list.verticalSpacing=if(spaced)dp(if(compact)1 else 5) else 0
    list.adapter=object:ArrayAdapter<String>(this@Main,android.R.layout.simple_list_item_1,labels){
-    override fun getView(i:Int,v:View?,parent:ViewGroup)= (super.getView(i,v,parent) as TextView).apply {
-     logos.bind(this,items.getOrNull(i)?.get(0))
-     layoutParams=AbsListView.LayoutParams(-1,-2)
-     isSingleLine=false
-     if(cols>1 || cards>=4){setLines(if(cards>=4)9-cards else 4);ellipsize=android.text.TextUtils.TruncateAt.END}else{minLines=1;maxLines=8}
-     val pad=dp(if(cards==3)1 else if(compact)3 else listOf(3,10,17)[opt("density")])
-     minHeight=dp(48)
-     if(compact || cols==1 && cards<4){
-      if(compact)maxLines=if(cards==3)1 else 2
-      ellipsize=android.text.TextUtils.TruncateAt.END
-      val line=labels[i]
-      val start=line.indexOf('\n')+1
-      text=android.text.SpannableString(line).apply{
-       if(start>0)setSpan(android.text.style.RelativeSizeSpan(listOf(1f,.8f,.65f)[opt("larger")]),start,length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-      }
-     }
-     setPadding(dp(12),pad,dp(8),pad)
-     textSize=prefs.getInt("size",if(compact)15 else 18)*catalogZoom
-     paintCell(this,i<items.size && items[i][0]==current)
-     isActivated=list.hasFocus()
+    override fun getView(i:Int,v:View?,parent:ViewGroup):View{
      val entry=items.getOrNull(i)
+     val cell=(v as? LinearLayout)?.takeIf{it.childCount==3}?:box().apply{
+      addView(TextView(this@Main).apply{isFocusable=false;ellipsize=android.text.TextUtils.TruncateAt.END})
+      addView(TextView(this@Main).apply{isFocusable=false;maxLines=2;ellipsize=android.text.TextUtils.TruncateAt.END})
+      addView(ProgressBar(this@Main,null,android.R.attr.progressBarStyleHorizontal).apply{
+       progressTintList=android.content.res.ColorStateList.valueOf(mint)
+       isFocusable=false
+       max=1000
+      },LinearLayout.LayoutParams(-1,dp(4)).apply{marginStart=dp(10);marginEnd=dp(10);topMargin=dp(2)})
+     }
+     val title=cell.getChildAt(0) as TextView
+     val epg=cell.getChildAt(1) as TextView
+     val bar=cell.getChildAt(2) as ProgressBar
+     val pad=dp(if(cards==3)1 else if(compact)3 else listOf(3,10,17)[opt("density")])
+     cell.layoutParams=AbsListView.LayoutParams(-1,-2)
+     cell.setPadding(dp(12),pad,dp(8),pad)
+     cell.minimumHeight=dp(48)
+     cell.background=card(i<items.size && items[i][0]==current)
+     cell.isActivated=list.hasFocus()
+     val line=labels[i]
+     val split=line.indexOf('\n')
+     title.text=if(split>0)line.substring(0,split) else line
+     title.setTextColor(Color.WHITE)
+     title.textSize=prefs.getInt("size",if(compact)15 else 18)*catalogZoom
+     title.maxLines=if(compact && cards==3)1 else 2
+     logos.bind(title,entry?.get(0))
+     if(split>0){
+      epg.visibility=View.VISIBLE
+      epg.text=line.substring(split+1)
+      epg.setTextColor(0xffd0e6ff.toInt())
+      epg.textSize=prefs.getInt("size",16)*.82f*catalogZoom
+     }else epg.visibility=View.GONE
      val begin=entry?.get(10)?.toLongOrNull()
      val end=entry?.get(11)?.toLongOrNull()
-     foreground=if(mode==0 && enabled("now") && begin!=null && end!=null && end>begin){
-      val bar=android.graphics.drawable.ClipDrawable(android.graphics.drawable.ColorDrawable(mint),Gravity.START,android.graphics.drawable.ClipDrawable.HORIZONTAL)
-      android.graphics.drawable.LayerDrawable(arrayOf(bar)).apply{
-       setLayerHeight(0,dp(2))
-       setLayerGravity(0,Gravity.BOTTOM or Gravity.FILL_HORIZONTAL)
-       level=((now-begin)*10000/(end-begin)).toInt().coerceIn(0,10000)
-      }
-     }else null
+     if(mode==0 && enabled("now") && begin!=null && end!=null && end>begin){
+      bar.visibility=View.VISIBLE
+      bar.progress=((now-begin)*1000/(end-begin)).toInt().coerceIn(0,1000)
+     }else bar.visibility=View.GONE
+     return cell
     }
    }
+   logos.warm(items.map{it[0]})
+   applyCatalogCardWidths()
    if(items.isNotEmpty() && panel.isShown){
     val restored=items.indexOfFirst{it[0]==focusId}
     if(restored>=0)list.setSelection(restored)
     val paneNow=catalogPane()
-    restoreCatalogFocus(if(paneNow==NavPane.NONE || paneNow==NavPane.GUIDE)pane else paneNow,tabIndex)
+    val restore=when{
+     catalogInside && pane==NavPane.CATEGORIES->NavPane.CHANNELS
+     !catalogInside && pane==NavPane.CHANNELS && rail.count>0->NavPane.CATEGORIES
+     paneNow==NavPane.NONE || paneNow==NavPane.GUIDE->pane
+     else->paneNow
+    }
+    restoreCatalogFocus(restore,tabIndex)
     updateGuide(restored.coerceAtLeast(0))
    }else{
     if(panel.isShown){
@@ -631,43 +686,9 @@ class Main:Activity() {
    }
   }
  }
- fun controls(){
-  val p=player ?: return message(w[41])
-  val fmt=p.videoFormat
-  menu("${fmt?.width} × ${fmt?.height} · ${fmt?.frameRate} fps · ${fmt?.codecs} · ${fmt?.bitrate} bps",listOf(w[6],w[34],w[35],w[36],"PiP",w[45],"★ "+w[2],"CH +","CH −",settingsTitle)+remoteActions.subList(13,19).filterIndexed{i,_->i!=4}+androidLabel+quickTitle+diagnosticsTitle+vlcLabel+engineTitle){
-   when(it){
-    0->audio()
-    1->{
-     val tracks=p.currentTracks.groups.flatMap{g->(0 until g.length).filter{g.isTrackSupported(it)}.map{g to it}}
-     menu(w[34],listOf("Auto","CC ×")+tracks.map{(g,n)->val f=g.getTrackFormat(n);listOfNotNull(f.sampleMimeType,f.language,f.label,if(f.height>0)"${f.height}p" else null).joinToString(" ")}){k->
-      val builder=p.trackSelectionParameters.buildUpon()
-      if(k==0)builder.clearOverrides().setTrackTypeDisabled(C.TRACK_TYPE_TEXT,false)
-      else if(k==1)builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT,true)
-      else {
-       val (g,n)=tracks[k-2]
-       builder.setTrackTypeDisabled(g.type,false).setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup,n))
-      }
-      p.trackSelectionParameters=builder.build()
-     }
-    }
-    2->menu(w[35],listOf("0.5","0.75","1","1.25","1.5","2")){p.setPlaybackSpeed(listOf(.5f,.75f,1f,1.25f,1.5f,2f)[it])}
-    3->menu(w[36],listOf("Fit","Fill","Zoom")){video.resizeMode=listOf(0,3,4)[it]}
-    4->playerAction(17)
-    5->if(previous.isNotEmpty())play(previous)
-    6->{val id=current;work{db.exec("UPDATE media SET fav=1-fav WHERE id=?",id)}}
-    7->zap(1)
-    8->zap(-1)
-    9->settings()
-    15->androidPlayback(current)
-    16->wheel()
-    17->diagnostics()
-    18->vlcPlayback(current)
-    19->chooseEngine(current)
-    else->playerAction(if(it==14)18 else it+3)
-   }
-  }
- }
+ // Player menu lives in PlayerBarUi.controls() as a VLC-style bottom bar.
  fun full(){
+  hidePlayerBar()
   catalogGuide.close()
   panel.visibility=View.GONE
   video.layoutParams=FrameLayout.LayoutParams(-1,-1)
@@ -683,6 +704,7 @@ class Main:Activity() {
   matchRefresh(player?.videoFormat?.frameRate?:-1f)
  }
  fun browse(){
+  hidePlayerBar()
   restoreDisplay()
   if(notice!=null && player!=null)release()
   clearNotice()
@@ -711,7 +733,7 @@ class Main:Activity() {
   }
   overlay()
   video.blockDpadFocus()
-  restoreCatalogFocus(NavPane.CHANNELS)
+  restoreCatalogFocus(if(!catalogInside && rail.isShown)NavPane.CATEGORIES else NavPane.CHANNELS)
  }
  var playbackJob:Job?=null
  var playSession=0L
@@ -1268,6 +1290,7 @@ class Main:Activity() {
   clearNotice()
   clearBanner()
   liveWindow?.dismiss()
+  hidePlayerBar()
   watch?.cancel()
   firstFrameJob?.cancel()
   firstFrameJob=null
@@ -1338,10 +1361,37 @@ class Main:Activity() {
    if(event.action==KeyEvent.ACTION_UP || event.repeatCount>0)return true
   }
   if(handset.handle(event){super.dispatchKeyEvent(it)})return true
+  if(playerBarVisible && event.action==KeyEvent.ACTION_DOWN && event.keyCode==KeyEvent.KEYCODE_BACK){
+   hidePlayerBar()
+   return true
+  }
+  if(event.action==KeyEvent.ACTION_DOWN && panel.isShown && liveWindow?.isShowing!=true &&
+     event.keyCode in listOf(KeyEvent.KEYCODE_DPAD_UP,KeyEvent.KEYCODE_DPAD_DOWN)){
+   val wrapList=when{
+    rail.hasFocus()->rail
+    list.hasFocus()->list
+    else->null
+   }
+   if(wrapList!=null){
+    val wrap=wrapTarget(wrapList.selectedItemPosition,if(event.keyCode==KeyEvent.KEYCODE_DPAD_DOWN)1 else -1,wrapList.count)
+    if(wrap!=null){
+     wrapList.setSelection(wrap)
+     wrapList.post{wrapList.setSelection(wrap);wrapList.markFocusVisible()}
+     return true
+    }
+   }
+  }
   if(event.action==KeyEvent.ACTION_DOWN && panel.isShown && liveWindow?.isShowing!=true &&
      event.keyCode in listOf(KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT,KeyEvent.KEYCODE_DPAD_UP,KeyEvent.KEYCODE_DPAD_DOWN)){
    val pane=catalogPane()
-   if(pane==NavPane.NONE || pane==NavPane.GUIDE){
+   if(pane==NavPane.GUIDE){
+    if(event.keyCode==catalogStartKey() || event.keyCode==KeyEvent.KEYCODE_BACK){
+     catalogGuide.leaveList()
+     if(items.isNotEmpty()){list.requestFocus();list.markFocusVisible()}
+    }
+    return true
+   }
+   if(pane==NavPane.NONE){
     restoreCatalogFocus(pane)
     return true
    }
@@ -1352,18 +1402,30 @@ class Main:Activity() {
      val firstColumn=list.selectedItemPosition.coerceAtLeast(0)%list.numColumns.coerceAtLeast(1)==0
      if(pane==NavPane.SIDEBAR && !leftBar()){
       // Bottom/top bars keep left/right inside the tab strip.
-     }else when(catalogHorizontalTarget(pane,start,firstColumn,rail.isShown && rail.count>0,leftBar())){
+     }else when(catalogHorizontalTarget(pane,start,firstColumn,rail.count>0 && mode in 0..1,leftBar())){
       NavPane.CATEGORIES->{
-       if(pane==NavPane.CHANNELS)returningToGroup=true
+       if(pane==NavPane.CHANNELS){
+        returningToGroup=true
+        catalogInside=false
+        refresh()
+       }
        focusGroup()
        return true
       }
       NavPane.CHANNELS->{
+       if(!catalogInside && rail.isShown && rail.count>0){
+        catalogInside=true
+        refresh()
+        return true
+       }
        if(items.isNotEmpty()){
         list.requestFocus()
         list.markFocusVisible()
         return true
        }
+      }
+      NavPane.GUIDE->{
+       if(mode==0 && catalogGuide.view.isShown && catalogGuide.enterList())return true
       }
       NavPane.SIDEBAR->{
        tabs.focusVisibleTab(tabs.findFocusedTabIndex().coerceAtLeast(0))
@@ -1375,17 +1437,22 @@ class Main:Activity() {
    }
   }
   if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0){
-   if(mode==0 && rail.isShown && rail.count>0){
+   if(mode in 0..1 && rail.count>0){
     if(event.keyCode==catalogStartKey() && list.hasFocus() &&
        list.selectedItemPosition.coerceAtLeast(0)%list.numColumns.coerceAtLeast(1)==0){
      returningToGroup=true
+     catalogInside=false
+     refresh()
      focusGroup()
      return true
     }
-    if(event.keyCode==catalogEndKey() && rail.hasFocus() && items.isNotEmpty()){
-     list.requestFocus()
-     list.markFocusVisible()
+    if(event.keyCode==catalogEndKey() && rail.hasFocus()){
+     catalogInside=true
+     refresh()
      return true
+    }
+    if(event.keyCode==catalogEndKey() && list.hasFocus() && catalogGuide.view.isShown){
+     if(catalogGuide.enterList())return true
     }
    }
    if(list.hasFocus() && enabled("pageKeys") && event.keyCode in listOf(KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT)){
@@ -1426,12 +1493,25 @@ class Main:Activity() {
      }else browse()
      else->browse()
     }
-   } else if(rail.isShown && list.hasFocus())focusGroup() else if(enabled("confirm")){
+   } else if(catalogGuide.listHasFocus()){
+    catalogGuide.leaveList()
+    if(items.isNotEmpty()){list.requestFocus();list.markFocusVisible()} else focusGroup()
+   } else if(playerBarVisible)hidePlayerBar()
+   else if(list.hasFocus() && (rail.count>0 || catalogInside)){
+    catalogInside=false
+    refresh()
+    focusGroup()
+   } else if(enabled("confirm")){
     AlertDialog.Builder(this).setTitle(tr("¿Salir de Mundi?|Exit Mundi?|Quitter Mundi ?|خروج؟")).setPositiveButton("OK"){_,_->finish()}.setNegativeButton(android.R.string.cancel,null).show()
    }else return super.onKeyDown(k,e)
    else->return super.onKeyDown(k,e)
   }
   return true
+ }
+ override fun onNewIntent(intent:Intent){
+  super.onNewIntent(intent)
+  setIntent(intent)
+  consumeAutoTuneIntent(intent)
  }
  override fun onConfigurationChanged(newConfig:android.content.res.Configuration){
   super.onConfigurationChanged(newConfig)

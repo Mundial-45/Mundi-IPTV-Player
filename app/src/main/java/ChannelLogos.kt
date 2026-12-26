@@ -53,6 +53,8 @@ internal fun fitLogoRect(srcW:Int,srcH:Int,boxW:Int,boxH:Int,pad:Int):IntArray{
 internal class ChannelLogos(private val host:Main){
  @Volatile private var folder=LocalLogos(host)
  private var guideStamp=0L
+ private val disk=persistentLogoDir(host.filesDir)
+ init{migrateLogoCache(legacyLogoDir(host.cacheDir),disk)}
  fun resetFolder(){folder=LocalLogos(host);cache.evictAll();shown.clear();failed.clear()}
  fun noteGuideStamp(stamp:Long){
   if(stamp==guideStamp)return
@@ -67,7 +69,7 @@ internal class ChannelLogos(private val host:Main){
  private suspend fun fetch(url:String):Bitmap?{
   cache.get(url)?.let{return it}
   // Already on the TV: read it now instead of queueing behind network downloads.
-  runCatching{fileFor(url).takeIf{it.isFile}?.let{decode(it.readBytes())}}.getOrNull()?.let{cache.put(url,it);return it}
+  runCatching{fileFor(url).takeIf{it.isFile}?.let{readCached(it)}}.getOrNull()?.let{cache.put(url,it);return it}
   val task=inflight.computeIfAbsent(url){
    host.scope.async(Dispatchers.IO,start=CoroutineStart.LAZY){
     try{slots.withPermit{load(url)}}finally{inflight.remove(url)}
@@ -89,7 +91,6 @@ internal class ChannelLogos(private val host:Main){
  private val shown=java.util.concurrent.ConcurrentHashMap<String,String>()
  // Addresses that failed recently; they are tried again after two minutes.
  private val failed=java.util.concurrent.ConcurrentHashMap<String,Long>()
- private val disk=java.io.File(host.cacheDir,"logos")
  // Soft light slate plate so dark and light logos stay readable. The bitmap is drawn
  // with fitCenter inside a 2 dp inset, without LayerDrawable padding.
  private fun show(view:TextView,image:Bitmap){
@@ -102,11 +103,11 @@ internal class ChannelLogos(private val host:Main){
   val now=System.currentTimeMillis()
   if(now-(failed[url]?:0L)<120_000L)return null
   val file=fileFor(url)
-  val image=runCatching{if(file.isFile)decode(file.readBytes()) else null}.getOrNull()
+  val image=runCatching{if(file.isFile)readCached(file) else null}.getOrNull()
    ?:runCatching{
     val bytes=read(url)
-    val bitmap=decode(bytes)
-    if(bitmap!=null)runCatching{store(file,bytes)}
+    val bitmap=decode(bytes)?.let(::thumbnail)
+    if(bitmap!=null)runCatching{store(file,encode(bitmap))}
     bitmap
    }.getOrNull()
   if(image==null)failed[url]=now else{cache.put(url,image);failed.remove(url)}
@@ -132,7 +133,12 @@ internal class ChannelLogos(private val host:Main){
         val file=fileFor(url)
         if(!file.isFile){
          val bytes=read(url)
-         if(decode(bytes)!=null){store(file,bytes);total.addAndGet(bytes.size.toLong())}
+         val thumb=decode(bytes)?.let(::thumbnail)
+         if(thumb!=null){
+          val packed=encode(thumb)
+          store(file,packed)
+          total.addAndGet(packed.size.toLong())
+         }
         }
        }
       }
@@ -163,7 +169,7 @@ internal class ChannelLogos(private val host:Main){
        folder.find(row[2],row[3])?.let{uri->
         shown["$mode:$id"]=uri.toString()
         cache.get(uri.toString())?:host.contentResolver.openInputStream(uri)?.use{
-         decode(LimitedPlaylist(it,512*1024L).readBytes())
+         decode(LimitedPlaylist(it,512*1024L).readBytes())?.let(::thumbnail)
         }?.also{cache.put(uri.toString(),it)}
        }
       }.getOrNull()
@@ -200,13 +206,44 @@ internal class ChannelLogos(private val host:Main){
    it.openConnection() as java.net.HttpURLConnection
   }).use{LimitedPlaylist(it,512*1024L).readBytes()}
  }
+ private fun readCached(file:java.io.File):Bitmap?{
+  val bytes=file.readBytes()
+  val image=decode(bytes)?:return null
+  val thumb=thumbnail(image)
+  if(thumb!==image || maxOf(image.width,image.height)>LOGO_THUMB_MAX)runCatching{store(file,encode(thumb))}
+  return thumb
+ }
+ fun warm(ids:List<String>){
+  if(ids.isEmpty())return
+  host.scope.launch(Dispatchers.IO){
+   ids.take(24).forEach{id->
+    runCatching{
+     val row=host.db.rows("SELECT logo,guideLogo FROM media WHERE id=?",id).firstOrNull()?:return@forEach
+     for(sealed in preferredLogoUrls(host.opt("logos"),row[0],row[1])){
+      val url=runCatching{host.db.open(sealed)}.getOrNull()?:continue
+      if(url.isNotBlank())fetch(url)
+     }
+    }
+   }
+  }
+ }
+ private fun thumbnail(image:Bitmap):Bitmap{
+  val size=logoThumbSize(image.width,image.height)
+  if(size[0]==image.width && size[1]==image.height)return image
+  return Bitmap.createScaledBitmap(image,size[0],size[1],true).also{if(it!==image)image.recycle()}
+ }
+ private fun encode(image:Bitmap):ByteArray{
+  val out=java.io.ByteArrayOutputStream()
+  image.compress(Bitmap.CompressFormat.WEBP,85,out)
+  return out.toByteArray()
+ }
  private fun decode(bytes:ByteArray):Bitmap?{
   val options=BitmapFactory.Options().apply{inJustDecodeBounds=true}
   BitmapFactory.decodeByteArray(bytes,0,bytes.size,options)
   require(options.outWidth in 1..4096 && options.outHeight in 1..4096)
   options.inJustDecodeBounds=false
   options.inSampleSize=1
-  while(maxOf(options.outWidth,options.outHeight)>128*options.inSampleSize)options.inSampleSize*=2
+  while(maxOf(options.outWidth,options.outHeight)>LOGO_THUMB_MAX*options.inSampleSize)options.inSampleSize*=2
   return BitmapFactory.decodeByteArray(bytes,0,bytes.size,options)
  }
 }

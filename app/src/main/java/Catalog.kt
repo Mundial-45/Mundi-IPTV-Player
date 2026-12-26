@@ -77,16 +77,31 @@ fun Main.showShelves(data:List<Shelf>){
   }
  }
  rail.setOnKeyListener{_,key,e->
-  if(enabled("cyclic") && e.action==KeyEvent.ACTION_DOWN){
-   if(key==KeyEvent.KEYCODE_DPAD_UP && rail.selectedItemPosition==0){rail.setSelection(data.lastIndex);return@setOnKeyListener true}
-   if(key==KeyEvent.KEYCODE_DPAD_DOWN && rail.selectedItemPosition==data.lastIndex){rail.setSelection(0);return@setOnKeyListener true}
+  if(e.action==KeyEvent.ACTION_DOWN){
+   val wrap=when(key){
+    KeyEvent.KEYCODE_DPAD_UP->wrapTarget(rail.selectedItemPosition, -1, data.size)
+    KeyEvent.KEYCODE_DPAD_DOWN->wrapTarget(rail.selectedItemPosition, 1, data.size)
+    else->null
+   }
+   if(wrap!=null){
+    rail.setSelection(wrap)
+    rail.post{rail.setSelection(wrap);rail.markFocusVisible()}
+    return@setOnKeyListener true
+   }
   }
   false
  }
  rail.setSelection(index)
+ rail.onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
+  override fun onItemSelected(parent:AdapterView<*>?,v:View?,i:Int,id:Long){
+   if(i in data.indices)selectedShelf=data[i]
+  }
+  override fun onNothingSelected(parent:AdapterView<*>?)=Unit
+ }
  rail.setOnItemClickListener{_,_,i,_->
   selectedShelf=data[i]
   page=0
+  catalogInside=true
   refresh()
  }
  if(keepRail){

@@ -93,7 +93,8 @@ fun Main.livePanel(history:Boolean=false){
      addView(ProgressBar(this@livePanel,null,android.R.attr.progressBarStyleHorizontal).apply{
       progressTintList=android.content.res.ColorStateList.valueOf(mint)
       isFocusable=false
-     },-1,dp(6))
+      tag="epg-progress"
+     },LinearLayout.LayoutParams(-1,dp(6)).apply{marginStart=dp(8);marginEnd=dp(8);topMargin=dp(2)})
     }
     val name=cell.getChildAt(0) as TextView
     val program=cell.getChildAt(1) as TextView
@@ -197,14 +198,32 @@ fun Main.livePanel(history:Boolean=false){
     zap(if(code==KeyEvent.KEYCODE_DPAD_LEFT || code==KeyEvent.KEYCODE_CHANNEL_DOWN)-1 else 1,reader)
    }
    true
+  }else if(code==KeyEvent.KEYCODE_BACK && guide.listHasFocus()){
+   if(event.action==KeyEvent.ACTION_UP){guide.leaveList();restoreLiveFocus()}
+   true
   }else if(code==KeyEvent.KEYCODE_BACK && choosing){
    if(event.action==KeyEvent.ACTION_UP)load(group)
    true
   }else if(event.action==KeyEvent.ACTION_DOWN && code in listOf(KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT,KeyEvent.KEYCODE_DPAD_UP,KeyEvent.KEYCODE_DPAD_DOWN)){
    val pane=livePane()
-   if(pane==NavPane.NONE || pane==NavPane.GUIDE){
+   if(pane==NavPane.NONE){
     restoreLiveFocus()
     return@setOnKeyListener true
+   }
+   if(pane==NavPane.GUIDE){
+    if(code==catalogStartKey() || code==KeyEvent.KEYCODE_BACK){
+     guide.leaveList()
+     restoreLiveFocus()
+    }
+    return@setOnKeyListener true
+   }
+   if((code==KeyEvent.KEYCODE_DPAD_UP || code==KeyEvent.KEYCODE_DPAD_DOWN) && pane in listOf(NavPane.CHANNELS,NavPane.CATEGORIES)){
+    val wrap=wrapTarget(channels.selectedItemPosition,if(code==KeyEvent.KEYCODE_DPAD_DOWN)1 else -1,channels.count)
+    if(wrap!=null){
+     channels.setSelection(wrap)
+     channels.post{channels.setSelection(wrap);channels.markFocusVisible()}
+     return@setOnKeyListener true
+    }
    }
    val start=code==catalogStartKey()
    val end=code==catalogEndKey()
@@ -216,6 +235,10 @@ fun Main.livePanel(history:Boolean=false){
      }
      NavPane.CHANNELS->{
       if(choosing)load(group)
+      true
+     }
+     NavPane.GUIDE->{
+      if(pane==NavPane.CHANNELS)guide.enterList()
       true
      }
      else->if(end && pane==NavPane.CHANNELS)true else false
