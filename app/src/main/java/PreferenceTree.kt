@@ -26,11 +26,11 @@ private val pagesCache=LangCache{buildMap<String,Page>{
  page("scale","Escala de vídeo|Video scale|Échelle vidéo|حجم الفيديو","aspect scale forceWide autoCrop cropLines grain !phone")
  page("media","Mediateca|Media library|Médiathèque|مكتبة الوسائط","syncLibrary resume askResume speed step vodBuffer previewSound !resume")
  page("guide",words[7],"!epgSources #50 syncGuide !reload !last #5 missing retention days pastGuide nextGuide timeSlots guidePreview guideOpacity shift window now next !clear")
- page("advanced","Ajustes avanzados|Extended settings|Réglages avancés|إعدادات متقدمة","#48 @manage @provider #33 !parent @backup pipHome @system @home @privacy #52")
+ page("advanced","Ajustes avanzados|Extended settings|Réglages avancés|إعدادات متقدمة","#48 @manage @provider #33 !parent @backup pipHome @system @home @privacy !update #52")
  page("manage","Gestionar canales|Manage channels|Gérer les chaînes|إدارة القنوات","@categories @channels #17 !unused")
  page("provider","Ajustes de proveedor|Provider settings|Réglages du fournisseur|إعدادات المزود","mergeGroups hideSD preferHD hideDelayed hideEvents unique !removeAffix !renameAffix fileLimit #5 #50 syncChannels syncLibrary syncGuide !refresh !reload")
  page("backup","Copia y restauración|Backup and restore|Sauvegarde et restauration|النسخ والاستعادة","#46 #47")
- page("system","Sistema|System|Système|النظام","shift navBar !agent !info !resetAll")
+ page("system","Sistema|System|Système|النظام","shift navBar !agent !info !update !resetAll")
  page("home","Pantalla principal|Main screen|Écran principal|الرئيسية","navPosition columnsHome hints !shortcut !refresh @modules start showIp portrait")
  page("modules","Módulos habilitados|Enabled modules|Modules actifs|الوحدات النشطة","moduleLive moduleGuide moduleVod moduleFav moduleRecent moduleResume moduleSources")
  page("privacy",sections[5],"history confirm !recent !resume")
@@ -54,7 +54,8 @@ private val actionsCache=LangCache{mapOf(
  "reload" to (words[12]+" XMLTV"),"clear" to (words[14]+" XMLTV"),
  "refresh" to (words[12]+" · "+words[5]),
  "unused" to tr("Limpiar datos huérfanos|Clean orphaned data|Nettoyer les données orphelines|مسح البيانات اليتيمة"),
- "recent" to (words[14]+" · "+words[3]),"resume" to (words[14]+" · "+words[42]))}
+ "recent" to (words[14]+" · "+words[3]),"resume" to (words[14]+" · "+words[42]),
+ "update" to updateActionLabel())}
 val actions get()=actionsCache.get()
 fun Main.settings(selected:Int=0){
  if(restricted()){parental{settings(selected)};return}
@@ -113,6 +114,7 @@ private fun Main.action(key:String,back:()->Unit){
   "wallpaper"->chooseBackground(back)
   "removeAffix","renameAffix","agent"->editValue(key,back)
   "info"->diagnostics()
+  "update"->checkAppUpdate(back)
   "parent"->parental()
   "restoreOrder","phone"->{
    val edit=prefs.edit()

@@ -17,6 +17,7 @@ class MundiApplication:Application(){
  override fun onCreate(){
   super.onCreate()
   AppLocale.apply(AppLocale.resolve(AppLocale.saved(this),AppLocale.deviceLocale()))
+  Thread({runCatching{cleanupInstalledUpdates(this)}},"update-cache").start()
  }
 }
 fun Main.chooseLanguage(back:()->Unit){

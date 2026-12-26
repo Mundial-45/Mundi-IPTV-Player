@@ -1,5 +1,13 @@
 # Guía de ajustes de Mundi IPTV Player
 
+## Actualizar la aplicación en 0.1.47
+
+En **Ajustes → Ajustes avanzados → Sistema → Actualizar aplicación** aparece la versión instalada y la edición, por ejemplo `v0.1.47 · Full` o `v0.1.47 · Lite`. La misma entrada está en **Ajustes avanzados**, junto a **Consultar versiones**.
+
+Pulsa OK para comprobar GitHub. Mundi indica si ya estás al día, si hay una versión nueva o si falló la red. Si hay actualización, muestra el número, el tamaño y un resumen. **Descargar e instalar** baja solo el APK de tu edición. Puedes cancelar. Nada se descarga ni se instala sin esa acción.
+
+En Android 8 o posterior, si el sistema pide permiso para instalar aplicaciones desconocidas, actívalo para Mundi IPTV Player y vuelve a pulsar **Instalar**. El archivo ya descargado se reutiliza.
+
 Abre **Ajustes** desde la barra o el menú del vídeo. Pulsa OK para seleccionar un valor o cambiar un interruptor. Atrás sube un nivel. El árbol reúne las preferencias de cada perfil, incluidas las asignaciones del mando. Consulta [los lectores internos](docs/LECTORES.md). Los apartados siguientes describen las funciones por tema.
 
 ## Catálogo
