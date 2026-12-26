@@ -1,5 +1,17 @@
 # Guía de ajustes de Mundi IPTV Player
 
+## TiVi, OttN y reproductor externo en 0.1.50
+
+En **Ajustes → Reproductor → Lector interno** y en el selector por canal aparecen **TiVi**, **OttN** y **Reproductor externo**. Los lectores anteriores no cambian de sitio.
+
+**TiVi** usa Media3 con `SurfaceView`, vídeo por MediaCodec y FFmpeg de NextLib solo para audio. En televisores, si el ecualizador está en Normal, intenta reproducción en túnel y, si el decodificador o el audio no arrancan, reabre el mismo canal sin túnel. El directo `.ts` pide al menos 5 s de búfer, arranca hacia 0,8 s y no persigue el borde en vivo. Si la imagen se congela unos 7 s, reabre el canal.
+
+**OttN** empieza igual, con MediaCodec primero. Si el hardware no abre o no muestra el canal, pasa solo a VLC en la edición completa o a Media3 por software en Lite.
+
+**Reproductor externo** abre el canal en otra aplicación de vídeo instalada, con el título y las cabeceras User-Agent y Referer cuando el reproductor las admite. Si no hay ninguna, Mundi lo indica y no cierra el catálogo.
+
+MPV, solo en la edición completa, empaqueta el `libc++_shared.so` de libmpv para que `libmpv.so` cargue también en `armeabi-v7a`. Si aún fallara el enlace nativo, el aviso incluye un fragmento del motivo.
+
 ## Directo HD, congelación y MPV en 0.1.49
 
 El directo `.ts` usa `SurfaceView` y un búfer más holgado para HD/FHD. Media3, Fast, Classic, Live+ y NextLib dejan MediaCodec primero; FFmpeg de NextLib entra si el hardware no abre el formato o si activas **Preferir vídeo por software**. Si la imagen se queda fija unos 7 segundos con el canal en marcha, Mundi reabre el mismo directo sin cambiar de emisora. MPV, solo en la edición completa, espera a su superficie y usa `mediacodec-copy`. En Lite, MPV sigue sin estar disponible.
@@ -14,7 +26,7 @@ En Directo, ← abre las categorías, → vuelve a los canales y ↑ desde la pr
 
 ## Actualizar la aplicación en 0.1.47
 
-En **Ajustes → Ajustes avanzados → Sistema → Actualizar aplicación** aparece la versión instalada y la edición, por ejemplo `v0.1.49 · Full` o `v0.1.49 · Lite`. La misma entrada está en **Ajustes avanzados**, junto a **Consultar versiones**.
+En **Ajustes → Ajustes avanzados → Sistema → Actualizar aplicación** aparece la versión instalada y la edición, por ejemplo `v0.1.50 · Full` o `v0.1.50 · Lite`. La misma entrada está en **Ajustes avanzados**, junto a **Consultar versiones**.
 
 Pulsa OK para comprobar GitHub. Mundi indica si ya estás al día, si hay una versión nueva o si falló la red. Si hay actualización, muestra el número, el tamaño y un resumen. **Descargar e instalar** baja solo el APK de tu edición. Puedes cancelar. Nada se descarga ni se instala sin esa acción.
 

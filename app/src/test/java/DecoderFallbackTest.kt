@@ -27,6 +27,8 @@ class DecoderFallbackTest {
  @Test fun ffmpegReadersEscalateToHardwareThenSoftwareWithoutLooping(){
   assertFalse(decoderPassPreferSoftware(NEXTLIB,false,0,false))
   assertTrue(decoderPassPreferSoftware(NEXTLIB,false,1,false))
+  assertFalse(decoderPassPreferSoftware(TIVI,false,1,true))
+  assertFalse(decoderPassPreferSoftware(TIVI,false,2,true))
   assertFalse(decoderPassForceHardware(CLASSIC,false,1))
   assertTrue(decoderPassPreferSoftware(CLASSIC,false,2,false))
   assertEquals(listOf(0,1,2),generateSequence(0){pass->nextDecoderPass(pass,4001)}.toList())

@@ -83,12 +83,17 @@ const val ADAPTIVE=5
 const val RESILIENT=6
 const val NEXTLIB=7
 const val MPV=8
-private val readerNamesCache=LangCache{listOf("Media3 · ExoPlayer","Android · MediaPlayer","VLC · LibVLC","Mundi Fast","Mundi Classic",auto+" · Mundi","Mundi Live+","NextLib · FFmpeg","MPV · libmpv")}
+const val TIVI=9
+const val OTTN=10
+const val EXTERNAL=11
+private val readerNamesCache=LangCache{listOf("Media3 · ExoPlayer","Android · MediaPlayer","VLC · LibVLC","Mundi Fast","Mundi Classic",auto+" · Mundi","Mundi Live+","NextLib · FFmpeg","MPV · libmpv","TiVi","OttN",externalPlayerTitle)}
 val readerNames get()=readerNamesCache.get()
+val externalPlayerTitle get()=tr("Reproductor externo|External player|Lecteur externe|مشغل خارجي")
 fun liteHidesReader(reader:Int)=reader==2 || reader==MPV
-val readerIds=(0..MPV).filter{!BuildConfig.LITE || !liteHidesReader(it)}
+val readerIds=(0..EXTERNAL).filter{!BuildConfig.LITE || !liteHidesReader(it)}
 fun dialogReader(engine:Int)=engine==1 || engine==2 || engine==MPV
-fun media3Reader(engine:Int)=engine==0 || engine==FAST || engine==CLASSIC || engine==ADAPTIVE || engine==RESILIENT || engine==NEXTLIB
+fun media3Reader(engine:Int)=engine==0 || engine==FAST || engine==CLASSIC || engine==ADAPTIVE || engine==RESILIENT || engine==NEXTLIB || engine==TIVI || engine==OTTN
+fun externalReader(engine:Int)=engine==EXTERNAL
 private val enginesCache=LangCache{readerIds.map{readerNames[it]}}
 val engines get()=enginesCache.get()
 fun storedChoice(key:String,index:Int)=when(key){

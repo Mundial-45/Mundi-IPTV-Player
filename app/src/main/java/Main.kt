@@ -10,6 +10,7 @@ import android.widget.*
 import androidx.media3.common.*
 import androidx.media3.datasource.*
 import androidx.media3.exoplayer.*
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.exoplayer.hls.HlsMediaSource
@@ -593,7 +594,10 @@ class Main:Activity() {
     val id=current
     if(id.isEmpty())prefs.edit().putInt("tone",i).apply()
     else scope.launch(Dispatchers.IO){db.exec("UPDATE media SET tone=? WHERE id=?",i,id)}
-    if(dsp!=null && player!=null && !cleanAudio && wasNeutral!=(next==presets.first())) reconfigureDsp()
+    if(activeReader==TIVI && player!=null && wasNeutral!=(next==presets.first())){
+     val id=current
+     if(id.isNotEmpty())play(id,forcedEngine=TIVI)
+    }else if(dsp!=null && player!=null && !cleanAudio && wasNeutral!=(next==presets.first())) reconfigureDsp()
    }
    if(i!=7)applyTone() else {
     val b=box()
@@ -724,6 +728,10 @@ class Main:Activity() {
  var watch:Job?=null
  var activeReader=0
  var decoderName=""
+ var lastMpvAbi=""
+ var tiviTunnelAllowed=true
+ var tiviTunnelingActive=false
+ var ottnSoftwareFallback=false
  private val streamClient by lazy{
   okhttp3.OkHttpClient.Builder()
    .followRedirects(true)
@@ -857,6 +865,20 @@ class Main:Activity() {
     }
     if(!sessionActive(session))return@launch
     val engine=if(archive!=null)0 else if(attempt>0 || decoderPass>0)forcedEngine?:activeReader else if(enabled("fixedReader") && forcedEngine==null && prefs.contains("opt.engine"))readerIds[opt("engine")] else resolveReader(forcedEngine,if(enabled("rememberEngine"))prefs.getInt("reader.$id",-1) else -1,info[6].toInt(),readerIds[opt("engine")])
+    if(id!=current){
+     tiviTunnelAllowed=true
+     ottnSoftwareFallback=false
+    }
+    if(externalReader(engine)){
+     if(id!=current && !previewOnly){
+      video.setKeepContentOnPlayerReset(false)
+      video.player=null
+     }
+     release()
+     playbackJob=null
+     externalPlayback(id)
+     return@launch
+    }
     if(dialogReader(engine)){
       if(id!=current && !previewOnly){
        video.setKeepContentOnPlayerReset(false)
@@ -889,8 +911,10 @@ class Main:Activity() {
     val low=manager.isLowRamDevice || ram.totalMem<=2147483648L
     val selectedBuffer=bufferSeconds[if(movieItem && opt("vodBuffer")!=0)opt("vodBuffer") else opt("buffer")]
     val buffer=if(liveItem)liveBufferSeconds(selectedBuffer,low) else selectedBuffer.takeIf{it>0}?:if(low)8 else 12
-    val clean=enabled("clean") || attempt>0
-    val passPrefer=preferSoftware || decoderPassPreferSoftware(engine,enabled("softAudio"),decoderPass,preferSoftware)
+    val toneChoice=tone(info[5].toInt().takeIf{it>=0}?:prefs.getInt("tone",0))
+    val clean=tiviDspBypass(engine,toneChoice==presets.first(),enabled("clean") || attempt>0)
+    val ottnSoft=engine==OTTN && ottnSoftwareFallback
+    val passPrefer=preferSoftware || ottnSoft || decoderPassPreferSoftware(engine,enabled("softAudio"),decoderPass,preferSoftware || ottnSoft)
     val nextKey=PlayerReuseKey(engine,clean,passPrefer,enabled("software"),enabled("softAudio"),true,opt("buffer"),opt("vodBuffer"),opt("step"),movieItem,enabled("listenOff"),liveItem,archive!=null)
     val reuse=canReuseLivePlayer(playerKey,nextKey,attempt,player!=null && video.player===player,player?.playerError!=null)
     val agent=info[1].ifBlank{prefs.getString("agent","").orEmpty().ifBlank{"Mundi/0.1"}}
@@ -898,7 +922,6 @@ class Main:Activity() {
     val extractors=liveExtractors()
     val factory=DefaultMediaSourceFactory(DefaultDataSource.Factory(this@Main,http),extractors)
     val link=archive?:info[0]
-    val toneChoice=tone(info[5].toInt().takeIf{it>=0}?:prefs.getInt("tone",0))
     if(!reuse){
      if(id!=current && !previewOnly){
       video.setKeepContentOnPlayerReset(false)
@@ -930,18 +953,24 @@ class Main:Activity() {
      existing
     }else{
      val dsp=if(clean)null else Dsp().also{it.tone=toneChoice;activeDsp=it}
-     val renderer=if(clean)
-      io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory(this@Main)
-     else NextRender(this@Main,dsp!!)
+     val renderer=when {
+      engine==TIVI -> TiviRender(this@Main,dsp)
+      clean -> io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory(this@Main)
+      else -> NextRender(this@Main,dsp!!)
+     }
      renderer.setEnableDecoderFallback(media3DecoderFallback(enabled("fallback"),attempt))
      if(android.os.Build.VERSION.SDK_INT<29)renderer.forceDisableMediaCodecAsynchronousQueueing()
      val audioSoft=enabled("softAudio") || decoderPassSoftwareCodecs(decoderPass)
-     val videoSoft=passPrefer || enabled("software") || decoderPassSoftwareCodecs(decoderPass)
-     renderer.setExtensionRendererMode(media3ExtensionRendererMode(engine,enabled("softAudio"),videoSoft,decoderPassForceHardware(engine,enabled("softAudio"),decoderPass)))
-     if(videoSoft || audioSoft){
+     val videoSoft=!tiviHardwareVideoOnly(engine) && (passPrefer || enabled("software") || decoderPassSoftwareCodecs(decoderPass))
+     renderer.setExtensionRendererMode(media3ExtensionRendererMode(engine,enabled("softAudio"),videoSoft,decoderPassForceHardware(engine,enabled("softAudio"),decoderPass) || tiviHardwareVideoOnly(engine)))
+     if(tiviHardwareVideoOnly(engine) || videoSoft || audioSoft){
       renderer.setMediaCodecSelector(MediaCodecSelector{mime,secure,tunnel->
        val codecs=MediaCodecSelector.DEFAULT.getDecoderInfos(mime,secure,tunnel)
-       if((videoSoft && mime.startsWith("video/")) || (audioSoft && mime.startsWith("audio/")))codecs.sortedByDescending{it.softwareOnly} else codecs
+       when {
+        tiviHardwareVideoOnly(engine) && mime.startsWith("video/") -> codecs.filter{!it.softwareOnly}
+        (videoSoft && mime.startsWith("video/")) || (audioSoft && mime.startsWith("audio/")) -> codecs.sortedByDescending{it.softwareOnly}
+        else -> codecs
+       }
       })
      }
      val step=seekSteps[opt("step")]*1000L
@@ -951,7 +980,12 @@ class Main:Activity() {
       .setTargetBufferBytes(plan.targetBufferBytes)
       .setPrioritizeTimeOverSizeThresholds(true)
      if(plan.live)load.setBackBuffer(0,false)
+     val selector=DefaultTrackSelector(this@Main)
+     val tv=packageManager.hasSystemFeature("android.software.leanback")
+     tiviTunnelingActive=tiviTunnelingWanted(engine,tv,clean,tiviTunnelAllowed)
+     selector.parameters=selector.buildUponParameters().setTunnelingEnabled(tiviTunnelingActive).build()
      val created=ExoPlayer.Builder(this@Main,renderer)
+      .setTrackSelector(selector)
       .setSeekBackIncrementMs(step).setSeekForwardIncrementMs(step).setMediaSourceFactory(factory)
       .setLoadControl(load.build()).build()
      player=created
@@ -972,7 +1006,14 @@ class Main:Activity() {
     p.addAnalyticsListener(analytics)
     configurePlayer()
     if(clean || !packageManager.hasSystemFeature("android.software.leanback")){
-     p.trackSelectionParameters=p.trackSelectionParameters.buildUpon()
+     val selector=p.trackSelector as? DefaultTrackSelector
+     if(selector!=null){
+      selector.parameters=selector.buildUponParameters()
+       .setMaxAudioChannelCount(2)
+       .setPreferredAudioMimeTypes(MimeTypes.AUDIO_AAC,MimeTypes.AUDIO_MPEG)
+       .setTunnelingEnabled(tiviTunnelingActive)
+       .build()
+     }else p.trackSelectionParameters=p.trackSelectionParameters.buildUpon()
       .setMaxAudioChannelCount(2)
       .setPreferredAudioMimeTypes(MimeTypes.AUDIO_AAC,MimeTypes.AUDIO_MPEG)
       .build()
@@ -1012,7 +1053,33 @@ class Main:Activity() {
        p.play()
        return
       }
-      val nextPass=nextDecoderPass(decoderPass,error.errorCode)
+      if(engine==TIVI && tiviTunnelAllowed && tunnelingInitFailure(error.errorCode) &&
+         tiviTunnelingActive){
+       tiviTunnelAllowed=false
+       watch?.cancel()
+       reconnect?.cancel()
+       firstFrameJob?.cancel()
+       release()
+       reviveVideoSurface(true)
+       play(id,archive,attempt,false,resumeAt,engine,previewOnly,mark,0)
+       return
+      }
+      if(engine==OTTN && !ottnSoftwareFallback && (!started || decoderOrSinkFailure(error.errorCode))){
+       watch?.cancel()
+       reconnect?.cancel()
+       firstFrameJob?.cancel()
+       release()
+       reviveVideoSurface(true)
+       if(BuildConfig.LITE){
+        ottnSoftwareFallback=true
+        play(id,archive,attempt,true,resumeAt,OTTN,previewOnly,mark,1)
+       }else{
+        message(readerNames[OTTN]+" → "+readerNames[2])
+        play(id,archive,attempt,false,resumeAt,2,previewOnly,mark,0)
+       }
+       return
+      }
+      val nextPass=if(engine==TIVI)null else nextDecoderPass(decoderPass,error.errorCode)
       if(nextPass!=null){
        watch?.cancel()
        reconnect?.cancel()
@@ -1081,7 +1148,26 @@ class Main:Activity() {
    rebindVideoSurface(p)
    delay(1500)
    if(!sessionActive(session) || player!==p || firstFrameRendered)return@launch
-   val nextPass=nextDecoderPass(decoderPass,4001)
+   if(engine==OTTN && !ottnSoftwareFallback){
+    release()
+    reviveVideoSurface(true)
+    if(BuildConfig.LITE){
+     ottnSoftwareFallback=true
+     play(id,archive,attempt,true,null,OTTN,previewOnly,mark,1)
+    }else{
+     message(readerNames[OTTN]+" → "+readerNames[2])
+     play(id,archive,attempt,false,null,2,previewOnly,mark,0)
+    }
+    return@launch
+   }
+   if(engine==TIVI && tiviTunnelingActive){
+    tiviTunnelAllowed=false
+    release()
+    reviveVideoSurface(true)
+    play(id,archive,attempt,false,null,TIVI,previewOnly,mark,0)
+    return@launch
+   }
+   val nextPass=if(engine==TIVI)null else nextDecoderPass(decoderPass,4001)
    if(nextPass!=null){
     release()
     reviveVideoSurface(true)

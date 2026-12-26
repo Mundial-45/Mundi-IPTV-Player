@@ -65,7 +65,7 @@ fun enginePrefersFfmpeg(engine:Int,softAudio:Boolean)=false
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun media3ExtensionRendererMode(engine:Int,softAudio:Boolean,preferSoftware:Boolean,forceHardware:Boolean=false)=
- if(forceHardware || !preferSoftware)
+ if(engine==TIVI || forceHardware || !preferSoftware)
   androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
  else
   androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
@@ -78,8 +78,22 @@ fun nextDecoderPass(pass:Int,errorCode:Int):Int? {
 }
 
 fun decoderPassPreferSoftware(engine:Int,softAudio:Boolean,pass:Int,userPreferSoftware:Boolean):Boolean {
+ if(engine==TIVI) return false
  if(userPreferSoftware || pass>=DECODER_PASS_LIMIT) return true
  return pass>0
+}
+
+fun tiviHardwareVideoOnly(engine:Int)=engine==TIVI
+fun tiviDspBypass(engine:Int,toneNeutral:Boolean,clean:Boolean)=clean || (engine==TIVI && toneNeutral)
+fun tiviTunnelingWanted(engine:Int,tv:Boolean,dspBypass:Boolean,tunnelAllowed:Boolean)=
+ engine==TIVI && tv && dspBypass && tunnelAllowed
+fun tunnelingInitFailure(errorCode:Int)=decoderInitFailure(errorCode) || errorCode in 5001..5004
+fun ottnHardwareFirst(engine:Int,softwareFallback:Boolean)=engine==OTTN && !softwareFallback
+fun ottnFallbackEngine(lite:Boolean)=if(lite)OTTN else 2
+fun mpvAbiNotice(lite:Boolean,detail:String?):String {
+ if(lite)return mpvLiteNotice
+ val hint=detail?.replace('\n',' ')?.trim().orEmpty().take(60)
+ return if(hint.isBlank())"MPV · ABI" else "MPV · ABI · $hint"
 }
 
 fun decoderPassForceHardware(engine:Int,softAudio:Boolean,pass:Int)=false
@@ -145,7 +159,7 @@ data class LoadPlan(
 fun loadPlan(live:Boolean,fast:Boolean,engine:Int,bufferSeconds:Int,lowRam:Boolean):LoadPlan {
  val playback=when {
   !live -> 900
-  engine==FAST -> 800
+  engine==FAST || engine==TIVI -> 800
   else -> 1000
  }
  val rebuffer=when {

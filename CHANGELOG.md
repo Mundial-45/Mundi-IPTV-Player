@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.50 · Añade los lectores TiVi, OttN y Reproductor externo. TiVi usa MediaCodec, SurfaceView y túnel con respaldo. OttN pasa a VLC o a Media3 por software si el hardware no abre el canal. MPV conserva el libc++ de libmpv para cargar en armeabi-v7a.
 - 0.1.49 · El directo HD usa SurfaceView, búfer más holgado y MediaCodec primero. Si la imagen se congela unos 7 s, el canal se reabre solo. MPV espera a la superficie antes de cargar el `.ts`.
 - 0.1.48 · El mando muestra siempre el foco al pasar entre categorías, canales y botones laterales. En Directo, A continuación queda abajo y más compacto, sin quitar el foco de la lista.
 - 0.1.47 · Desde Ajustes se puede comprobar si hay una versión nueva en GitHub, descargar el APK de la edición instalada e iniciar la instalación. No se descarga ni se instala nada sin esa acción.

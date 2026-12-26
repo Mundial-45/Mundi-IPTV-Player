@@ -90,7 +90,18 @@ fun Main.configurePlayer(){
  video.resizeMode=if(enabled("forceWide"))androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL else aspectModes[opt("aspect")]
  video.keepScreenOn=enabled("keep")
  val cc=opt("cc")
- p.trackSelectionParameters=p.trackSelectionParameters.buildUpon()
+ val selector=p.trackSelector as? androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+ if(selector!=null){
+  selector.parameters=selector.buildUponParameters()
+   .setForceLowestBitrate(opt("bitrate")==1)
+   .setForceHighestSupportedBitrate(opt("bitrate")==2)
+   .setMaxVideoSize(Int.MAX_VALUE,heights[opt("max")])
+   .setPreferredAudioLanguage(codes[opt("audioLang")])
+   .setPreferredTextLanguage(codes.getOrNull(cc))
+   .setTrackTypeDisabled(C.TRACK_TYPE_TEXT,cc==languages.size)
+   .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO,enabled("mono"))
+   .setTunnelingEnabled(tiviTunnelingActive).build()
+ }else p.trackSelectionParameters=p.trackSelectionParameters.buildUpon()
   .setForceLowestBitrate(opt("bitrate")==1)
   .setForceHighestSupportedBitrate(opt("bitrate")==2)
   .setMaxVideoSize(Int.MAX_VALUE,heights[opt("max")])
