@@ -24,15 +24,16 @@ fun Library.shelves(movie:Boolean,guard:String,merge:Boolean=false):List<Shelf>{
 }
 
 fun Main.card(active:Boolean=false,light:Boolean=false):StateListDrawable{
- fun fill(hex:String)=GradientDrawable().apply{
+ fun fill(hex:String,stroke:Boolean=false)=GradientDrawable().apply{
   setColor(Color.parseColor(hex))
-  if(hex=="#1762AB" && enabled("focusLight"))setStroke(dp(2),mint)
+  if(stroke)setStroke(dp(if(enabled("focusLight"))3 else 2),mint)
   cornerRadius=dp(7).toFloat()
  }
  return StateListDrawable().apply{
-  addState(intArrayOf(android.R.attr.state_pressed),fill("#08726A"))
-  addState(intArrayOf(android.R.attr.state_focused),fill("#1762AB"))
-  addState(intArrayOf(android.R.attr.state_selected),fill("#1762AB"))
+  addState(intArrayOf(android.R.attr.state_pressed),fill("#08726A",true))
+  addState(intArrayOf(android.R.attr.state_focused),fill("#1E7FE0",true))
+  addState(intArrayOf(android.R.attr.state_activated,android.R.attr.state_selected),fill("#1E7FE0",true))
+  addState(intArrayOf(android.R.attr.state_selected),fill("#1A4F86"))
   addState(intArrayOf(),fill(if(active)"#08675E" else if(light)"#E2EBF4" else "#14253D"))
  }
 }
@@ -43,8 +44,8 @@ fun Main.paintCell(view:TextView,active:Boolean){
  val shadow=opt("shadow")
  if(shadow==0)view.setShadowLayer(0f,0f,0f,0) else view.setShadowLayer(shadow*1.5f,1f,1f,Color.BLACK)
  val foreground=if(light && !active)Color.BLACK else listOf(Color.WHITE,Color.LTGRAY,0xffffdb76.toInt(),0xff85eed2.toInt(),0xff9edbff.toInt())[opt("textColor")]
- view.setTextColor(ColorStateList(arrayOf(intArrayOf(android.R.attr.state_selected),intArrayOf(android.R.attr.state_pressed),intArrayOf()),
-  intArrayOf(Color.WHITE,Color.WHITE,foreground)))
+ view.setTextColor(ColorStateList(arrayOf(intArrayOf(android.R.attr.state_focused),intArrayOf(android.R.attr.state_selected),intArrayOf(android.R.attr.state_pressed),intArrayOf()),
+  intArrayOf(Color.WHITE,Color.WHITE,Color.WHITE,foreground)))
 }
 
 fun Main.showShelves(data:List<Shelf>){
@@ -55,6 +56,7 @@ fun Main.showShelves(data:List<Shelf>){
   return
  }
  rail.visibility=View.VISIBLE
+ val keepRail=rail.hasFocus()
  val previous=selectedShelf
  val index=data.indexOfFirst{it.source==previous?.source && it.category==previous.category}.coerceAtLeast(0)
  selectedShelf=data[index]
@@ -70,6 +72,7 @@ fun Main.showShelves(data:List<Shelf>){
     gravity=Gravity.CENTER_VERTICAL
     setPadding(dp(10),dp(10),dp(6),dp(10))
     paintCell(this,i==index)
+    isActivated=rail.hasFocus()
    }
   }
  }
@@ -86,11 +89,17 @@ fun Main.showShelves(data:List<Shelf>){
   page=0
   refresh()
  }
+ if(keepRail){
+  rail.requestFocus()
+  rail.setSelection(index)
+  rail.markFocusVisible()
+ }
 }
 
 fun Main.tab(label:String,action:()->Unit)=button(label,action).apply{
  setTextColor(Color.WHITE)
  background=card()
+ isFocusable=true
  minWidth=0
  minimumWidth=0
  setPadding(dp(15),0,dp(15),0)

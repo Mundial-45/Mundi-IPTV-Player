@@ -10,12 +10,12 @@ internal val Main.catalogZoom get()=listOf(1f,.85f,1.15f,1.3f)[opt("catalogZoom"
 internal fun Main.leftBar()=opt("navPosition")==1 || opt("navPosition")==0 && resources.configuration.screenWidthDp>=700
 internal fun Main.installTabs(body:LinearLayout){
  if(leftBar()){
-  body.addView(ScrollView(this).apply{addView(tabs)},LinearLayout.LayoutParams(dp(64),-1).apply{marginEnd=dp(8)})
+  body.addView(ScrollView(this).apply{allowChildFocusOnly();addView(tabs)},LinearLayout.LayoutParams(dp(64),-1).apply{marginEnd=dp(8)})
  }else if(opt("navPosition")==2){
   val grid=GridLayout(this).apply{columnCount=opt("columnsHome")+3}
   tabs=grid
-  panel.addView(ScrollView(this).apply{addView(grid)},LinearLayout.LayoutParams(-1,dp(104)))
- }else panel.addView(HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;addView(tabs)},1)
+  panel.addView(ScrollView(this).apply{allowChildFocusOnly();addView(grid)},LinearLayout.LayoutParams(-1,dp(104)))
+ }else panel.addView(HorizontalScrollView(this).apply{allowChildFocusOnly();isHorizontalScrollBarEnabled=false;addView(tabs)},1)
 }
 internal fun Main.finishTabs(){
  val app=prefs.getString("shortcut",null)
