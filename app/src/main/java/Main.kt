@@ -213,7 +213,7 @@ class Main:Activity() {
   }
   mode=listOf(0,1,2,3,42)[opt("start")]
   val root=FrameLayout(this)
-  video=PlayerView(this)
+  video=layoutInflater.inflate(R.layout.live_player,null) as PlayerView
   video.setKeepContentOnPlayerReset(false)
   video.setShutterBackgroundColor(Color.BLACK)
   video.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
@@ -752,10 +752,20 @@ class Main:Activity() {
  }
  private fun liveExtractors()=DefaultExtractorsFactory()
   .setTsExtractorFlags(tsExtractorFlags())
+  .setTsExtractorTimestampSearchBytes(tsTimestampSearchBytes())
   .setConstantBitrateSeekingEnabled(true)
+ private fun liveItem(link:String)=MediaItem.Builder().setUri(link).apply{
+  if(hlsHint(link))setMimeType(MimeTypes.APPLICATION_M3U8)
+  setLiveConfiguration(
+   MediaItem.LiveConfiguration.Builder()
+    .setMinPlaybackSpeed(1f)
+    .setMaxPlaybackSpeed(1f)
+    .build()
+  )
+ }.build()
  private fun mediaSourceFor(link:String,http:HttpDataSource.Factory,extractors:DefaultExtractorsFactory):MediaSource{
   val data=DefaultDataSource.Factory(this,http)
-  val item=MediaItem.Builder().setUri(link).apply{if(hlsHint(link))setMimeType(MimeTypes.APPLICATION_M3U8)}.build()
+  val item=liveItem(link)
   return if(hlsHint(link)) HlsMediaSource.Factory(data).setAllowChunklessPreparation(true).createMediaSource(item)
   else DefaultMediaSourceFactory(data,extractors).createMediaSource(item)
  }
@@ -877,7 +887,8 @@ class Main:Activity() {
     val manager=getSystemService(ActivityManager::class.java)
     val ram=ActivityManager.MemoryInfo().also(manager::getMemoryInfo)
     val low=manager.isLowRamDevice || ram.totalMem<=2147483648L
-    val buffer=bufferSeconds[if(movieItem && opt("vodBuffer")!=0)opt("vodBuffer") else opt("buffer")].takeIf{it>0}?:if(low)8 else 12
+    val selectedBuffer=bufferSeconds[if(movieItem && opt("vodBuffer")!=0)opt("vodBuffer") else opt("buffer")]
+    val buffer=if(liveItem)liveBufferSeconds(selectedBuffer,low) else selectedBuffer.takeIf{it>0}?:if(low)8 else 12
     val clean=enabled("clean") || attempt>0
     val passPrefer=preferSoftware || decoderPassPreferSoftware(engine,enabled("softAudio"),decoderPass,preferSoftware)
     val nextKey=PlayerReuseKey(engine,clean,passPrefer,enabled("software"),enabled("softAudio"),true,opt("buffer"),opt("vodBuffer"),opt("step"),movieItem,enabled("listenOff"),liveItem,archive!=null)
@@ -922,11 +933,11 @@ class Main:Activity() {
      val renderer=if(clean)
       io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory(this@Main)
      else NextRender(this@Main,dsp!!)
-     renderer.setExtensionRendererMode(media3ExtensionRendererMode(engine,enabled("softAudio"),passPrefer,decoderPassForceHardware(engine,enabled("softAudio"),decoderPass)))
      renderer.setEnableDecoderFallback(media3DecoderFallback(enabled("fallback"),attempt))
      if(android.os.Build.VERSION.SDK_INT<29)renderer.forceDisableMediaCodecAsynchronousQueueing()
      val audioSoft=enabled("softAudio") || decoderPassSoftwareCodecs(decoderPass)
      val videoSoft=passPrefer || enabled("software") || decoderPassSoftwareCodecs(decoderPass)
+     renderer.setExtensionRendererMode(media3ExtensionRendererMode(engine,enabled("softAudio"),videoSoft,decoderPassForceHardware(engine,enabled("softAudio"),decoderPass)))
      if(videoSoft || audioSoft){
       renderer.setMediaCodecSelector(MediaCodecSelector{mime,secure,tunnel->
        val codecs=MediaCodecSelector.DEFAULT.getDecoderInfos(mime,secure,tunnel)
@@ -996,7 +1007,7 @@ class Main:Activity() {
       }
       if(error.errorCode==PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED && allowHlsContainerFallback(link,started,triedHls)){
        triedHls=true
-       p.setMediaItem(MediaItem.Builder().setUri(link).setMimeType(MimeTypes.APPLICATION_M3U8).build())
+       p.setMediaItem(liveItem(link).buildUpon().setMimeType(MimeTypes.APPLICATION_M3U8).build())
        p.prepare()
        p.play()
        return
@@ -1083,11 +1094,14 @@ class Main:Activity() {
   watch=scope.launch{
    val start=SystemClock.elapsedRealtime()
    var ready=false
-   val check=FrameWatch(listOf(5,10,15,30)[opt("stall")])
+   var ticks=0
+   val check=FrameWatch(listOf(10,20,30,60)[opt("stall")],(LIVE_FREEZE_MS/LIVE_FREEZE_TICK_MS).toInt())
+   val freeze=FreezeWatch()
    while(player===p && sessionActive(session)){
-    delay(2000)
+    delay(LIVE_FREEZE_TICK_MS)
     if(player!==p || !sessionActive(session))break
-    showQuality()
+    ticks++
+    if(ticks%2==0)showQuality()
     val buffering=p.playbackState==Player.STATE_BUFFERING
     if(p.playbackState==Player.STATE_READY)ready=true
     if(!ready && buffering && p.playWhenReady && !movie && archive==null && attempt==0 &&
@@ -1101,10 +1115,16 @@ class Main:Activity() {
     val counters=p.videoDecoderCounters
     counters?.ensureUpdated()
     val frames=counters?.renderedOutputBufferCount?:0
+    val video=p.videoFormat!=null && !listening && !enabled("mono")
     val active=p.playWhenReady && p.playbackSuppressionReason==Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
      (buffering || p.playbackState==Player.STATE_READY)
-    if(check.tick(active,buffering,p.videoFormat!=null && !listening && !enabled("mono"),frames)){
+    if(check.tick(active,buffering,video,frames)){
      recover(p,id,archive,attempt,software || !buffering,if(buffering)"BUFFER" else "VIDEO",decoderPass)
+     break
+    }
+    if(!movie && archive==null && ready && !buffering && video &&
+       freeze.tick(SystemClock.elapsedRealtime(),active,false,freezeProgressToken(frames.toLong(),p.currentPosition))){
+     recover(p,id,archive,attempt,software,"VIDEO",decoderPass)
      break
     }
    }

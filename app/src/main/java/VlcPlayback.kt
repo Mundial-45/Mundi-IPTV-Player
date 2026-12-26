@@ -87,10 +87,12 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
    bindGestures(output,output,dialog)
    dialog.spinner=spinner
    container.addView(spinner,FrameLayout.LayoutParams(-2,-2,Gravity.CENTER))
+   val manager=getSystemService(android.app.ActivityManager::class.java)
+   val ram=android.app.ActivityManager.MemoryInfo().also(manager::getMemoryInfo)
+   val low=manager.isLowRamDevice || ram.totalMem<=2147483648L
    val cache=bufferSeconds[opt(if(isMovie && opt("vodBuffer")!=0)"vodBuffer" else "buffer")]
-   val args=arrayListOf("--quiet","--network-caching=${if(cache==0)1500 else cache*1000}")
-   if(opt("vlcQuality")==1)args.add("--avcodec-skiploopfilter=4")
-   if(opt("vlcQuality")==2)args.add("--avcodec-skiploopfilter=0")
+   val cacheMs=vlcCacheMs(cache,!isMovie,low)
+   val args=ArrayList(vlcLiveOptions(cacheMs,!isMovie,enabled("software") || attempt>0,opt("vlcQuality")))
    val lib=LibVLC(applicationContext,args)
    core=lib
    val ua=row[1].ifBlank{prefs.getString("agent","").orEmpty().ifBlank{"Mundi/0.1"}}
@@ -157,7 +159,10 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
    p.attachViews(output,null,true,false)
    val recovery=if(isMovie)null else LiveRecovery(this@vlcPlayback,dialog,id,attempt)
    var paused=false
-   recovery?.monitor({paused},{position})
+   recovery?.monitor({paused},{
+    val pictures=runCatching{p.media?.stats?.displayedPictures?.toLong()?:-1L}.getOrDefault(-1L)
+    if(pictures>0)pictures else position
+   })
    var first=true
    p.setEventListener{event->
     if(liveSession())when(event.type){
@@ -187,6 +192,12 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
    val media=Media(lib,uri)
    try{
     media.setHWDecoderEnabled(!enabled("software") && attempt==0,false)
+    media.addOption(":network-caching=$cacheMs")
+    media.addOption(":live-caching=$cacheMs")
+    media.addOption(":clock-jitter=0")
+    media.addOption(":clock-synchro=0")
+    media.addOption(":no-skip-frames")
+    media.addOption(":no-drop-late-frames")
     if(row[2].isNotBlank() && !row[2].any{it.isISOControl()})media.addOption(":http-referrer="+row[2])
     p.media=media
    }finally{media.release()}

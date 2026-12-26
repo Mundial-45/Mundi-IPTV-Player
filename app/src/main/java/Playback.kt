@@ -1,15 +1,41 @@
 package com.mundi.iptvplayer
 
+const val LIVE_FREEZE_MS=7000L
+const val LIVE_FREEZE_TICK_MS=1000L
+
 // Count consecutive stalled intervals, ignoring pauses, audio-only and suppressed playback.
-class FrameWatch(private val bufferingTicks:Int=10) {
+class FrameWatch(private val bufferingTicks:Int=10, private val freezeTicks:Int=7) {
  private var lastFrames=-1
  private var stalled=0
  fun tick(active:Boolean,buffering:Boolean,video:Boolean,frames:Int):Boolean{
   if(!active || (!video && !buffering) || frames!=lastFrames)stalled=0 else stalled++
   lastFrames=frames
-  return stalled>=if(buffering)bufferingTicks else 5
+  return stalled>=if(buffering)bufferingTicks else freezeTicks
  }
 }
+
+class FreezeWatch(private val timeoutMs:Long=LIVE_FREEZE_MS) {
+ private var lastToken=Long.MIN_VALUE
+ private var changedAt=0L
+ private var armed=false
+ fun tick(now:Long,active:Boolean,paused:Boolean,token:Long):Boolean {
+  if(!active || paused){
+   armed=false
+   lastToken=token
+   changedAt=now
+   return false
+  }
+  if(!armed || token!=lastToken){
+   armed=true
+   lastToken=token
+   changedAt=now
+   return false
+  }
+  return now-changedAt>=timeoutMs
+ }
+}
+
+fun freezeProgressToken(frames:Long,positionMs:Long)=if(frames>=0)frames else positionMs
 
 fun hlsHint(link:String):Boolean {
  val path=link.substringBefore('?').lowercase()
@@ -35,16 +61,14 @@ const val DECODER_PASS_LIMIT=2
 const val FIRST_FRAME_TIMEOUT_MS=3000L
 const val RELEASE_WAIT_MS=2500L
 
-fun enginePrefersFfmpeg(engine:Int,softAudio:Boolean)=engine==NEXTLIB || engine==CLASSIC || softAudio
+fun enginePrefersFfmpeg(engine:Int,softAudio:Boolean)=false
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun media3ExtensionRendererMode(engine:Int,softAudio:Boolean,preferSoftware:Boolean,forceHardware:Boolean=false)=
- if(forceHardware)
+ if(forceHardware || !preferSoftware)
   androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
- else if(enginePrefersFfmpeg(engine,softAudio) || preferSoftware)
-  androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
  else
-  androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
+  androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
 
 fun media3DecoderFallback(fallback:Boolean,attempt:Int)=true
 
@@ -55,12 +79,10 @@ fun nextDecoderPass(pass:Int,errorCode:Int):Int? {
 
 fun decoderPassPreferSoftware(engine:Int,softAudio:Boolean,pass:Int,userPreferSoftware:Boolean):Boolean {
  if(userPreferSoftware || pass>=DECODER_PASS_LIMIT) return true
- if(pass<=0) return enginePrefersFfmpeg(engine,softAudio)
- return !enginePrefersFfmpeg(engine,softAudio)
+ return pass>0
 }
 
-fun decoderPassForceHardware(engine:Int,softAudio:Boolean,pass:Int)=
- pass==1 && enginePrefersFfmpeg(engine,softAudio)
+fun decoderPassForceHardware(engine:Int,softAudio:Boolean,pass:Int)=false
 
 fun decoderPassSoftwareCodecs(pass:Int)=pass>=DECODER_PASS_LIMIT
 
@@ -123,21 +145,56 @@ data class LoadPlan(
 fun loadPlan(live:Boolean,fast:Boolean,engine:Int,bufferSeconds:Int,lowRam:Boolean):LoadPlan {
  val playback=when {
   !live -> 900
-  engine==FAST -> 200
-  else -> 250
+  engine==FAST -> 800
+  else -> 1000
  }
  val rebuffer=when {
   !live -> if(fast) 1200 else 2000
-  fast || engine==FAST -> 1000
-  else -> 1500
+  else -> 2500
  }
- val min=maxOf(if(live) 2000 else 3000, playback, rebuffer)
- val max=(bufferSeconds*1000).coerceAtLeast(min)
- return LoadPlan(min,max,playback,rebuffer,(if(lowRam)10 else 16)*1024*1024,live)
+ val min=maxOf(if(live) 5000 else 3000, playback, rebuffer)
+ val requested=(bufferSeconds*1000).coerceAtLeast(min)
+ val max=if(live) requested.coerceAtLeast(if(lowRam)12000 else 16000) else requested
+ val bytes=(if(lowRam)12 else 20)*1024*1024
+ return LoadPlan(min,max,playback,rebuffer,bytes,live)
 }
+
+fun liveBufferSeconds(selected:Int,lowRam:Boolean)=if(selected>0)selected else if(lowRam)12 else 16
+
+fun vlcCacheMs(bufferSeconds:Int,live:Boolean,lowRam:Boolean):Int {
+ val seconds=if(live)liveBufferSeconds(bufferSeconds,lowRam) else bufferSeconds.coerceAtLeast(if(lowRam)8 else 12)
+ return (seconds*1000).coerceAtLeast(if(live)3000 else 1500)
+}
+
+fun vlcLiveOptions(cacheMs:Int,live:Boolean,software:Boolean,speedMode:Int):List<String> {
+ val cache=cacheMs.coerceAtLeast(if(live)3000 else 1500)
+ val args=arrayListOf(
+  "--quiet",
+  "--network-caching=$cache",
+  "--live-caching=$cache",
+  "--file-caching=$cache",
+  "--clock-jitter=0",
+  "--clock-synchro=0",
+  "--no-drop-late-frames",
+  "--no-skip-frames",
+  "--avcodec-hw=${if(software)"none" else "any"}"
+ )
+ if(speedMode==1)args.add("--avcodec-skiploopfilter=4")
+ if(speedMode==2)args.add("--avcodec-skiploopfilter=0")
+ return args
+}
+
+fun mpvHwdec(software:Boolean,attempt:Int)=if(software || attempt>0)"no" else "mediacodec-copy,mediacodec"
+
+fun mpvCacheSeconds(bufferSeconds:Int,live:Boolean,lowRam:Boolean)=
+ if(live)liveBufferSeconds(bufferSeconds,lowRam) else bufferSeconds.coerceAtLeast(if(lowRam)8 else 12)
+
+fun mpvCanLoad(surfaceReady:Boolean,alreadyLoaded:Boolean)=surfaceReady && !alreadyLoaded
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun tsExtractorFlags()=
  androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS or
   androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or
   androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_ENABLE_HDMV_DTS_AUDIO_STREAMS
+
+fun tsTimestampSearchBytes()=188*8000

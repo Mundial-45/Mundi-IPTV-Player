@@ -11,10 +11,10 @@ class Media3RendererTest {
    assertEquals(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON,media3ExtensionRendererMode(engine,false,false))
   }
  }
- @Test fun classicNextlibSoftAudioAndRetryPreferFfmpeg(){
-  assertEquals(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER,media3ExtensionRendererMode(CLASSIC,false,false))
-  assertEquals(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER,media3ExtensionRendererMode(NEXTLIB,false,false))
-  assertEquals(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER,media3ExtensionRendererMode(0,true,false))
+ @Test fun classicNextlibAndSoftAudioKeepHardwareVideoFirst(){
+  assertEquals(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON,media3ExtensionRendererMode(CLASSIC,false,false))
+  assertEquals(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON,media3ExtensionRendererMode(NEXTLIB,false,false))
+  assertEquals(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON,media3ExtensionRendererMode(0,true,false))
   assertEquals(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER,media3ExtensionRendererMode(FAST,false,true))
   assertEquals(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER,media3ExtensionRendererMode(RESILIENT,true,true))
  }

@@ -163,7 +163,7 @@ https://example.invalid/b""".reader(),"https://example.invalid/list",rows::add)
  @Test fun detectsStalledFrames(){
   val check=FrameWatch()
   repeat(10){assertFalse(check.tick(true,false,true,it))}
-  repeat(4){assertFalse(check.tick(true,false,true,9))}
+  repeat(6){assertFalse(check.tick(true,false,true,9))}
   assertTrue(check.tick(true,false,true,9))
   repeat(15){assertFalse(check.tick(false,false,true,9))}
   repeat(15){assertFalse(check.tick(true,false,false,9))}

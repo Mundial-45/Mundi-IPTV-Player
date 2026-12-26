@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.49 · El directo HD usa SurfaceView, búfer más holgado y MediaCodec primero. Si la imagen se congela unos 7 s, el canal se reabre solo. MPV espera a la superficie antes de cargar el `.ts`.
 - 0.1.48 · El mando muestra siempre el foco al pasar entre categorías, canales y botones laterales. En Directo, A continuación queda abajo y más compacto, sin quitar el foco de la lista.
 - 0.1.47 · Desde Ajustes se puede comprobar si hay una versión nueva en GitHub, descargar el APK de la edición instalada e iniciar la instalación. No se descarga ni se instala nada sin esa acción.
 - 0.1.46 · Si el decodificador de hardware no arranca, Media3 pasa a FFmpeg o a otro códec sin dejar el error DECODER_INIT_FAILED. El zapping suelta el reproductor y la superficie antes de abrir el canal siguiente, y recupera la imagen si se queda en negro.

@@ -37,10 +37,10 @@ internal class LiveRecovery(
  }
 
  fun monitor(paused:()->Boolean,position:()->Long){
-  val check=PositionWatch(SystemClock.elapsedRealtime(),host.startupMillis(),listOf(10L,20L,30L,60L)[host.opt("stall")]*1000)
+  val check=PositionWatch(SystemClock.elapsedRealtime(),host.startupMillis(),LIVE_FREEZE_MS)
   host.watch=host.scope.launch{
    while(ownsStream() && !failed){
-    delay(1000)
+    delay(LIVE_FREEZE_TICK_MS)
     if(!ownsStream() || failed)break
     val stopped=prepared && paused()
     val time=if(prepared && !stopped)position() else 0L

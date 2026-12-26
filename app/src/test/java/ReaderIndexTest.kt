@@ -60,8 +60,8 @@ class ReaderIndexTest {
   assertFalse(media3Reader(2))
  }
  @Test fun mpvHelpersKeepTclLimits(){
-  assertEquals(10*1024*1024,mpvCacheBytes(true))
-  assertEquals(16*1024*1024,mpvCacheBytes(false))
+  assertEquals(12*1024*1024,mpvCacheBytes(true))
+  assertEquals(20*1024*1024,mpvCacheBytes(false))
   assertEquals("Referer: https://example.invalid/",mpvHeaderFields("https://example.invalid/"))
   assertEquals("",mpvHeaderFields(""))
   assertEquals("",mpvHeaderFields("bad\nvalue"))
