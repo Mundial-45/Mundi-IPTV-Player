@@ -64,7 +64,10 @@ internal fun Main.channelGuide(row:Row,close:()->Unit={}){
   }
   if(events.isEmpty())return@launch message(w[41])
   val active=events.indexOfFirst{it.end>now}.let{if(it<0)events.lastIndex else it}
-  menu(row[1],events.map{(if(now in it.begin until it.end)"▶ " else "")+it.title+"\n"+programLabel(it)},active){
+  menu(row[1],events.map{
+   val tuned=hasAutoTune(it.id,it.title)
+   (if(now in it.begin until it.end)"▶ " else "")+(if(tuned)"⏱ " else "")+it.title+"\n"+programLabel(it)
+  },active){
    showProgramme(events[it],close=close)
   }
  }
@@ -99,6 +102,10 @@ internal fun Main.showProgramme(p:Programme,virtual:Boolean=false,close:()->Unit
   action("▶ "+w[0]){close();play(p.id)}
   fun change(block:()->Unit){scope.launch{withContext(Dispatchers.IO){block()};message("✓")}}
   if(virtual){dialog.show();return@launch}
+  val tune=scheduledTune(info.mark)
+  if(p.begin>now)action((if(tune==null)"▶ " else "− ")+if(tune==null)autoTuneTitle else autoTuneCancelTitle){
+   toggleAutoTune(p.id,info.mark,autoTuneDue(p.begin,corrections[opt("shift")]*60000L))
+  }
   if(p.begin>now)action((if(reminder==null)"＋ " else "− ")+guideSections[5]){
    toggleAlert(info.mark,p.begin+corrections[opt("shift")]*60000L,reminder)
   }

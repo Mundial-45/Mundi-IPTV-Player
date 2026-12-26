@@ -19,19 +19,36 @@ fun Library.liveSchedule(src:String,epg:String,now:Long,count:Int=4):LiveSchedul
  return LiveSchedule(current,next)
 }
 
+fun Library.channelProgrammes(src:String,epg:String,now:Long,limit:Int=40):List<Row>{
+ if(epg.isBlank())return emptyList()
+ return rows("""SELECT beginAt,finish,title,details FROM guide
+  WHERE src=? AND epg=? AND finish>? ORDER BY beginAt LIMIT ${limit.coerceIn(1,80)}""",src,epg,now.toString())
+}
+
 class LiveGuide(private val host:Main,compact:Boolean=false){
  private val narrow=compact || host.resources.configuration.screenWidthDp<550
  private val short=host.resources.configuration.screenHeightDp<=540
  private val scale=if(short).80f else if(narrow).81f else 1f
  private val lines=if(short)3 else if(narrow)6 else 4
  private val body=host.box()
- val view=ScrollView(host).apply{
+ private val programmes=ListView(host).apply{
+  dividerHeight=host.dp(1)
+  tag="epg-programmes"
+  visibility=View.GONE
+  bindFocusVisibility()
+ }
+ private val scroller=ScrollView(host).apply{
   isFillViewport=true
+  blockDpadFocus()
+  addView(body,FrameLayout.LayoutParams(-1,-1))
+ }
+ val view=FrameLayout(host).apply{
   blockDpadFocus()
   setBackgroundColor(Color.rgb(13,24,40))
   val pad=host.dp(if(short)6 else if(narrow)10 else 22)
   setPadding(pad,pad,pad,pad)
-  addView(body,FrameLayout.LayoutParams(-1,-1))
+  addView(scroller,FrameLayout.LayoutParams(-1,-1))
+  addView(programmes,FrameLayout.LayoutParams(-1,-1))
  }
  private fun label(size:Int,color:Int=Color.WHITE,weight:Boolean=false)=TextView(host).apply{
   textSize=size*scale
@@ -50,7 +67,10 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
   max=1000
   isFocusable=false
   progressTintList=android.content.res.ColorStateList.valueOf(host.mint)
-  body.addView(this,LinearLayout.LayoutParams(-1,host.dp(12)))
+  body.addView(this,LinearLayout.LayoutParams(-1,host.dp(12)).apply{
+   marginStart=host.dp(4)
+   marginEnd=host.dp(4)
+  })
  }
  private val description=label(16,soft).apply{
   tag="epg-description"
@@ -104,10 +124,68 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
   Triple(row,stamp,name)
  }
  private var job:Job?=null
+ private var listing=false
+ private var currentEntry:Row?=null
+ private var events=emptyList<Programme>()
  private val missing=tr("Sin programación|No guide data|Programme indisponible|لا توجد بيانات")
- fun close(){job?.cancel()}
+ fun close(){job?.cancel();leaveList()}
+ fun listHasFocus()=listing && (programmes.hasFocus() || programmes.findFocus()!=null)
+ fun leaveList(){
+  listing=false
+  programmes.visibility=View.GONE
+  scroller.visibility=View.VISIBLE
+  view.blockDpadFocus()
+ }
+ fun enterList():Boolean{
+  val entry=currentEntry?:return false
+  listing=true
+  view.allowChildFocusOnly()
+  scroller.visibility=View.GONE
+  programmes.visibility=View.VISIBLE
+  bindProgrammes(entry)
+  programmes.requestFocus()
+  programmes.markFocusVisible()
+  return true
+ }
+ private fun bindProgrammes(entry:Row){
+  host.scope.launch{
+   val now=host.guideTime()
+   events=withContext(Dispatchers.IO){
+    host.db.channelProgrammes(entry[4],entry[5],now).map{Programme(entry,it)}
+   }
+   if(!listing)return@launch
+   val active=events.indexOfFirst{now in it.begin until it.end}.coerceAtLeast(0)
+   programmes.adapter=object:ArrayAdapter<Programme>(host,android.R.layout.simple_list_item_1,events){
+    override fun getView(i:Int,recycled:View?,parent:ViewGroup):View{
+     val item=events[i]
+     val tuned=host.hasAutoTune(item.id,item.title)
+     return ((recycled as? TextView)?:TextView(host)).apply{
+      val live=if(now in item.begin until item.end)"▶ " else ""
+      val badge=if(tuned)"⏱ " else ""
+      text=live+badge+item.title+"\n"+host.programLabel(item)
+      textSize=14*scale
+      setTextColor(Color.WHITE)
+      minHeight=host.dp(48)
+      setPadding(host.dp(10),host.dp(8),host.dp(8),host.dp(8))
+      host.paintCell(this,now in item.begin until item.end)
+      isActivated=programmes.hasFocus()
+     }
+    }
+   }
+   programmes.setSelection(active)
+   programmes.setOnItemClickListener{_,_,i,_->
+    events.getOrNull(i)?.let{host.showProgramme(it)}
+   }
+   programmes.markFocusVisible()
+  }
+ }
  fun show(entry:Row?){
+  if(listing && entry?.firstOrNull()==currentEntry?.firstOrNull()){
+   currentEntry=entry
+   return
+  }
   close()
+  currentEntry=entry
   station.text=entry?.get(1)?:host.w[7]
   host.logos.bind(station,entry?.getOrNull(0))
   time.text=""
@@ -119,7 +197,7 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
   upcoming.forEach{it.first.visibility=View.GONE}
   upcomingBlock.visibility=View.GONE
   spacer.visibility=View.VISIBLE
-  view.scrollTo(0,0)
+  scroller.scrollTo(0,0)
   if(entry==null)return
   job=host.scope.launch{
    delay(75)

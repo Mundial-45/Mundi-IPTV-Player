@@ -63,6 +63,7 @@ internal fun Main.catalogPane()=when{
  tabs.findFocus()!=null->NavPane.SIDEBAR
  rail.hasFocus()->NavPane.CATEGORIES
  list.hasFocus()->NavPane.CHANNELS
+ catalogGuide.listHasFocus()->NavPane.GUIDE
  catalogGuide.view.hasFocus() || catalogGuide.view.findFocus()!=null->NavPane.GUIDE
  else->NavPane.NONE
 }
@@ -72,8 +73,12 @@ internal fun Main.restoreCatalogFocus(pane:NavPane=catalogPane(),tabIndex:Int=ta
  when(target){
   NavPane.SIDEBAR->if(!tabs.focusVisibleTab(tabIndex.coerceAtLeast(0)))list.requestFocus()
   NavPane.CATEGORIES->focusGroup()
+  NavPane.GUIDE->if(!catalogGuide.enterList() && items.isNotEmpty()){
+   list.requestFocus()
+   list.markFocusVisible()
+  }else if(rail.isShown && rail.count>0)focusGroup()
   else->{
-   if(items.isNotEmpty()){
+   if(items.isNotEmpty() && list.isShown){
     list.requestFocus()
     list.markFocusVisible()
     list.post{list.markFocusVisible()}

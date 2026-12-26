@@ -28,11 +28,16 @@ internal fun catalogHorizontalTarget(
  categoriesVisible:Boolean,
  sidebarVisible:Boolean
 ):NavPane?=when(pane){
- NavPane.CHANNELS->if(toStart && firstColumn) when{
-  categoriesVisible->NavPane.CATEGORIES
-  sidebarVisible->NavPane.SIDEBAR
+ NavPane.CHANNELS->when{
+  toStart && firstColumn->when{
+   categoriesVisible->NavPane.CATEGORIES
+   sidebarVisible->NavPane.SIDEBAR
+   else->null
+  }
+  !toStart->NavPane.GUIDE
   else->null
- } else null
+ }
+ NavPane.GUIDE->if(toStart)NavPane.CHANNELS else null
  NavPane.CATEGORIES->when{
   toStart && sidebarVisible->NavPane.SIDEBAR
   !toStart->NavPane.CHANNELS
@@ -48,8 +53,10 @@ internal fun catalogHorizontalTarget(
 internal fun livePanelHorizontalTarget(pane:NavPane,toStart:Boolean,choosing:Boolean,history:Boolean):NavPane?=when{
  history->null
  pane==NavPane.CHANNELS && toStart->NavPane.CATEGORIES
+ pane==NavPane.CHANNELS && !toStart->NavPane.GUIDE
  pane==NavPane.CATEGORIES && !toStart->NavPane.CHANNELS
  pane==NavPane.HEADER && toStart->NavPane.HEADER
+ pane==NavPane.GUIDE && toStart->NavPane.CHANNELS
  pane==NavPane.GUIDE || pane==NavPane.NONE->if(choosing)NavPane.CATEGORIES else NavPane.CHANNELS
  else->null
 }
