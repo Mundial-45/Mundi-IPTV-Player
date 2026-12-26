@@ -93,7 +93,7 @@ class LocaleTest {
  @Test fun updateStringsFollowSelectedLanguage(){
   withLocale("es"){
    assertEquals("Actualizar aplicación",updateTitle)
-   assertTrue(updateActionLabel().contains("v0.1.47"))
+   assertTrue(updateActionLabel().contains("v0.1.48"))
    assertTrue(actions.getValue("update").contains("Full") || actions.getValue("update").contains("Lite"))
   }
   withLocale("en"){assertEquals("Update app",updateTitle)}

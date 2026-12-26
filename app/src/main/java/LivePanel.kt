@@ -28,14 +28,23 @@ fun Main.livePanel(history:Boolean=false){
   setTextColor(mint)
   maxLines=2
   gravity=Gravity.CENTER_VERTICAL
+  isFocusable=false
  }
- header.addView(tab("×"){dialog.dismiss()}.apply{contentDescription=getString(android.R.string.cancel)},dp(52),dp(48))
+ val close=tab("×"){dialog.dismiss()}.apply{
+  contentDescription=getString(android.R.string.cancel)
+  tag="live-close"
+ }
+ header.addView(close,dp(52),dp(48))
  header.addView(title,LinearLayout.LayoutParams(0,-1,1f))
- val groups=tab(w[18]){}
+ val groups=tab(w[18]){}.apply{tag="live-groups"}
  if(history)groups.visibility=View.GONE
  if(narrow)sheet.addView(groups,LinearLayout.LayoutParams(-1,dp(44))) else header.addView(groups)
  sheet.addView(header)
- val channels=ListView(this).apply{dividerHeight=dp(1);tag="live-list"}
+ val channels=ListView(this).apply{
+  dividerHeight=dp(1)
+  tag="live-list"
+  bindFocusVisibility()
+ }
  sheet.addView(channels,LinearLayout.LayoutParams(-1,0,1f))
  val split=box(false)
  split.addView(sheet,LinearLayout.LayoutParams(0,-1,if(narrow).44f else .39f))
@@ -52,6 +61,21 @@ fun Main.livePanel(history:Boolean=false){
  var all=emptyList<Shelf>()
  var group:Shelf?=null
  var choosing=false
+ fun livePane()=when{
+  close.hasFocus() || groups.hasFocus()->NavPane.HEADER
+  channels.hasFocus()->if(choosing)NavPane.CATEGORIES else NavPane.CHANNELS
+  guide.view.hasFocus() || guide.view.findFocus()!=null->NavPane.GUIDE
+  else->NavPane.NONE
+ }
+ fun restoreLiveFocus(){
+  when(livePanelRestorePane(choosing,channels.count>0)){
+   NavPane.CATEGORIES,NavPane.CHANNELS->if(channels.count>0){
+    channels.requestFocus()
+    channels.markFocusVisible()
+   }else if(!history)groups.requestFocus() else close.requestFocus()
+   else->close.requestFocus()
+  }
+ }
  fun rows(labels:List<String>,selected:Int,entries:List<Row> = emptyList(),action:(Int)->Unit){
   channels.onItemSelectedListener=null
   channels.onItemLongClickListener=null
@@ -60,12 +84,15 @@ fun Main.livePanel(history:Boolean=false){
     val cell=(recycled as? LinearLayout)?:box().apply{
      gravity=Gravity.CENTER_VERTICAL
      setPadding(dp(10),dp(4),dp(8),dp(4))
+     isFocusable=false
      repeat(2){addView(TextView(this@livePanel).apply{
       ellipsize=android.text.TextUtils.TruncateAt.END
       includeFontPadding=false
+      isFocusable=false
      },-1,-2)}
      addView(ProgressBar(this@livePanel,null,android.R.attr.progressBarStyleHorizontal).apply{
       progressTintList=android.content.res.ColorStateList.valueOf(mint)
+      isFocusable=false
      },-1,dp(6))
     }
     val name=cell.getChildAt(0) as TextView
@@ -94,15 +121,14 @@ fun Main.livePanel(history:Boolean=false){
     name.textSize=prefs.getInt("size",16).toFloat()
     cell.minimumHeight=dp(48)
     cell.background=card(i==selected)
-    if(i!=selected)cell.background.setTintList(android.content.res.ColorStateList(
-     arrayOf(intArrayOf(android.R.attr.state_selected),intArrayOf(android.R.attr.state_pressed),intArrayOf()),
-     intArrayOf(0xff1762ab.toInt(),0xff08726a.toInt(),0x35081421)))
+    cell.isActivated=channels.hasFocus()
     return cell
    }
   }
   channels.setOnItemClickListener{_,_,i,_->action(i)}
   channels.requestFocus()
   channels.setSelection(selected.coerceAtLeast(0))
+  channels.markFocusVisible()
  }
  fun load(next:Shelf?){
   job?.cancel()
@@ -174,14 +200,41 @@ fun Main.livePanel(history:Boolean=false){
   }else if(code==KeyEvent.KEYCODE_BACK && choosing){
    if(event.action==KeyEvent.ACTION_UP)load(group)
    true
-  }else if(code==KeyEvent.KEYCODE_DPAD_LEFT && channels.hasFocus()){
-   if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0)groups.performClick()
-   true
+  }else if(event.action==KeyEvent.ACTION_DOWN && code in listOf(KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT,KeyEvent.KEYCODE_DPAD_UP,KeyEvent.KEYCODE_DPAD_DOWN)){
+   val pane=livePane()
+   if(pane==NavPane.NONE || pane==NavPane.GUIDE){
+    restoreLiveFocus()
+    return@setOnKeyListener true
+   }
+   val start=code==catalogStartKey()
+   val end=code==catalogEndKey()
+   if(event.repeatCount==0 && (start || end)){
+    when(livePanelHorizontalTarget(pane,start,choosing,history)){
+     NavPane.CATEGORIES->{
+      if(!choosing)groups.performClick()
+      true
+     }
+     NavPane.CHANNELS->{
+      if(choosing)load(group)
+      true
+     }
+     else->if(end && pane==NavPane.CHANNELS)true else false
+    }
+   }else if(code==KeyEvent.KEYCODE_DPAD_UP && pane in listOf(NavPane.CHANNELS,NavPane.CATEGORIES) && channels.selectedItemPosition<=0){
+    if(event.repeatCount==0){
+     if(!history && groups.visibility==View.VISIBLE)groups.requestFocus() else close.requestFocus()
+    }
+    true
+   }else if(code==KeyEvent.KEYCODE_DPAD_DOWN && pane==NavPane.HEADER){
+    if(event.repeatCount==0)restoreLiveFocus()
+    true
+   }else false
   }else false
  }
  dialog.setOnDismissListener{job?.cancel();guide.close();if(liveWindow===dialog)liveWindow=null}
  liveWindow=dialog
  video.hideController()
+ video.blockDpadFocus()
  dialog.show()
  load(null)
 }

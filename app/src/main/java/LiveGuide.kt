@@ -15,7 +15,7 @@ fun Library.liveSchedule(src:String,epg:String,now:Long,count:Int=4):LiveSchedul
  val current=rows("""SELECT beginAt,finish,title,details FROM guide
   WHERE src=? AND epg=? AND finish>? AND beginAt<=? ORDER BY beginAt DESC LIMIT 1""",src,epg,at,at).firstOrNull()
  val next=rows("""SELECT beginAt,finish,title FROM guide
-  WHERE src=? AND epg=? AND finish>? AND beginAt>? ORDER BY beginAt LIMIT ${count.coerceIn(1,8)}""",src,epg,at,at)
+  WHERE src=? AND epg=? AND finish>? AND beginAt>? ORDER BY beginAt LIMIT ${count.coerceIn(1,LIVE_UPCOMING_MAX)}""",src,epg,at,at)
  return LiveSchedule(current,next)
 }
 
@@ -27,16 +27,18 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
  private val body=host.box()
  val view=ScrollView(host).apply{
   isFillViewport=true
+  blockDpadFocus()
   setBackgroundColor(Color.rgb(13,24,40))
   val pad=host.dp(if(short)6 else if(narrow)10 else 22)
   setPadding(pad,pad,pad,pad)
-  addView(body)
+  addView(body,FrameLayout.LayoutParams(-1,-1))
  }
  private fun label(size:Int,color:Int=Color.WHITE,weight:Boolean=false)=TextView(host).apply{
   textSize=size*scale
   setTextColor(color)
   if(weight)setTypeface(typeface,android.graphics.Typeface.BOLD)
   includeFontPadding=false
+  isFocusable=false
   setPadding(0,host.dp(if(short)2 else 3),0,host.dp(if(short)2 else 4))
   body.addView(this,LinearLayout.LayoutParams(-1,-2))
  }
@@ -46,6 +48,7 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
  private val title=label(24,Color.WHITE,true).apply{tag="epg-now"}
  private val progress=ProgressBar(host,null,android.R.attr.progressBarStyleHorizontal).apply{
   max=1000
+  isFocusable=false
   progressTintList=android.content.res.ColorStateList.valueOf(host.mint)
   body.addView(this,LinearLayout.LayoutParams(-1,host.dp(12)))
  }
@@ -54,23 +57,49 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
   setLineSpacing(0f,1.1f)
   maxLines=lines
   ellipsize=android.text.TextUtils.TruncateAt.END
+  keepClicksWithoutDpadFocus()
   setOnClickListener{maxLines=if(maxLines>lines)lines else Int.MAX_VALUE}
  }
- private val heading=label(15,host.mint,true).apply{
-  text=tr("A continuación|Up next|À suivre|التالي")
-  setPadding(0,host.dp(if(short)6 else 14),0,host.dp(6))
+ private val spacer=View(host).apply{
+  isFocusable=false
+  importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+  body.addView(this,LinearLayout.LayoutParams(-1,0,1f))
  }
- private val upcoming=List(8){i->
+ private val upcomingBlock=host.box().apply{
+  tag="epg-up-next"
+  isFocusable=false
+  body.addView(this,LinearLayout.LayoutParams(-1,-2))
+ }
+ private val heading=TextView(host).apply{
+  text=tr("A continuación|Up next|À suivre|التالي")
+  textSize=14*scale
+  setTextColor(host.mint)
+  setTypeface(typeface,android.graphics.Typeface.BOLD)
+  includeFontPadding=false
+  isFocusable=false
+  setPadding(0,host.dp(compactUpcomingHeadingPadDp(short)),0,host.dp(3))
+  upcomingBlock.addView(this,LinearLayout.LayoutParams(-1,-2))
+ }
+ private val upcoming=List(LIVE_UPCOMING_MAX){i->
   val stacked=narrow && !short
   val row=host.box(stacked).apply{
    tag="epg-next-$i"
-   setPadding(host.dp(9),host.dp(if(short)3 else 7),host.dp(9),host.dp(if(short)3 else 7))
+   isFocusable=false
+   setPadding(host.dp(8),host.dp(compactUpcomingPadDp(short)),host.dp(8),host.dp(compactUpcomingPadDp(short)))
    setBackgroundColor(if(i%2==0)0xff192e46.toInt() else 0xff14263b.toInt())
-   body.addView(this,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=host.dp(2)})
+   upcomingBlock.addView(this,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=host.dp(compactUpcomingGapDp())})
   }
-  val stamp=TextView(host).apply{textSize=15*scale;setTextColor(host.mint)}
-  val name=TextView(host).apply{textSize=16*scale;setTextColor(Color.WHITE);maxLines=if(short)2 else 3;ellipsize=android.text.TextUtils.TruncateAt.END;setOnClickListener{maxLines=if(maxLines>3)if(short)2 else 3 else Int.MAX_VALUE}}
-  row.addView(stamp,if(stacked)-1 else host.dp(if(short && host.opt("clock")==0)94 else 140),-2)
+  val stamp=TextView(host).apply{textSize=13*scale;setTextColor(host.mint);isFocusable=false;maxLines=1;includeFontPadding=false}
+  val name=TextView(host).apply{
+   textSize=14*scale
+   setTextColor(Color.WHITE)
+   maxLines=compactUpcomingTitleLines()
+   ellipsize=android.text.TextUtils.TruncateAt.END
+   includeFontPadding=false
+   keepClicksWithoutDpadFocus()
+   setOnClickListener{maxLines=if(maxLines>compactUpcomingTitleLines())compactUpcomingTitleLines() else 2}
+  }
+  row.addView(stamp,if(stacked)-1 else host.dp(if(short && host.opt("clock")==0)88 else 128),-2)
   row.addView(name,if(stacked)LinearLayout.LayoutParams(-1,-2) else LinearLayout.LayoutParams(0,-2,1f))
   Triple(row,stamp,name)
  }
@@ -88,13 +117,15 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
   progress.visibility=View.GONE
   heading.visibility=View.GONE
   upcoming.forEach{it.first.visibility=View.GONE}
+  upcomingBlock.visibility=View.GONE
+  spacer.visibility=View.VISIBLE
   view.scrollTo(0,0)
   if(entry==null)return
   job=host.scope.launch{
    delay(75)
    while(isActive){
     val now=host.guideTime()
-    val schedule=withContext(Dispatchers.IO){host.db.liveSchedule(entry[4],entry[5],now,host.opt("nextGuide")+1)}
+    val schedule=withContext(Dispatchers.IO){host.db.liveSchedule(entry[4],entry[5],now,upcomingGuideLimit(host.opt("nextGuide")))}
     val shift=corrections[host.opt("shift")]*60000L
     val fmt=SimpleDateFormat(if(host.opt("clock")==0)"HH:mm" else "hh:mm a",Locale.getDefault())
     fun clock(value:String)=fmt.format(Date(value.toLong()+shift))
@@ -104,7 +135,9 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
     description.text=current?.get(3).orEmpty()
     progress.visibility=if(current==null)View.GONE else View.VISIBLE
     if(current!=null)progress.progress=((now-current[0].toLong())*1000/(current[1].toLong()-current[0].toLong()).coerceAtLeast(1)).toInt().coerceIn(0,1000)
-    heading.visibility=if(schedule.next.isEmpty())View.GONE else View.VISIBLE
+    val hasNext=schedule.next.isNotEmpty()
+    heading.visibility=if(hasNext)View.VISIBLE else View.GONE
+    upcomingBlock.visibility=if(hasNext)View.VISIBLE else View.GONE
     upcoming.forEachIndexed{i,(row,stamp,name)->
      val event=schedule.next.getOrNull(i)
      row.visibility=if(event==null)View.GONE else View.VISIBLE

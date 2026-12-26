@@ -49,7 +49,7 @@ class Main:Activity() {
  lateinit var tabs:ViewGroup
  lateinit var qualityView:TextView
  val brokenUntil=mutableMapOf<String,Long>()
- private lateinit var catalogGuide:LiveGuide
+ internal lateinit var catalogGuide:LiveGuide
  private var returningToGroup=false
  private fun updateGuide(index:Int=list.selectedItemPosition.coerceAtLeast(0)){
   val show=mode==0 && panel.width>=dp(600) && panel.isShown
@@ -61,10 +61,11 @@ class Main:Activity() {
   }
   if(show)catalogGuide.show(items.getOrNull(index)) else catalogGuide.close()
  }
- private fun focusGroup(){
+ internal fun focusGroup(){
   val index=(0 until rail.count).firstOrNull{rail.getItemAtPosition(it)==selectedShelf}?:0
   rail.requestFocus()
   rail.setSelection(index)
+  rail.markFocusVisible()
  }
  lateinit var rail:ListView
  var selectedShelf:Shelf?=null
@@ -218,6 +219,7 @@ class Main:Activity() {
   video.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
   video.videoSurfaceView?.addOnLayoutChangeListener{_,_,_,_,_,_,_,_,_->pictureEffects()}
   video.useController=false
+  video.blockDpadFocus()
   video.setOnLongClickListener{if(isLive())controls() else wheel();true}
   video.setOnClickListener{if(isLive() && panel.visibility==View.GONE)livePanel()}
   root.setBackgroundColor(Color.BLACK)
@@ -247,9 +249,9 @@ class Main:Activity() {
   val body=box(false).apply{setPadding(0,dp(8),0,0)}
   panel.addView(body,LinearLayout.LayoutParams(-1,0,1f))
   installTabs(body)
-  rail=ListView(this).apply{divider=null;dividerHeight=dp(5);isVerticalScrollBarEnabled=false}
+  rail=ListView(this).apply{divider=null;dividerHeight=dp(5);isVerticalScrollBarEnabled=false;bindFocusVisibility()}
   body.addView(rail,LinearLayout.LayoutParams(0,-1,.34f).apply{marginEnd=dp(8)})
-  list=GridView(this).apply{horizontalSpacing=dp(6);verticalSpacing=dp(5)}
+  list=GridView(this).apply{horizontalSpacing=dp(6);verticalSpacing=dp(5);bindFocusVisibility()}
   body.addView(list,LinearLayout.LayoutParams(0,-1,.66f))
   catalogGuide=LiveGuide(this,true)
   body.addView(catalogGuide.view,LinearLayout.LayoutParams(0,-1,.61f).apply{marginStart=dp(8)})
@@ -354,6 +356,8 @@ class Main:Activity() {
  fun refresh(){
   logos.noteGuideStamp(prefs.getLong("xmlStamp",0L))
   fetching?.cancel()
+  val pane=if(panel.isShown)catalogPane() else NavPane.CHANNELS
+  val tabIndex=tabs.findFocusedTabIndex()
   fetching=scope.launch{
    val flat=enabled("plain")
    val shelves=if(mode in 0..1 && !flat)withContext(Dispatchers.IO){db.shelves(mode==1,limitSql(),enabled("mergeGroups"))}else emptyList()
@@ -441,6 +445,7 @@ class Main:Activity() {
      setPadding(dp(12),pad,dp(8),pad)
      textSize=prefs.getInt("size",if(compact)15 else 18)*catalogZoom
      paintCell(this,i<items.size && items[i][0]==current)
+     isActivated=list.hasFocus()
      val entry=items.getOrNull(i)
      val begin=entry?.get(10)?.toLongOrNull()
      val end=entry?.get(11)?.toLongOrNull()
@@ -455,11 +460,18 @@ class Main:Activity() {
     }
    }
    if(items.isNotEmpty() && panel.isShown){
-    if(!rail.hasFocus())list.requestFocus()
     val restored=items.indexOfFirst{it[0]==focusId}
     if(restored>=0)list.setSelection(restored)
+    val paneNow=catalogPane()
+    restoreCatalogFocus(if(paneNow==NavPane.NONE || paneNow==NavPane.GUIDE)pane else paneNow,tabIndex)
     updateGuide(restored.coerceAtLeast(0))
-   }else updateGuide()
+   }else{
+    if(panel.isShown){
+     val paneNow=catalogPane()
+     restoreCatalogFocus(if(paneNow==NavPane.NONE || paneNow==NavPane.GUIDE)pane else paneNow,tabIndex)
+    }
+    updateGuide()
+   }
   }
  }
  fun context(row:Row){
@@ -659,6 +671,9 @@ class Main:Activity() {
   video.useController=movie || inArchive
   if(!video.useController)video.hideController()
   overlay()
+  video.isFocusable=true
+  video.isFocusableInTouchMode=false
+  video.descendantFocusability=ViewGroup.FOCUS_AFTER_DESCENDANTS
   video.requestFocus()
   measureBars()
   matchRefresh(player?.videoFormat?.frameRate?:-1f)
@@ -691,7 +706,8 @@ class Main:Activity() {
    }
   }
   overlay()
-  list.requestFocus()
+  video.blockDpadFocus()
+  restoreCatalogFocus(NavPane.CHANNELS)
  }
  var playbackJob:Job?=null
  var playSession=0L
@@ -1215,16 +1231,53 @@ class Main:Activity() {
    if(event.action==KeyEvent.ACTION_UP || event.repeatCount>0)return true
   }
   if(handset.handle(event){super.dispatchKeyEvent(it)})return true
+  if(event.action==KeyEvent.ACTION_DOWN && panel.isShown && liveWindow?.isShowing!=true &&
+     event.keyCode in listOf(KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT,KeyEvent.KEYCODE_DPAD_UP,KeyEvent.KEYCODE_DPAD_DOWN)){
+   val pane=catalogPane()
+   if(pane==NavPane.NONE || pane==NavPane.GUIDE){
+    restoreCatalogFocus(pane)
+    return true
+   }
+   if(event.repeatCount==0){
+    val start=event.keyCode==catalogStartKey()
+    val end=event.keyCode==catalogEndKey()
+    if(start || end){
+     val firstColumn=list.selectedItemPosition.coerceAtLeast(0)%list.numColumns.coerceAtLeast(1)==0
+     if(pane==NavPane.SIDEBAR && !leftBar()){
+      // Bottom/top bars keep left/right inside the tab strip.
+     }else when(catalogHorizontalTarget(pane,start,firstColumn,rail.isShown && rail.count>0,leftBar())){
+      NavPane.CATEGORIES->{
+       if(pane==NavPane.CHANNELS)returningToGroup=true
+       focusGroup()
+       return true
+      }
+      NavPane.CHANNELS->{
+       if(items.isNotEmpty()){
+        list.requestFocus()
+        list.markFocusVisible()
+        return true
+       }
+      }
+      NavPane.SIDEBAR->{
+       tabs.focusVisibleTab(tabs.findFocusedTabIndex().coerceAtLeast(0))
+       return true
+      }
+      else->if(end && pane==NavPane.CHANNELS && !(enabled("pageKeys") && list.count>items.size+(if(page>0)1 else 0)))return true
+     }
+    }
+   }
+  }
   if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0){
    if(mode==0 && rail.isShown && rail.count>0){
-    if(event.keyCode==KeyEvent.KEYCODE_DPAD_LEFT && list.hasFocus() &&
+    if(event.keyCode==catalogStartKey() && list.hasFocus() &&
        list.selectedItemPosition.coerceAtLeast(0)%list.numColumns.coerceAtLeast(1)==0){
      returningToGroup=true
      focusGroup()
      return true
     }
-    if(event.keyCode==KeyEvent.KEYCODE_DPAD_RIGHT && rail.hasFocus() && items.isNotEmpty()){
+    if(event.keyCode==catalogEndKey() && rail.hasFocus() && items.isNotEmpty()){
      list.requestFocus()
+     list.markFocusVisible()
      return true
     }
    }

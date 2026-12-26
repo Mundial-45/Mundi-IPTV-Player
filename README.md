@@ -48,6 +48,7 @@ Si un canal se queda fijo o sin audio, prueba otro lector. **Reproducir con Andr
 
 - OK selecciona. Mantén pulsada una fila para favoritos, renombrar, ocultar, ver la guía o asociar la EPG.
 - En directo, OK, arriba o abajo abren la lista de canales sobre el vídeo. Izquierda y derecha, o CH+ y CH−, cambian de canal.
+- En el catálogo, el mando recorre la barra lateral, las categorías y los canales. El elemento con foco muestra un borde visible.
 - Atrás vuelve al catálogo o cierra el panel. Menú abre los controles durante la reproducción. INFO abre la rueda de acciones.
 - En móvil usa Atrás y el botón Vídeo.
 - En **Ajustes → Reproductor → Mando** puedes reasignar las teclas.

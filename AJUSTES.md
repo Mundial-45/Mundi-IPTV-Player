@@ -1,8 +1,16 @@
 # Guía de ajustes de Mundi IPTV Player
 
+## Foco del mando y guía de Directo en 0.1.48
+
+En el catálogo, ↑ ↓ ← → recorren la barra lateral, las categorías y los canales. El elemento con foco muestra un borde menta. Si el foco se pierde al cambiar de categoría o al actualizar la lista, vuelve al panel en el que estabas.
+
+En Directo, ← abre las categorías, → vuelve a los canales y ↑ desde la primera fila pasa a **×** o **Categorías**. La guía de la derecha no recibe el foco mientras recorres canales o categorías.
+
+**A continuación** permanece en un bloque compacto anclado abajo del panel derecho, con el programa actual arriba. El ajuste **Siguientes en Directo** sigue entre 1 y 8 programas.
+
 ## Actualizar la aplicación en 0.1.47
 
-En **Ajustes → Ajustes avanzados → Sistema → Actualizar aplicación** aparece la versión instalada y la edición, por ejemplo `v0.1.47 · Full` o `v0.1.47 · Lite`. La misma entrada está en **Ajustes avanzados**, junto a **Consultar versiones**.
+En **Ajustes → Ajustes avanzados → Sistema → Actualizar aplicación** aparece la versión instalada y la edición, por ejemplo `v0.1.48 · Full` o `v0.1.48 · Lite`. La misma entrada está en **Ajustes avanzados**, junto a **Consultar versiones**.
 
 Pulsa OK para comprobar GitHub. Mundi indica si ya estás al día, si hay una versión nueva o si falló la red. Si hay actualización, muestra el número, el tamaño y un resumen. **Descargar e instalar** baja solo el APK de tu edición. Puedes cancelar. Nada se descarga ni se instala sin esa acción.
 
@@ -71,8 +79,8 @@ En el catálogo principal de Directo, con un panel de 600 dp o más, la guía ap
 
 Con el vídeo a pantalla completa, pulsa **OK**, **↑** o **↓** para abrir Directo. Si has personalizado esos botones, asigna Directo en la sección de mando. El panel cubre la pantalla y la reproducción continúa debajo. Atrás cierra el panel.
 
-- La columna izquierda muestra el programa en curso debajo de cada canal al abrir el grupo. Si falta, indica «Sin programación». Recorre los canales con ↑ y ↓. Izquierda abre las categorías.
-- La derecha sigue al canal resaltado. Muestra el horario, título, progreso y descripción del programa actual y hasta cuatro programas posteriores. Pulsa sobre la descripción para expandirla. En pantalla táctil, mantén pulsado el canal para consultar su guía sin sintonizarlo.
+- La columna izquierda muestra el programa en curso debajo de cada canal al abrir el grupo. Si falta, indica «Sin programación». Recorre los canales con ↑ y ↓. Izquierda abre las categorías. El foco permanece en la lista, en Categorías o en ×.
+- La derecha sigue al canal resaltado. Muestra el horario, título, progreso y descripción del programa actual. **A continuación** queda abajo, en filas compactas, con los programas siguientes configurados (4 de inicio, hasta 8). Pulsa sobre la descripción para expandirla. En pantalla táctil, mantén pulsado el canal para consultar su guía sin sintonizarlo.
 - Pulsa OK o toca una fila para sintonizar el canal. Si ya está sonando, el panel simplemente se cierra.
 - Se necesita una guía XMLTV asociada al canal. Se respeta la corrección horaria. Si falta la emisión actual, aparecen los próximos espacios disponibles.
 - Con el panel cerrado, ←, →, CH+ y CH− cambian de canal con sus asignaciones de fábrica. El catálogo permanece oculto mientras se prepara la nueva emisión. Puede haber un intervalo negro de carga.
@@ -197,7 +205,7 @@ Barra automática, lateral o inferior con 3–8 columnas, acceso a otra aplicaci
 
 En Ajustes → Ajustes de listas → Canales, activa los logotipos HTTP o HTTPS y elige qué origen se consulta primero. Actualiza la lista y XMLTV para importar los enlaces. Las imágenes se descargan al mostrar cada fila, sin reenviar las cabeceras del proveedor. El servidor de imágenes verá tu IP. Puedes añadir el proveedor al principio o al final del nombre. Ordenación admite frecuencia de uso con el historial habilitado. Al borrar recientes se borran los contadores.
 
-Con OK abre Directo. El foco cambia la guía sin sintonizar. Arriba se muestran el programa actual, horas, progreso y descripción ampliable. Debajo se muestran hasta cuatro emisiones con horario. OK en otro canal inicia el cambio. Atrás cancela.
+Con OK abre Directo. El foco cambia la guía sin sintonizar. Arriba se muestran el programa actual, horas, progreso y descripción ampliable. Abajo, en un bloque compacto, se muestran las emisiones siguientes. OK en otro canal inicia el cambio. Atrás cancela.
 
 En Media3, Escala de vídeo → Detectar bandas negras analiza en memoria hasta seis muestras de 96 × 54 al abrir la imagen. Solo actúa con bordes horizontales simétricos estables. El zoom puede cortar los laterales y se limita a 1,35× antes de aplicar la escala manual. No almacena capturas. Con Ajustar frecuencia de pantalla puedes solicitar 720p, 1080p o 2160p cuando haya una frecuencia compatible. Mantener conserva la resolución actual. El sistema decide si aplica el modo. Volver al catálogo retira la preferencia.
 
