@@ -18,10 +18,14 @@ class Media3RendererTest {
   assertEquals(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER,media3ExtensionRendererMode(FAST,false,true))
   assertEquals(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER,media3ExtensionRendererMode(RESILIENT,true,true))
  }
- @Test fun retriesAlwaysAllowDecoderFallback(){
-  assertFalse(media3DecoderFallback(false,0))
+ @Test fun decoderFallbackAlwaysEnabled(){
+  assertTrue(media3DecoderFallback(false,0))
   assertTrue(media3DecoderFallback(true,0))
   assertTrue(media3DecoderFallback(false,1))
   assertTrue(media3DecoderFallback(true,2))
+ }
+ @Test fun forcedHardwareKeepsMediaCodecFirstOnClassicRetry(){
+  assertEquals(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON,media3ExtensionRendererMode(CLASSIC,false,false,true))
+  assertEquals(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON,media3ExtensionRendererMode(NEXTLIB,false,true,true))
  }
 }

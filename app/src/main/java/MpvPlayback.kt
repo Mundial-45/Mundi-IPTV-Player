@@ -29,6 +29,7 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
  playbackJob?.cancel()
  switchingReader()
  release()
+ reviveVideoSurface(true)
  if(current!=id){previous=current;current=id}
  inArchive=false
  playbackJob=scope.launch{
@@ -82,6 +83,7 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
    withContext(Dispatchers.IO){
     mpvClosing?.join()
     vlcClosing?.join()
+    androidClosing?.join()
    }
    mpvSessionId+=1
    session=mpvSessionId
@@ -112,7 +114,7 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
    MPVLib.setOptionString("vo","gpu")
    MPVLib.setOptionString("gpu-context","android")
    MPVLib.setOptionString("opengl-es","yes")
-   MPVLib.setOptionString("hwdec",if(enabled("software"))"no" else "mediacodec,mediacodec-copy")
+   MPVLib.setOptionString("hwdec",if(enabled("software") || attempt>0)"no" else "mediacodec,mediacodec-copy")
    MPVLib.setOptionString("ao","audiotrack")
    MPVLib.setOptionString("cache","yes")
    MPVLib.setOptionString("demuxer-max-bytes",mpvCacheBytes(low).toString())

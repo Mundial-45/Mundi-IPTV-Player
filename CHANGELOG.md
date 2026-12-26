@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.46 · Si el decodificador de hardware no arranca, Media3 pasa a FFmpeg o a otro códec sin dejar el error DECODER_INIT_FAILED. El zapping suelta el reproductor y la superficie antes de abrir el canal siguiente, y recupera la imagen si se queda en negro.
 - 0.1.45 · La navegación, las acciones y los logotipos vuelven a ir fluidos. El idioma ES, EN, FR, AR (RTL) o el del sistema se sigue aplicando al momento y al reiniciar.
 - 0.1.44 · El idioma de la aplicación (español, inglés, francés, árabe RTL o el del sistema) se aplica al momento y se conserva al reiniciar, también en Android 8.
 - 0.1.43 · Los lectores Media3 usan NextLib FFmpeg sin `libffmpegJNI.so`. MPV serializa create/destroy al cambiar de canal.

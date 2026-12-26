@@ -16,7 +16,7 @@ class LivePlaybackTest {
 
  @Test fun reuseOnlyWarmLiveSessions(){
   val active=key()
-  assertTrue(canReuseLivePlayer(active,key(),0,true,false))
+  assertFalse(canReuseLivePlayer(active,key(),0,true,false))
   assertFalse(canReuseLivePlayer(active,key(),1,true,false))
   assertFalse(canReuseLivePlayer(active,key(engine=CLASSIC),0,true,false))
   assertFalse(canReuseLivePlayer(active,key(clean=true),0,true,false))

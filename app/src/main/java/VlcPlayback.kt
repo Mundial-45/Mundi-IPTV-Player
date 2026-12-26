@@ -27,8 +27,11 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
  playbackJob?.cancel()
  switchingReader()
  release()
+ reviveVideoSurface(true)
  if(current!=id){previous=current;current=id}
  inArchive=false
+ vlcSessionId+=1
+ val session=vlcSessionId
  playbackJob=scope.launch{
   var core:LibVLC?=null
   var reader:VLC?=null
@@ -37,6 +40,7 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
   var isMovie=false
   var finished=false
   val dialog=ReaderDialog(this@vlcPlayback,2)
+  fun liveSession()=playbackSessionActive(session,vlcSessionId,closed)
   fun close(){
    if(closed)return
    closed=true
@@ -52,20 +56,21 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
     val saved=if(finished)0L else position
     scope.launch(Dispatchers.IO){db.exec("UPDATE media SET pos=? WHERE id=?",saved,id)}
    }
-   if(p!=null || lib!=null)vlcClosing=scope.launch(Dispatchers.IO+NonCancellable){
-    try{p?.stop()}finally{
-     withContext(Dispatchers.Main.immediate){
-      p?.detachViews()
-      if(dialog.isShowing)dialog.dismiss()
-     }
-     p?.release()
-     lib?.release()
+   if(p!=null || lib!=null)vlcClosing=scope.launch(Dispatchers.Main.immediate+NonCancellable){
+    runCatching{p?.detachViews()}
+    withContext(Dispatchers.IO){
+     runCatching{p?.stop()}
+     runCatching{p?.release()}
+     runCatching{lib?.release()}
     }
-   }
+    if(dialog.isShowing)dialog.dismiss()
+   }else if(dialog.isShowing)dialog.dismiss()
   }
   try{
    vlcClosing?.join()
    mpvClosing?.join()
+   androidClosing?.join()
+   if(!playbackSessionActive(session,vlcSessionId))return@launch
    val row=withContext(Dispatchers.IO){
     db.rows("""SELECT m.addr,s.agent,s.ref,m.movie,m.pos FROM media m JOIN sources s ON m.src=s.id
      WHERE m.id=? AND s.enabled=1 AND m.hidden=0 ${limitSql()}""",id).firstOrNull()?.let{r->r.take(3).map(db::open)+r.drop(3)}
@@ -155,7 +160,7 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
    recovery?.monitor({paused},{position})
    var first=true
    p.setEventListener{event->
-    if(!closed)when(event.type){
+    if(liveSession())when(event.type){
      VLC.Event.Paused->{paused=true;systemPlayback.update(false,!isMovie)}
      VLC.Event.Playing->{
       systemPlayback.update(true,!isMovie)
@@ -181,7 +186,7 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
    }
    val media=Media(lib,uri)
    try{
-    media.setHWDecoderEnabled(!enabled("software"),false)
+    media.setHWDecoderEnabled(!enabled("software") && attempt==0,false)
     if(row[2].isNotBlank() && !row[2].any{it.isISOControl()})media.addOption(":http-referrer="+row[2])
     p.media=media
    }finally{media.release()}
