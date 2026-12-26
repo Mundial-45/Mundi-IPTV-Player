@@ -58,6 +58,7 @@ fun Main.diagnostics(){
    add("Buffer · ${p.totalBufferedDuration} ms")
    p.playerError?.let{add(it.errorCodeName)}
   }
+  if(lastMpvAbi.isNotBlank())add(lastMpvAbi)
  }.joinToString("\n")
  android.app.AlertDialog.Builder(this).setTitle(diagnosticsTitle).setMessage(report).setPositiveButton("OK",null)
   .setNeutralButton(android.R.string.copy){_,_->

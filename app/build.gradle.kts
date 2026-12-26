@@ -3,6 +3,7 @@ plugins { id("com.android.application"); kotlin("android") }
 val dropX86=if(project.hasProperty("deviceTest")) "0" else "1"
 val nextlibAar by configurations.creating { isTransitive=false }
 val mpvAar by configurations.creating { isTransitive=false }
+val vlcAar by configurations.creating { isTransitive=false }
 val prepareNextlib by tasks.registering {
  val aars=nextlibAar
  val outDir=layout.buildDirectory.dir("generated/nextlib")
@@ -33,6 +34,21 @@ val prepareMpv by tasks.registering {
   }
  }
 }
+val prepareVlc by tasks.registering {
+ val aars=vlcAar
+ val outDir=layout.buildDirectory.dir("generated/vlc")
+ inputs.files(aars)
+ inputs.property("dropX86", dropX86)
+ outputs.dir(outDir)
+ doLast {
+  val dest=outDir.get().asFile
+  val aar=aars.files.first{it.extension=="aar"}
+  val script=rootProject.file("scripts/prepare_vlc_natives.py")
+  project.exec {
+   commandLine("python3", script.absolutePath, aar.absolutePath, dest.absolutePath, dropX86)
+  }
+ }
+}
 
 android {
  namespace="com.mundi.iptvplayer"
@@ -57,8 +73,8 @@ android {
   minSdk=26
   testInstrumentationRunner="androidx.test.runner.AndroidJUnitRunner"
   targetSdk=35
-  versionCode=49
-  versionName="0.1.49"
+  versionCode=50
+  versionName="0.1.50"
  }
  compileOptions {
   sourceCompatibility=JavaVersion.VERSION_17
@@ -74,6 +90,9 @@ android {
  sourceSets.getByName("main") {
   jniLibs.srcDir(layout.buildDirectory.dir("generated/nextlib/jni"))
   jniLibs.srcDir(layout.buildDirectory.dir("generated/mpv/jni"))
+  jniLibs.srcDir(layout.buildDirectory.dir("generated/vlc/jni"))
+  assets.srcDir(layout.buildDirectory.dir("generated/vlc/assets"))
+  res.srcDir(layout.buildDirectory.dir("generated/vlc/res"))
  }
  if(System.getenv("KEYSTORE")!=null) {
   signingConfigs.create("stable") {
@@ -88,11 +107,12 @@ android {
 dependencies {
  nextlibAar("com.github.anilbeesetti.nextlib:nextlib-media3ext:v0.8.4")
  mpvAar("dev.jdtech.mpv:libmpv:0.5.1")
+ vlcAar("org.videolan.android:libvlc-all:3.6.5")
  implementation(files(layout.buildDirectory.file("generated/nextlib/classes.jar")).builtBy(prepareNextlib))
  implementation(files(layout.buildDirectory.file("generated/mpv/classes.jar")).builtBy(prepareMpv))
+ implementation(files(layout.buildDirectory.file("generated/vlc/classes.jar")).builtBy(prepareVlc))
  implementation("com.google.zxing:core:3.5.3")
  implementation("com.journeyapps:zxing-android-embedded:4.3.0"){exclude(group="com.google.zxing",module="core")}
- implementation("org.videolan.android:libvlc-all:3.6.5")
  implementation("com.squareup.okhttp3:okhttp:4.12.0")
  implementation("com.google.code.gson:gson:2.11.0")
  implementation("androidx.core:core:1.9.0")
@@ -103,4 +123,4 @@ dependencies {
  androidTestImplementation("androidx.test:core:1.6.1")
  testImplementation("junit:junit:4.13.2")
 }
-tasks.named("preBuild").configure { dependsOn(prepareNextlib, prepareMpv) }
+tasks.named("preBuild").configure { dependsOn(prepareNextlib, prepareMpv, prepareVlc) }

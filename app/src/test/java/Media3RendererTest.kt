@@ -7,7 +7,7 @@ import org.junit.Test
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class Media3RendererTest {
  @Test fun hardwareReadersKeepMediaCodecFirst(){
-  for(engine in listOf(0,FAST,ADAPTIVE,RESILIENT)){
+  for(engine in listOf(0,FAST,ADAPTIVE,RESILIENT,TIVI,OTTN)){
    assertEquals(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON,media3ExtensionRendererMode(engine,false,false))
   }
  }

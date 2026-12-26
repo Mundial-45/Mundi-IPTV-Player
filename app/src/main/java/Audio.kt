@@ -18,6 +18,38 @@ class NextRender(context:Context,val dsp:Dsp):io.github.anilbeesetti.nextlib.med
 }
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+class TiviRender(context:Context,val dsp:Dsp?=null):io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory(context) {
+ override fun buildAudioSink(context:Context,enableFloatOutput:Boolean,enableAudioTrackPlaybackParams:Boolean)=
+  if(dsp==null) super.buildAudioSink(context,enableFloatOutput,enableAudioTrackPlaybackParams)
+  else DefaultAudioSink.Builder(context)
+   .setEnableFloatOutput(enableFloatOutput)
+   .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+   .setAudioProcessors(arrayOf(dsp))
+   .build()
+ override fun buildVideoRenderers(
+  context:Context,
+  extensionRendererMode:Int,
+  mediaCodecSelector:androidx.media3.exoplayer.mediacodec.MediaCodecSelector,
+  enableDecoderFallback:Boolean,
+  eventHandler:android.os.Handler,
+  eventListener:androidx.media3.exoplayer.video.VideoRendererEventListener,
+  allowedVideoJoiningTimeMs:Long,
+  out:ArrayList<androidx.media3.exoplayer.Renderer>
+ ){
+  super.buildVideoRenderers(
+   context,
+   EXTENSION_RENDERER_MODE_OFF,
+   mediaCodecSelector,
+   enableDecoderFallback,
+   eventHandler,
+   eventListener,
+   allowedVideoJoiningTimeMs,
+   out
+  )
+ }
+}
+
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class Dsp:BaseAudioProcessor() {
  @Volatile var tone=presets.first()
  private var voice:Voice?=null

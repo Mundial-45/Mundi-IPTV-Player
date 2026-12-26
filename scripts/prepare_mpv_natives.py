@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Extract libmpv and drop duplicate libc++_shared.so plus optional x86 ABIs.
+"""Extract libmpv natives and drop optional x86 ABIs.
 
-LibVLC already ships libc++_shared.so. Keeping both copies forces a pickFirst
-rule that can defeat ABI excludes. Mundi keeps LibVLC's copy in the Full APK.
+libmpv 0.5.1 ships a newer libc++_shared.so (Clang 18/19). On armeabi-v7a,
+libmpv.so needs std::__ndk1::to_chars, which LibVLC 3.6.5's older 32-bit
+libc++_shared.so (Clang 9) does not export. Mundi therefore keeps MPV's
+backward-compatible libc++_shared.so and drops LibVLC's copy.
 """
 from __future__ import annotations
 
@@ -29,11 +31,16 @@ def main() -> None:
     if drop_x86:
         for abi in ("x86", "x86_64"):
             shutil.rmtree(jni / abi, ignore_errors=True)
-    for so in jni.rglob("libc++_shared.so"):
-        so.unlink()
-    leftover = list(jni.rglob("libc++_shared.so"))
-    if leftover:
-        raise SystemExit(f"libc++_shared.so still present: {leftover}")
+    missing = []
+    for abi in ("armeabi-v7a", "arm64-v8a"):
+        abi_dir = jni / abi
+        if not abi_dir.is_dir():
+            continue
+        for name in ("libmpv.so", "libplayer.so", "libc++_shared.so"):
+            if not (abi_dir / name).is_file():
+                missing.append(f"{abi}/{name}")
+    if missing:
+        raise SystemExit(f"libmpv AAR is missing natives: {missing}")
 
 
 if __name__ == "__main__":

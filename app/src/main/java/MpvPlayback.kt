@@ -307,6 +307,9 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
    })
   }catch(e:CancellationException){dialog.dismiss();close();if(alternative==null && player==null && !isFinishing)browse();throw e}
   catch(e:Exception){dialog.dismiss();close();browse();message("MPV · "+w[22])}
-  catch(e:LinkageError){dialog.dismiss();close();browse();message(if(BuildConfig.LITE)mpvLiteNotice else "MPV · ABI")}
+  catch(e:LinkageError){
+   lastMpvAbi=mpvAbiNotice(BuildConfig.LITE,e.message)
+   dialog.dismiss();close();browse();message(lastMpvAbi)
+  }
  }
 }
