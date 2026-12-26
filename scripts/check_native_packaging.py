@@ -26,7 +26,7 @@ SYSTEM = {
     "libstdc++.so",
 }
 ABIS = ("armeabi-v7a", "arm64-v8a")
-CXX_IGNORE = {"__cxa_atexit", "__cxa_finalize"}
+CXX_IGNORE = {"__cxa_atexit", "__cxa_finalize", "__cxa_thread_atexit_impl"}
 STOCK_VLC_CXX = {
     "armeabi-v7a": "092a44574c247982e265743acb1227e11a2f079a765814fef1b627dbfb2b79d5",
     "arm64-v8a": "ab4e6c71b96b851de45a8a9bd86369e7dbc2130a44b3b4520564be94847910f2",
