@@ -4,7 +4,7 @@ import android.app.AlertDialog
 import kotlinx.coroutines.*
 
 data class Page(val title:String,val rows:List<String>)
-val pages get()=buildMap<String,Page>{
+private val pagesCache=LangCache{buildMap<String,Page>{
  fun page(id:String,title:String,rows:String){put(id,Page(tr(title),rows.split(" ")))}
  page("root",settingsTitle,"#5 @style @lists @interface @player @media @guide @advanced !info")
  page("style","Estilo visual|Visual style|Style visuel|النمط المرئي","!language clock !wallpaper theme #44 shadow focusLight catalogZoom bold textColor accent animation opacity inset density")
@@ -34,8 +34,9 @@ val pages get()=buildMap<String,Page>{
  page("home","Pantalla principal|Main screen|Écran principal|الرئيسية","navPosition columnsHome hints !shortcut !refresh @modules start showIp portrait")
  page("modules","Módulos habilitados|Enabled modules|Modules actifs|الوحدات النشطة","moduleLive moduleGuide moduleVod moduleFav moduleRecent moduleResume moduleSources")
  page("privacy",sections[5],"history confirm !recent !resume")
-}
-val actions get()=mapOf(
+}}
+val pages get()=pagesCache.get()
+private val actionsCache=LangCache{mapOf(
  "resetAll" to tr("Restablecer ajustes del perfil|Reset profile settings|Réinitialiser les paramètres du profil|إعادة ضبط إعدادات الملف"),
  "folder" to tr("Elegir carpeta de logotipos|Choose logo folder|Choisir le dossier de logos|اختيار مجلد الشعارات"),
  "shortcut" to tr("Acceso a otra aplicación|App shortcut|Raccourci application|اختصار تطبيق"),
@@ -53,7 +54,8 @@ val actions get()=mapOf(
  "reload" to (words[12]+" XMLTV"),"clear" to (words[14]+" XMLTV"),
  "refresh" to (words[12]+" · "+words[5]),
  "unused" to tr("Limpiar datos huérfanos|Clean orphaned data|Nettoyer les données orphelines|مسح البيانات اليتيمة"),
- "recent" to (words[14]+" · "+words[3]),"resume" to (words[14]+" · "+words[42]))
+ "recent" to (words[14]+" · "+words[3]),"resume" to (words[14]+" · "+words[42]))}
+val actions get()=actionsCache.get()
 fun Main.settings(selected:Int=0){
  if(restricted()){parental{settings(selected)};return}
  showPage("root",selected)

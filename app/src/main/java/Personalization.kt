@@ -27,6 +27,7 @@ fun Main.chooseLanguage(back:()->Unit){
   if(i==active){back();return@menu}
   AppLocale.persist(this,code)
   AppLocale.apply(AppLocale.resolve(code,AppLocale.deviceLocale()))
+  UiCache.invalidate()
   recreate()
  }
 }
