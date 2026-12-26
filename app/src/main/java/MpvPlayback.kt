@@ -14,7 +14,7 @@ val mpvLiteNotice get()=tr(
  "MPV · libmpv no está en la edición Lite|MPV · libmpv is not in the Lite edition|MPV · libmpv n’est pas dans l’édition Lite|MPV · libmpv غير متوفر في إصدار Lite"
 )
 
-internal fun mpvCacheBytes(lowRam:Boolean)=(if(lowRam)10 else 16)*1024*1024
+internal fun mpvCacheBytes(lowRam:Boolean)=(if(lowRam)12 else 20)*1024*1024
 internal fun mpvHeaderFields(referer:String)=
  if(referer.isBlank() || referer.any{it.isISOControl()}) "" else "Referer: $referer"
 internal fun mpvNativeAllowed(closed:Boolean,session:Long,currentSession:Long)=
@@ -43,6 +43,9 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
   var session=0L
   var output:SurfaceView?=null
   var surfaceCallback:SurfaceHolder.Callback?=null
+  var pendingUrl:String?=null
+  var loaded=false
+  var surfaceReady=false
   val main=Handler(Looper.getMainLooper())
   val dialog=ReaderDialog(this@mpvPlayback,MPV)
   fun live()=mpvNativeAllowed(closed,session,mpvSessionId)
@@ -114,19 +117,27 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
    MPVLib.setOptionString("vo","gpu")
    MPVLib.setOptionString("gpu-context","android")
    MPVLib.setOptionString("opengl-es","yes")
-   MPVLib.setOptionString("hwdec",if(enabled("software") || attempt>0)"no" else "mediacodec,mediacodec-copy")
+   MPVLib.setOptionString("hwdec",mpvHwdec(enabled("software"),attempt))
+   MPVLib.setOptionString("hwdec-codecs","h264,hevc,mpeg4,mpeg2video,vp8,vp9")
    MPVLib.setOptionString("ao","audiotrack")
    MPVLib.setOptionString("cache","yes")
    MPVLib.setOptionString("demuxer-max-bytes",mpvCacheBytes(low).toString())
    MPVLib.setOptionString("demuxer-max-back-bytes","0")
    MPVLib.setOptionString("network-timeout","15")
    MPVLib.setOptionString("user-agent",ua)
+   MPVLib.setOptionString("video-sync","audio")
+   MPVLib.setOptionString("interpolation","no")
+   MPVLib.setOptionString("framedrop","no")
+   MPVLib.setOptionString("vd-lavc-threads",if(low)"2" else "4")
    val headers=mpvHeaderFields(row[2])
    if(headers.isNotBlank())MPVLib.setOptionString("http-header-fields",headers)
-   if(cache>0)MPVLib.setOptionString("cache-secs",cache.toString())
+   MPVLib.setOptionString("cache-secs",mpvCacheSeconds(cache,!isMovie,low).toString())
+   MPVLib.setOptionString("demuxer-readahead-secs",mpvCacheSeconds(cache,!isMovie,low).toString())
    MPVLib.setOptionString("keep-open","no")
    MPVLib.setOptionString("idle","yes")
+   MPVLib.setOptionString("force-window","no")
    MPVLib.init()
+   MPVLib.setOptionString("force-window","no")
    MPVLib.observeProperty("pause",MPVLib.MPV_FORMAT_FLAG)
    MPVLib.observeProperty("time-pos",MPVLib.MPV_FORMAT_DOUBLE)
    MPVLib.observeProperty("eof-reached",MPVLib.MPV_FORMAT_FLAG)
@@ -211,7 +222,6 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
    alternative=dialog
    dialog.show()
    val recovery=if(isMovie)null else LiveRecovery(this@mpvPlayback,dialog,id,attempt)
-   recovery?.monitor({paused},{position})
    var first=true
    val events=object:MPVLib.EventObserver{
     override fun eventProperty(property:String){}
@@ -252,7 +262,7 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
          if(!isMovie)channelBanner(container,id)
         }
        }
-       MPVLib.MPV_EVENT_END_FILE->if(!finished && recovery==null && isMovie){finished=true;dialog.dismiss()}
+       MPVLib.MPV_EVENT_END_FILE->if(recovery!=null)recovery.fail("MPV · EOF") else if(!finished && isMovie){finished=true;dialog.dismiss()}
        MPVLib.MPV_EVENT_SHUTDOWN->if(live())close()
       }
      }
@@ -260,27 +270,41 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
    }
    observer=events
    MPVLib.addObserver(events)
-   val callback=object:SurfaceHolder.Callback{
-    override fun surfaceCreated(holder:SurfaceHolder){
-     if(!live())return
-     MPVLib.attachSurface(holder.surface)
-     MPVLib.setPropertyString("force-window","yes")
-     MPVLib.setPropertyString("vo","gpu")
+   fun startMpv(holder:SurfaceHolder){
+    if(!live() || !holder.surface.isValid)return
+    MPVLib.attachSurface(holder.surface)
+    MPVLib.setOptionString("force-window","yes")
+    MPVLib.setPropertyString("vo","gpu")
+    surfaceReady=true
+    val url=pendingUrl
+    if(url!=null && mpvCanLoad(surfaceReady,loaded)){
+     loaded=true
+     pendingUrl=null
+     MPVLib.command(arrayOf("loadfile",url,"replace"))
     }
+   }
+   val callback=object:SurfaceHolder.Callback{
+    override fun surfaceCreated(holder:SurfaceHolder)=startMpv(holder)
     override fun surfaceChanged(holder:SurfaceHolder,format:Int,width:Int,height:Int){
      if(live())MPVLib.setPropertyString("android-surface-size","${width}x$height")
     }
     override fun surfaceDestroyed(holder:SurfaceHolder){
-     if(live())runCatching{MPVLib.detachSurface()}
+     surfaceReady=false
+     if(live()){
+      runCatching{MPVLib.setPropertyString("vo","null")}
+      runCatching{MPVLib.setOptionString("force-window","no")}
+      runCatching{MPVLib.detachSurface()}
+     }
     }
    }
    surfaceCallback=callback
    surface.holder.addCallback(callback)
-   if(live() && surface.holder.surface?.isValid==true){
-    MPVLib.attachSurface(surface.holder.surface)
-    MPVLib.setPropertyString("vo","gpu")
-   }
-   if(live())MPVLib.command(arrayOf("loadfile",row[0],"replace"))
+   pendingUrl=row[0]
+   if(live() && surface.holder.surface?.isValid==true)startMpv(surface.holder)
+   recovery?.monitor({paused},{
+    val frames=if(live())MPVLib.getPropertyInt("estimated-frame-number")?.toLong()?:-1L else -1L
+    if(frames>0)frames else position
+   })
   }catch(e:CancellationException){dialog.dismiss();close();if(alternative==null && player==null && !isFinishing)browse();throw e}
   catch(e:Exception){dialog.dismiss();close();browse();message("MPV · "+w[22])}
   catch(e:LinkageError){dialog.dismiss();close();browse();message(if(BuildConfig.LITE)mpvLiteNotice else "MPV · ABI")}

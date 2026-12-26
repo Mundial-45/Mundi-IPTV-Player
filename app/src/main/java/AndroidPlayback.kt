@@ -35,10 +35,12 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
    var finished=false
    val dialog=ReaderDialog(this@androidPlayback,1)
    dialog.live=details[3]=="0"
-   val container=FrameLayout(this@androidPlayback).apply{setBackgroundColor(Color.BLACK)}
+   val container=FrameLayout(this@androidPlayback).apply{setBackgroundColor(Color.BLACK);keepScreenOn=enabled("keep")}
    val view=VideoView(this@androidPlayback)
    screen=view
    view.tag="native-playback"
+   view.keepScreenOn=enabled("keep")
+   view.setZOrderMediaOverlay(false)
    val spinner=ProgressBar(this@androidPlayback)
    container.addView(view,FrameLayout.LayoutParams(-1,-1,Gravity.CENTER))
    bindGestures(view,view,dialog)
@@ -119,7 +121,10 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
    view.requestFocus()
    val headers=mutableMapOf<String,String>()
    headers["User-Agent"]=details[1].ifBlank{prefs.getString("agent","").orEmpty().ifBlank{"Mundi/0.1"}}
-   recovery?.monitor({!view.isPlaying && !buffering},{view.currentPosition.toLong()})
+   recovery?.monitor({!view.isPlaying && !buffering},{
+    val pos=view.currentPosition.toLong()
+    if(pos>0)pos else if(view.isPlaying)1L else 0L
+   })
    if(details[2].isNotBlank())headers["Referer"]=details[2]
    if(liveSession())view.setVideoURI(Uri.parse(details[0]),headers)
   }catch(e:CancellationException){

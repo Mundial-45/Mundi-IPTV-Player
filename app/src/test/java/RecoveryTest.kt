@@ -17,6 +17,12 @@ class RecoveryTest {
   assertFalse(w.expired(30000,true,false,1500))
   assertTrue(w.expired(40000,true,false,1500))
  }
+ @Test fun liveFreezeThresholdIsSevenSeconds(){
+  val w=PositionWatch(0,5000,LIVE_FREEZE_MS)
+  assertFalse(w.expired(1000,true,false,1200))
+  assertFalse(w.expired(7999,true,false,1200))
+  assertTrue(w.expired(8000,true,false,1200))
+ }
  @Test fun cappedDelay(){
   assertEquals(listOf(1000L,2000L,4000L,8000L,16000L,16000L),(0..5).map{retryDelay(it,0)})
   assertEquals(500L,retryDelay(7,1))

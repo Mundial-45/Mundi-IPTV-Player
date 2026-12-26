@@ -1,5 +1,9 @@
 # Guía de ajustes de Mundi IPTV Player
 
+## Directo HD, congelación y MPV en 0.1.49
+
+El directo `.ts` usa `SurfaceView` y un búfer más holgado para HD/FHD. Media3, Fast, Classic, Live+ y NextLib dejan MediaCodec primero; FFmpeg de NextLib entra si el hardware no abre el formato o si activas **Preferir vídeo por software**. Si la imagen se queda fija unos 7 segundos con el canal en marcha, Mundi reabre el mismo directo sin cambiar de emisora. MPV, solo en la edición completa, espera a su superficie y usa `mediacodec-copy`. En Lite, MPV sigue sin estar disponible.
+
 ## Foco del mando y guía de Directo en 0.1.48
 
 En el catálogo, ↑ ↓ ← → recorren la barra lateral, las categorías y los canales. El elemento con foco muestra un borde menta. Si el foco se pierde al cambiar de categoría o al actualizar la lista, vuelve al panel en el que estabas.
@@ -10,7 +14,7 @@ En Directo, ← abre las categorías, → vuelve a los canales y ↑ desde la pr
 
 ## Actualizar la aplicación en 0.1.47
 
-En **Ajustes → Ajustes avanzados → Sistema → Actualizar aplicación** aparece la versión instalada y la edición, por ejemplo `v0.1.48 · Full` o `v0.1.48 · Lite`. La misma entrada está en **Ajustes avanzados**, junto a **Consultar versiones**.
+En **Ajustes → Ajustes avanzados → Sistema → Actualizar aplicación** aparece la versión instalada y la edición, por ejemplo `v0.1.49 · Full` o `v0.1.49 · Lite`. La misma entrada está en **Ajustes avanzados**, junto a **Consultar versiones**.
 
 Pulsa OK para comprobar GitHub. Mundi indica si ya estás al día, si hay una versión nueva o si falló la red. Si hay actualización, muestra el número, el tamaño y un resumen. **Descargar e instalar** baja solo el APK de tu edición. Puedes cancelar. Nada se descarga ni se instala sin esa acción.
 
@@ -290,11 +294,11 @@ Al actualizar las fuentes EPG, Mundi lee los nombres publicados en cada XMLTV y 
 
 ## Media3, NextLib y MPV en 0.1.43
 
-Los lectores Media3, Fast, Classic, automático y Live+ usan la misma fábrica NextLib que **NextLib · FFmpeg**. El hardware sigue primero salvo en Classic, NextLib, audio por software o un reintento tras fallo de decodificador. El APK ya no incluye `libffmpegJNI.so`. Al cambiar de canal con **MPV · libmpv** en reproducción, Mundi espera a cerrar la sesión nativa anterior antes de abrir la siguiente.
+Los lectores Media3, Fast, Classic, automático, Live+ y **NextLib · FFmpeg** usan la misma fábrica NextLib. El hardware va primero; FFmpeg entra si el televisor no abre el formato o si pides vídeo por software. El APK ya no incluye `libffmpegJNI.so`. Al cambiar de canal con **MPV · libmpv** en reproducción, Mundi espera a cerrar la sesión nativa anterior antes de abrir la siguiente.
 
 ## Lectores NextLib y MPV en 0.1.42
 
-En **Ajustes → Reproductor → Lector interno** aparecen al final **NextLib · FFmpeg** y, en la edición completa, **MPV · libmpv**. Los lectores anteriores conservan su posición. NextLib usa Media3 con decodificación FFmpeg de vídeo y audio preferente, el mismo arranque rápido de directo `.ts` y el DSP por reproductor. Sirve para probar canales `.ts` que fallen con los códecs del televisor. MPV abre una superficie propia, admite pausa, pistas, formato y reintentos de directo. En Lite, MPV no se ofrece; un valor guardado vuelve a Media3. El APK universal y Lite de 0.1.42 solo incluyen `armeabi-v7a` y `arm64-v8a`.
+En **Ajustes → Reproductor → Lector interno** aparecen al final **NextLib · FFmpeg** y, en la edición completa, **MPV · libmpv**. Los lectores anteriores conservan su posición. NextLib usa Media3 con MediaCodec primero y FFmpeg de respaldo, el mismo arranque de directo `.ts` y el DSP por reproductor. Sirve para probar canales `.ts` que fallen con los códecs del televisor. MPV abre una `SurfaceView` propia, espera a esa superficie, admite pausa, pistas, formato y reintentos de directo. En Lite, MPV no se ofrece; un valor guardado vuelve a Media3. El APK universal y Lite de 0.1.42 solo incluyen `armeabi-v7a` y `arm64-v8a`.
 
 ## Guía y logotipos en 0.1.40
 
