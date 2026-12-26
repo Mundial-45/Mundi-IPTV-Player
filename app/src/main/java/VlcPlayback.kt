@@ -204,6 +204,9 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
    p.play()
   }catch(e:CancellationException){dialog.dismiss();close();if(alternative==null && player==null && !isFinishing)browse();throw e}
   catch(e:Exception){dialog.dismiss();close();browse();message("VLC · "+w[22])}
-  catch(e:LinkageError){dialog.dismiss();close();browse();message("VLC · ABI")}
+  catch(e:LinkageError){
+   lastVlcAbi=vlcAbiNotice(e.message)
+   dialog.dismiss();close();browse();message(lastVlcAbi)
+  }
  }
 }

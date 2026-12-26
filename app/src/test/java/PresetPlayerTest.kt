@@ -60,21 +60,58 @@ class PresetPlayerTest {
   assertTrue(mpvAbiNotice(false,"x".repeat(80)).endsWith("x".repeat(60)))
   assertEquals(mpvLiteNotice,mpvAbiNotice(true,"ignored"))
  }
- @Test fun nativePackagingKeepsMpvLibcxxAndDropsVlcCopy(){
+ @Test fun vlcAbiNoticeKeepsAShortHint(){
+  assertEquals("VLC · ABI",vlcAbiNotice(null))
+  assertEquals("VLC · ABI",vlcAbiNotice("  "))
+  assertEquals("VLC · ABI · dlopen failed: cannot locate symbol",vlcAbiNotice("dlopen failed: cannot locate symbol"))
+  assertTrue(vlcAbiNotice("x".repeat(80)).endsWith("x".repeat(60)))
+ }
+ @Test fun nativePackagingIsolatesMpvCxxAndKeepsStockVlc(){
   val mpv=File("../scripts/prepare_mpv_natives.py").takeIf{it.isFile}?:File("scripts/prepare_mpv_natives.py")
-  val vlc=File("../scripts/prepare_vlc_natives.py").takeIf{it.isFile}?:File("scripts/prepare_vlc_natives.py")
+  val check=File("../scripts/check_native_packaging.py").takeIf{it.isFile}?:File("scripts/check_native_packaging.py")
+  val gradle=File("build.gradle.kts").takeIf{it.isFile}?:File("app/build.gradle.kts")
   assertTrue(mpv.isFile)
-  assertTrue(vlc.isFile)
+  assertTrue(check.isFile)
+  assertTrue(gradle.isFile)
   val mpvText=mpv.readText()
-  val vlcText=vlc.readText()
-  assertFalse(mpvText.contains("so.unlink()"))
+  val gradleText=gradle.readText()
+  assertTrue(mpvText.contains("libmpv_shared.so"))
   assertTrue(mpvText.contains("libc++_shared.so"))
-  assertTrue(vlcText.contains("so.unlink()"))
-  val generated=File("build/generated/mpv/jni/armeabi-v7a/libc++_shared.so")
-  if(generated.isFile){
+  assertFalse(mpvText.contains("so.unlink()"))
+  assertTrue(gradleText.contains("org.videolan.android:libvlc-all:3.6.5"))
+  assertFalse(gradleText.contains("prepare_vlc_natives.py"))
+  assertTrue(gradleText.contains("**/libmpv_shared.so"))
+  assertFalse(File("../scripts/prepare_vlc_natives.py").isFile || File("scripts/prepare_vlc_natives.py").isFile)
+  for(abi in listOf("armeabi-v7a","arm64-v8a")){
+   val generated=File("build/generated/mpv/jni/$abi/libmpv_shared.so")
+   if(!generated.isFile)continue
    assertTrue(generated.length()>600_000)
-   val vlcCxx=File("build/generated/vlc/jni/armeabi-v7a/libc++_shared.so")
-   assertFalse(vlcCxx.exists())
+   assertFalse(File("build/generated/mpv/jni/$abi/libc++_shared.so").exists())
+   val mpvSo=File("build/generated/mpv/jni/$abi/libmpv.so").readBytes().decodeToString(throwOnInvalidSequence=false)
+   val playerSo=File("build/generated/mpv/jni/$abi/libplayer.so").readBytes().decodeToString(throwOnInvalidSequence=false)
+   assertTrue(mpvSo.contains("libmpv_shared.so"))
+   assertFalse(mpvSo.contains("libc++_shared.so"))
+   assertTrue(playerSo.contains("libmpv_shared.so"))
+   assertFalse(playerSo.contains("libc++_shared.so"))
+  }
+  val nextlib=File("build/generated/nextlib/jni/armeabi-v7a/libmedia3ext.so")
+  if(nextlib.isFile){
+   val needed=nextlib.readBytes().decodeToString(throwOnInvalidSequence=false)
+   assertTrue(needed.contains("libnxcodec.so"))
+   assertFalse(needed.contains("libc++_shared.so"))
+  }
+  val full=listOf(
+   File("build/outputs/apk/release/app-universal-release-unsigned.apk"),
+   File("../app/build/outputs/apk/release/app-universal-release-unsigned.apk")
+  ).firstOrNull{it.isFile}
+  val lite=listOf(
+   File("build/outputs/apk/release/app-lite-release-unsigned.apk"),
+   File("../app/build/outputs/apk/release/app-lite-release-unsigned.apk")
+  ).firstOrNull{it.isFile}
+  if(full!=null && lite!=null){
+   val proc=ProcessBuilder("python3",check.absolutePath,full.absolutePath,lite.absolutePath).redirectErrorStream(true).start()
+   val out=proc.inputStream.bufferedReader().readText()
+   assertEquals(out,0,proc.waitFor())
   }
  }
 }

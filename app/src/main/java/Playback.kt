@@ -95,6 +95,10 @@ fun mpvAbiNotice(lite:Boolean,detail:String?):String {
  val hint=detail?.replace('\n',' ')?.trim().orEmpty().take(60)
  return if(hint.isBlank())"MPV · ABI" else "MPV · ABI · $hint"
 }
+fun vlcAbiNotice(detail:String?):String {
+ val hint=detail?.replace('\n',' ')?.trim().orEmpty().take(60)
+ return if(hint.isBlank())"VLC · ABI" else "VLC · ABI · $hint"
+}
 
 fun decoderPassForceHardware(engine:Int,softAudio:Boolean,pass:Int)=false
 
