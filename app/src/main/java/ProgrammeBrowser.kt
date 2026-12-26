@@ -5,12 +5,13 @@ import android.view.Gravity
 import android.widget.*
 import kotlinx.coroutines.*
 
-internal val guideSections get()=listOf(words[4],
+private val guideSectionsCache=LangCache{listOf(words[4],
  tr("Ver después|Watch later|À voir plus tard|المشاهدة لاحقًا"),
  tr("Seguimiento|Following|Suivi|المتابعة"),
  tr("Archivo reciente|Recently replayed|Replays récents|الإعادات الأخيرة"),
  tr("Próximos a caducar|Expiring soon|Expiration proche|قريب الانتهاء"),
- tr("Recordatorios|Reminders|Rappels|التذكيرات"))
+ tr("Recordatorios|Reminders|Rappels|التذكيرات"))}
+internal val guideSections get()=guideSectionsCache.get()
 
 internal fun Main.guideTools(close:()->Unit){
  menu(w[7],guideSections){section->

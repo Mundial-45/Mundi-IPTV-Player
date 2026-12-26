@@ -117,4 +117,72 @@ class LocaleTest {
   assertEquals("fr",AppLocale.resolve(load(),Locale.forLanguageTag("fr")).language)
   assertFalse(AppLocale.rtl(load(),Locale.forLanguageTag("fr")))
  }
+
+ @Test fun cachedTablesReuseWithinSameLanguage(){
+  withLocale("es"){
+   val firstWords=words
+   val firstTr=tr("Ajustes|Settings|Réglages|الإعدادات")
+   val firstOptions=options
+   val firstByKey=byKey
+   val firstPages=pages
+   val firstActions=actions
+   val firstRemote=remoteActions
+   repeat(40){
+    assertSame(firstWords,words)
+    assertSame(firstTr,tr("Ajustes|Settings|Réglages|الإعدادات"))
+    assertSame(firstOptions,options)
+    assertSame(firstByKey,byKey)
+    assertSame(firstPages,pages)
+    assertSame(firstActions,actions)
+    assertSame(firstRemote,remoteActions)
+    assertEquals(1,choice("theme",1))
+    assertEquals("Directo",words[0])
+   }
+  }
+ }
+
+ @Test fun cacheInvalidatesWhenLanguageChanges(){
+  withLocale("es"){
+   val spanishWords=words
+   val spanishOptions=options
+   val spanishByKey=byKey
+   val spanishPages=pages
+   assertEquals("Directo",spanishWords[0])
+   Locale.setDefault(Locale.forLanguageTag("en"))
+   assertNotSame(spanishWords,words)
+   assertNotSame(spanishOptions,options)
+   assertNotSame(spanishByKey,byKey)
+   assertNotSame(spanishPages,pages)
+   assertEquals("Live",words[0])
+   assertEquals("Settings",settingsTitle)
+   assertSame(words,words)
+   assertSame(options,options)
+   Locale.setDefault(Locale.forLanguageTag("fr"))
+   assertEquals("Direct",words[0])
+   assertEquals("Réglages",settingsTitle)
+   Locale.setDefault(Locale.forLanguageTag("ar"))
+   assertEquals("مباشر",words[0])
+   assertEquals("الإعدادات",settingsTitle)
+   assertTrue(AppLocale.rtl(Locale.getDefault()))
+   AppLocale.apply(Locale.forLanguageTag("es"))
+   assertEquals("Directo",words[0])
+   assertEquals("Ajustes",settingsTitle)
+   assertFalse(AppLocale.rtl(Locale.getDefault()))
+  }
+ }
+
+ @Test fun savedLanguageStaysInMemoryUntilChanged(){
+  try{
+   AppLocale.rememberSaved("fr")
+   assertEquals("fr",AppLocale.cachedSaved())
+   assertEquals("fr",AppLocale.resolve(AppLocale.cachedSaved(),Locale.forLanguageTag("es")).language)
+   AppLocale.rememberSaved("ar")
+   assertEquals("ar",AppLocale.cachedSaved())
+   assertTrue(AppLocale.rtl(AppLocale.cachedSaved(),Locale.forLanguageTag("fr")))
+   AppLocale.rememberSaved("")
+   assertEquals("",AppLocale.cachedSaved())
+   assertEquals("fr",AppLocale.resolve(AppLocale.cachedSaved(),Locale.forLanguageTag("fr")).language)
+   assertFalse(AppLocale.rtl(AppLocale.cachedSaved(),Locale.forLanguageTag("fr")))
+  }finally{AppLocale.rememberSaved(null)}
+ }
 }
