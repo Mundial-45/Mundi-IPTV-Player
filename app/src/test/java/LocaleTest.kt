@@ -90,6 +90,20 @@ class LocaleTest {
   }
  }
 
+ @Test fun updateStringsFollowSelectedLanguage(){
+  withLocale("es"){
+   assertEquals("Actualizar aplicación",updateTitle)
+   assertTrue(updateActionLabel().contains("v0.1.47"))
+   assertTrue(actions.getValue("update").contains("Full") || actions.getValue("update").contains("Lite"))
+  }
+  withLocale("en"){assertEquals("Update app",updateTitle)}
+  withLocale("fr"){assertEquals("Mettre à jour l’application",updateTitle)}
+  withLocale("ar"){
+   assertEquals("تحديث التطبيق",updateTitle)
+   assertTrue(AppLocale.rtl(Locale.getDefault()))
+  }
+ }
+
  @Test fun switchingLocaleUpdatesStringsWithoutRestart(){
   withLocale("fr"){
    assertEquals("Direct",words[0])

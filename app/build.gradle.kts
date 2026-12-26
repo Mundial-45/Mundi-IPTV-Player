@@ -57,8 +57,8 @@ android {
   minSdk=26
   testInstrumentationRunner="androidx.test.runner.AndroidJUnitRunner"
   targetSdk=35
-  versionCode=46
-  versionName="0.1.46"
+  versionCode=47
+  versionName="0.1.47"
  }
  compileOptions {
   sourceCompatibility=JavaVersion.VERSION_17
@@ -95,6 +95,7 @@ dependencies {
  implementation("org.videolan.android:libvlc-all:3.6.5")
  implementation("com.squareup.okhttp3:okhttp:4.12.0")
  implementation("com.google.code.gson:gson:2.11.0")
+ implementation("androidx.core:core:1.9.0")
  for(module in listOf("exoplayer","exoplayer-hls","exoplayer-dash","exoplayer-rtsp","datasource-rtmp","datasource-okhttp","exoplayer-smoothstreaming","ui"))
   implementation("androidx.media3:media3-$module:1.5.1")
  implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")

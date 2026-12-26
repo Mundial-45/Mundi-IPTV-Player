@@ -14,6 +14,8 @@ La interfaz está en español, francés, inglés y árabe, con diseño de derech
 
 Descarga el APK de la edición completa o de Lite en https://github.com/Mundial-45/Mundi-IPTV-Player/releases e instálalo en el televisor o el móvil. Autoriza temporalmente la instalación desde el gestor de archivos si Android lo pide. Las versiones release posteriores se instalan encima y conservan los datos.
 
+Con la aplicación ya instalada, abre **Ajustes → Ajustes avanzados → Sistema → Actualizar aplicación** para comprobar si hay una versión nueva, descargar el APK de tu edición e iniciar la instalación.
+
 Si todavía usas una versión debug anterior a 0.1.17, exporta cada perfil, comprueba la copia y desinstala esa edición antes de instalar el APK release. Después restaura las copias y vuelve a configurar el PIN y los bloqueos.
 
 ### Añadir listas M3U y Xtream
