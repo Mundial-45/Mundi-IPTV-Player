@@ -5,6 +5,10 @@
 4. DSP de voz, perfiles y validación con señales sintéticas.
 5. Validar APK, rendimiento y compatibilidad en TCL.
 
+## 0.1.54 · Logos de GitHub
+
+Selector de prioridad, respaldo y desconexión de la colección. Se respeta Solo carpeta. [Pruebas unitarias y compilaciones](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52118317570) correctas. Comprobados PNG remotos de DMAX, Mega, TF1 y France 2 desde el entorno de desarrollo y firma permanente de ambos APK. Pendiente de prueba en TCL. No se repitió la prueba general de reproducción.
+
 ## 0.1.53 · Directo y legibilidad
 
 Tarjeta compartida en catálogo y reproductor, EPG sin etiquetas de estilo, barra bajo el nombre, tamaños de texto separados, siete paletas y retorno al grupo. Pendiente de comprobación en TCL.

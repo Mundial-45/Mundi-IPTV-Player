@@ -117,7 +117,7 @@ internal class ChannelLogos(private val host:Main){
  /** Downloads missing logos to disk ahead of time, up to 40 MB, so rows do not wait for the network. */
  fun prefetch(){
   val mode=host.opt("logos")
-  if(mode==0 || mode==3 || warming?.isActive==true)return
+  if(mode==0 || mode==3 || host.opt("onlineLogos")==2 || warming?.isActive==true)return
   warming=host.scope.launch(Dispatchers.IO){
    var used=disk.listFiles()?.sumOf{it.length()}?:0L
    val rows=host.db.rows("SELECT logo,guideLogo FROM media WHERE logo<>'' OR guideLogo<>'' LIMIT 3000")
@@ -151,50 +151,67 @@ internal class ChannelLogos(private val host:Main){
  // Public collection github.com/tv-logo/tv-logos, pinned to one commit so file names stay valid.
  private val collection by lazy{LogoMatch(host.assets.open("tv-logos.txt").bufferedReader().readLines().asSequence())}
  private fun online(title:String,genre:String):String?{
-  if(!host.enabled("onlineLogos"))return null
   return collection.find(title,genre)?.let{"https://raw.githubusercontent.com/tv-logo/tv-logos/d32e347bb7c4c640dceec23957802ad9182f58a6/countries/"+it}
+ }
+ fun sourceChanged(){
+  warming?.cancel()
+  warming=null
+  jobs.values.forEach{it.cancel()}
+  shown.clear()
+  prefetch()
  }
  fun bind(view:TextView,id:String?){
   jobs.remove(view)?.cancel()
   val mode=host.opt("logos")
-  val known=if(mode==0 || id==null)null else shown["$mode:$id"]?.let{cache.get(it)}
+  val policy=host.opt("onlineLogos")
+  val key="$mode:$policy:$id"
+  val known=if(mode==0 || id==null)null else shown[key]?.let{cache.get(it)}
   if(known!=null)show(view,known) else view.setCompoundDrawablesRelative(null,null,null,null)
   if(mode==0 || id==null)return
   jobs[view]=host.scope.launch{
    val image=withContext(Dispatchers.IO){
-    run{
-     val row=host.db.rows("SELECT logo,guideLogo,epg,title,src,genre FROM media WHERE id=?",id).firstOrNull()
-     if(mode>=3 && row!=null){
-      val local=runCatching{
-       folder.find(row[2],row[3])?.let{uri->
-        shown["$mode:$id"]=uri.toString()
-        cache.get(uri.toString())?:host.contentResolver.openInputStream(uri)?.use{
-         decode(LimitedPlaylist(it,512*1024L).readBytes())?.let(::thumbnail)
-        }?.also{cache.put(uri.toString(),it)}
-       }
-      }.getOrNull()
-      if(local!=null || mode==3)return@withContext local
-     }
-     val urls=row?.let{
-      val own=preferredLogoUrls(mode,it[0],it[1])
-      // Same name in the same list (another folder or address): borrow its logo.
-      own.asSequence()+sequence{yieldAll(host.db.rows("SELECT logo FROM media WHERE src=? AND title=? COLLATE NOCASE AND id<>? AND logo<>'' LIMIT 8",it[4],it[3],id).map{other->other[0]})}
-     }?.filter{it.isNotBlank()}?.map{runCatching{host.db.open(it)}.getOrNull()}
-      // Last resort: search the online collection by channel name and country.
-      ?.plus(sequence{online(row!![3],row!![5])?.let{yield(it)}})?.filterNotNull()?.toList().orEmpty()
-     var found:Bitmap?=null
-     for(url in urls){
-      ensureActive()
-      found=try{
-       fetch(url)?.also{shown["$mode:$id"]=url}
-      }catch(e:CancellationException){throw e}catch(_:Exception){null}
-      if(found!=null)break
-     }
-     found
+    val row=host.db.rows("SELECT logo,guideLogo,epg,title,src,genre FROM media WHERE id=?",id).firstOrNull()
+     ?:return@withContext null
+    suspend fun remote(url:String):Bitmap?{
+     ensureActive()
+     return try{fetch(url)?.also{shown[key]=url}}
+     catch(e:CancellationException){throw e}catch(_:Exception){null}
     }
+    for(source in logoOrder(mode,policy)){
+     ensureActive()
+     when(source){
+      LogoSource.COLLECTION->online(row[3],row[5])?.let{url->
+       remote(url)?.let{return@withContext it}
+      }
+      LogoSource.FOLDER->{
+       val local=runCatching{
+        folder.find(row[2],row[3])?.let{uri->
+         val path=uri.toString()
+         val image=cache.get(path)?:host.contentResolver.openInputStream(uri)?.use{
+          decode(LimitedPlaylist(it,512*1024L).readBytes())?.let(::thumbnail)
+         }?.also{cache.put(path,it)}
+         image?.also{shown[key]=path}
+        }
+       }.getOrNull()
+       if(local!=null)return@withContext local
+      }
+      LogoSource.PROVIDER->{
+       val urls=sequence{
+        yieldAll(preferredLogoUrls(mode,row[0],row[1]))
+        // Borrow a sibling logo only after both direct addresses fail.
+        for(other in host.db.rows("SELECT logo FROM media WHERE src=? AND title=? COLLATE NOCASE AND id<>? AND logo<>'' LIMIT 8",row[4],row[3],id))yield(other[0])
+       }
+       for(sealed in urls.distinct()){
+        val url=runCatching{host.db.open(sealed)}.getOrNull()?:continue
+        remote(url)?.let{return@withContext it}
+       }
+      }
+     }
+    }
+    null
    }
    if(image==null){
-    shown.remove("$mode:$id")
+    shown.remove(key)
     view.setCompoundDrawablesRelative(null,null,null,null)
    }else show(view,image)
   }
@@ -214,14 +231,20 @@ internal class ChannelLogos(private val host:Main){
   return thumb
  }
  fun warm(ids:List<String>){
-  if(ids.isEmpty())return
+  val mode=host.opt("logos")
+  if(ids.isEmpty() || mode==0 || mode==3)return
+  val first=host.opt("onlineLogos")==2
   host.scope.launch(Dispatchers.IO){
    ids.take(24).forEach{id->
     runCatching{
-     val row=host.db.rows("SELECT logo,guideLogo FROM media WHERE id=?",id).firstOrNull()?:return@forEach
-     for(sealed in preferredLogoUrls(host.opt("logos"),row[0],row[1])){
+     val row=host.db.rows("SELECT logo,guideLogo,title,genre FROM media WHERE id=?",id).firstOrNull()?:return@forEach
+     if(first){
+      val url=online(row[2],row[3])
+      if(url!=null && fetch(url)!=null)return@forEach
+     }
+     for(sealed in preferredLogoUrls(mode,row[0],row[1])){
       val url=runCatching{host.db.open(sealed)}.getOrNull()?:continue
-      if(url.isNotBlank())fetch(url)
+      if(url.isNotBlank() && fetch(url)!=null)break
      }
     }
    }

@@ -1,5 +1,16 @@
 # Guía de ajustes de Mundi IPTV Player
 
+## Prioridad de logotipos en 0.1.54
+
+Abre **Ajustes → Ajustes de listas → Canales → Logos de GitHub · tv-logo/tv-logos**.
+
+- **Prioritario** busca primero en [tv-logo/tv-logos](https://github.com/tv-logo/tv-logos). Si falta la imagen o falla la descarga, continúa con las fuentes del ajuste Logotipos.
+- **Solo si falta el logo** consulta GitHub al final. Es el comportamiento anterior y el valor inicial.
+- **Desactivado** excluye GitHub.
+
+Con **Solo carpeta** o los logotipos desactivados, el selector de GitHub queda sin efecto. Mundi compara el nombre y la categoría en el dispositivo con un índice de 9.861 rutas de una revisión fija. Descarga las imágenes necesarias y reutiliza la caché. Los nombres ambiguos pueden producir coincidencias incorrectas.
+
+
 ## Directo en 0.1.53
 
 En **Ajustes → Ajustes de listas**, elige el tamaño del nombre de canal y el tamaño del nombre de categoría por separado. Ambos admiten de 14 a 28 sp en pasos de 2. Los valores iniciales son 20 y 18 sp. El zoom del catálogo escala ambos.
