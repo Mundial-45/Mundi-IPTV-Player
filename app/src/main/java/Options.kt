@@ -122,7 +122,8 @@ private val optionsCache=LangCache{buildList {
  addOption(0,"sort","Orden|Sort|Tri|الترتيب",listOf("A → Z","Z → A",words[5],words[18],words[2],words[3],numberTitle,"M3U",tr("Frecuencia de uso|Most played|Fréquence de lecture|الأكثر مشاهدة")),7)
  addOption(0,"numbers","Numeración|Numbering|Numérotation|الترقيم",toggle,1)
  addOption(0,"groups",words[18],toggle,1)
- addOption(0,"onlineLogos","Buscar logos que faltan en internet|Search missing logos online|Chercher les logos manquants en ligne|البحث عن الشعارات المفقودة",toggle,1)
+ addOption(0,"onlineLogos","Logos de GitHub · tv-logo/tv-logos|GitHub logos · tv-logo/tv-logos|Logos GitHub · tv-logo/tv-logos|شعارات GitHub · tv-logo/tv-logos",
+  listOf(off,tr("Solo si falta el logo|Only if missing|Si le logo manque|عند غياب الشعار فقط"),tr("Prioritario|First choice|Prioritaire|أولوية")),1)
  addOption(0,"logos","Logotipos|Logos|Logos|شعارات",listOf("—",tr("Solo lista IPTV|IPTV list only|Liste IPTV seulement|قائمة IPTV فقط"),"XMLTV → IPTV",tr("Solo carpeta|Folder only|Dossier uniquement|المجلد فقط"),tr("Carpeta|Folder|Dossier|المجلد")+" → IPTV → XMLTV"),1)
  addOption(0,"providerName","Nombre del proveedor|Provider name|Nom du fournisseur|اسم المزود",listOf("—","IPTV · TV","TV · IPTV"),0)
  addOption(0,"sources",words[5],toggle,1)
