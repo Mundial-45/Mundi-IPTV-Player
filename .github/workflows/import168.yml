@@ -17,29 +17,6 @@ jobs:
       - run: |
           set -eu
           python3 -m pip install Pillow
-          PYTHONPATH=scripts python3 - <<'PY'
-          from pathlib import Path
-          from PIL import Image
-          from import_logos import prepare
-          import io
-          folder=Path('Logos/168')
-          index=Path('Logos/names.tsv')
-          names=dict(line.split('\t') for line in index.read_text().splitlines())
-          new={}
-          mapping={}
-          for key in set(names.values()):
-              source=(folder/key).read_bytes()
-              target,data=prepare(source)
-              with Image.open(io.BytesIO(data)) as im:
-                  assert im.format=='WEBP' and im.size==(168,90) and im.convert('RGBA').getbbox()
-              new[target]=data
-              mapping[key]=target
-          for key,data in new.items():(folder/key).write_bytes(data)
-          for p in folder.glob("*.webp"):
-              if p.name not in new:p.unlink()
-          index.write_text(''.join(f'{name}\t{mapping[key]}\n' for name,key in sorted(names.items())))
-          print("Checked",len(names),"names",len(new),"images",sum(k!=v for k,v in mapping.items()),"reframed")
-          PY
           python3 scripts/import_logos.py logos-ultimos.zip
           python3 - <<'PY'
           from PIL import Image
