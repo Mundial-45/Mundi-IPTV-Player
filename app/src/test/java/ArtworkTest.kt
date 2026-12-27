@@ -5,8 +5,8 @@ import org.junit.Assert.*
 class ArtworkTest{
  @Test fun lookup(){
   val art=java.io.File("build/generated/spainLogos/artwork.tsv").useLines{Artwork(it)}
-  assertEquals("TV/IberaliaCaza.png",art.find("ES- IBERALIA 100% CAZA FHD",""))
-  assertEquals("TV/IberaliaPesca.png",art.find("┃ES┃ IBERALIA PESCA HD",""))
+  assertEquals("TV/IberaliaCaza.webp",art.find("ES- IBERALIA 100% CAZA FHD",""))
+  assertEquals("TV/IberaliaPesca.webp",art.find("┃ES┃ IBERALIA PESCA HD",""))
   val photo="Recitadores/IslamSobhi.jpeg"
   assertEquals(photo,art.find("AR| اسلام صبحي",""))
   assertEquals(photo,art.find("┃AR┃ QURAN TV | إسلام صبحى",""))

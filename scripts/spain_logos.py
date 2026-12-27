@@ -25,5 +25,5 @@ for line in (root / "Logos/artwork.tsv").read_text(encoding="utf-8").splitlines(
 output.with_name("artwork.tsv").write_text("".join(artwork), encoding="utf-8")
 
 # These two transparent marks need a light surface on dark themes.
-for name in ("IberaliaCaza.png", "IberaliaPesca.png"):
+for name in ("IberaliaCaza.webp", "IberaliaPesca.webp"):
     output.with_name(name).write_bytes((root / "Logos/TV" / name).read_bytes())

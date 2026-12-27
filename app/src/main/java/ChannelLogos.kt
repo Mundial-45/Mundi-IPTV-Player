@@ -90,7 +90,7 @@ internal class ChannelLogos(private val host:Main){
  private val failed=java.util.concurrent.ConcurrentHashMap<String,Long>()
  private fun bundled(url:String?):String?{
   val file=url?.substringBefore('?')?.substringAfterLast('/')?:return null
-  return file.takeIf{(it=="IberaliaCaza.png" || it=="IberaliaPesca.png") &&
+  return file.takeIf{(it=="IberaliaCaza.webp" || it=="IberaliaPesca.webp") &&
    url.startsWith("https://raw.githubusercontent.com/Mundial-45/Mundi-IPTV-Player/main/Logos/TV/")}
  }
  private fun show(view:TextView,image:Bitmap,key:String){
