@@ -94,9 +94,9 @@ internal class SpainLogos(lines:Sequence<String>){
  }
  private fun normalized(s:String)=logoWords(s).filter{it !in logoNoise}.joinToString("")
  fun find(title:String,genre:String,epg:String):String?{
-  ids[epg.trim().lowercase()]?.let{return it}
   val label=splitChannelLabel(title).second
   val name=label.replace(Regex("""(?i)^\s*(?:es|esp)\s*[-: ]\s*"""),"")
-  return names[normalized(name)]?:fallback.find(title,genre)?.substringAfter('/')
+  if(isChannelSeparator(title))return null
+  return names[normalized(name)]?:ids[epg.trim().lowercase()]?:fallback.find(title,genre)?.substringAfter('/')
  }
 }

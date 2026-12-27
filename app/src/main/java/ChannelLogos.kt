@@ -153,7 +153,11 @@ internal class ChannelLogos(private val host:Main){
  }
  private fun online(title:String,genre:String,epg:String):String?{
   val file=collection.find(title,genre,epg)?:return null
-  return "https://raw.githubusercontent.com/Mundial-45/Mundi-IPTV-Player/main/Logos/Espa%C3%B1a/"+android.net.Uri.encode(file)
+  return "https://raw.githubusercontent.com/Mundial-45/Mundi-IPTV-Player/main/Logos/Espa%C3%B1a/"+android.net.Uri.encode(file)+
+   when(file){
+    "amcwestern.webp","natgeo.webp","nationalgeographicespaña.webp","NationalGeographic.webp"->"?v=56"
+    else->""
+   }
  }
  fun sourceChanged(){
   warming?.cancel()
