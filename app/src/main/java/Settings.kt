@@ -72,7 +72,7 @@ fun Main.applyOptions(keys:Set<String>){
 }
 fun Main.stylePanel(){
  val light=opt("theme")==2
- val bg=listOf("#081427","#000000","#F1F6FC","#073858")[opt("theme")]
+ val bg=catalogPalette().background
  val image=wallpaperImage
  if(image==null)panel.background=android.graphics.drawable.ColorDrawable(Color.parseColor(bg))
  else panel.background=android.graphics.drawable.LayerDrawable(arrayOf(android.graphics.drawable.BitmapDrawable(resources,image),

@@ -8,7 +8,7 @@ private val pagesCache=LangCache{buildMap<String,Page>{
  fun page(id:String,title:String,rows:String){put(id,Page(tr(title),rows.split(" ")))}
  page("root",settingsTitle,"#5 @style @lists @interface @player @media @guide @advanced !info")
  page("style","Estilo visual|Visual style|Style visuel|النمط المرئي","!language clock !wallpaper theme #44 shadow focusLight catalogZoom bold textColor accent animation opacity inset density")
- page("lists","Ajustes de listas|List settings|Réglages des listes|إعدادات القوائم","preview focusPreview previewReader cardWidth @description adult @categories @layout @sort @channels pageKeys")
+ page("lists","Ajustes de listas|List settings|Réglages des listes|إعدادات القوائم","preview focusPreview previewReader channelText categoryText cardWidth @description adult @categories @layout @sort @channels pageKeys")
  page("description","Descripción del elemento|Item description|Description de l’élément|وصف العنصر","description opacity upcoming now next groups sources")
  page("categories",words[18],"plain mergeGroups moduleFav moduleRecent moduleResume adult cyclic")
  page("layout","Presentación de listas|List presentation|Présentation des listes|عرض القوائم","cards compact grid cyclic listRight width cardWidth gap page")

@@ -23,27 +23,39 @@ fun Library.shelves(movie:Boolean,guard:String,merge:Boolean=false):List<Shelf>{
  .map{Shelf(it[0],it[1],if(it[0]=="0")"" else it[2],it[3].toInt())}
 }
 
-fun Main.card(active:Boolean=false,light:Boolean=false):StateListDrawable{
+internal data class CatalogPalette(val background:String,val tile:String,val edge:String,val focus:String)
+private val palettes=listOf(
+ CatalogPalette("#050D1C","#223956","#557599","#155397"),
+ CatalogPalette("#000000","#282D35","#606D7F","#354F80"),
+ CatalogPalette("#E3E9F1","#162740","#536C89","#155397"),
+ CatalogPalette("#031522","#124357","#468399","#096271"),
+ CatalogPalette("#101116","#373942","#717380","#455B81"),
+ CatalogPalette("#140D21","#403151","#876CA6","#644595"),
+ CatalogPalette("#17120D","#42362B","#93734D","#79511C")
+)
+internal fun Main.catalogPalette()=palettes[opt("theme")]
+fun Main.card(active:Boolean=false):StateListDrawable{
+ val palette=catalogPalette()
  fun fill(hex:String,stroke:Boolean=false)=GradientDrawable().apply{
   setColor(Color.parseColor(hex))
   if(stroke)setStroke(dp(if(enabled("focusLight"))3 else 2),mint)
+  else setStroke(dp(1),Color.parseColor(palette.edge))
   cornerRadius=dp(7).toFloat()
  }
  return StateListDrawable().apply{
   addState(intArrayOf(android.R.attr.state_pressed),fill("#08726A",true))
-  addState(intArrayOf(android.R.attr.state_focused),fill("#1E7FE0",true))
-  addState(intArrayOf(android.R.attr.state_activated,android.R.attr.state_selected),fill("#1E7FE0",true))
+  addState(intArrayOf(android.R.attr.state_focused),fill(palette.focus,true))
+  addState(intArrayOf(android.R.attr.state_activated,android.R.attr.state_selected),fill(palette.focus,true))
   addState(intArrayOf(android.R.attr.state_selected),fill("#1A4F86"))
-  addState(intArrayOf(),fill(if(active)"#08675E" else if(light)"#E2EBF4" else "#14253D"))
+  addState(intArrayOf(),fill(if(active)"#08675E" else palette.tile))
  }
 }
 fun Main.paintCell(view:TextView,active:Boolean){
- val light=opt("theme")==2
- view.background=card(active,light)
+ view.background=card(active)
  view.paint.isFakeBoldText=enabled("bold")
  val shadow=opt("shadow")
  if(shadow==0)view.setShadowLayer(0f,0f,0f,0) else view.setShadowLayer(shadow*1.5f,1f,1f,Color.BLACK)
- val foreground=if(light && !active)Color.BLACK else listOf(Color.WHITE,Color.LTGRAY,0xffffdb76.toInt(),0xff85eed2.toInt(),0xff9edbff.toInt())[opt("textColor")]
+ val foreground=listOf(Color.WHITE,Color.LTGRAY,0xffffdb76.toInt(),0xff85eed2.toInt(),0xff9edbff.toInt())[opt("textColor")]
  view.setTextColor(ColorStateList(arrayOf(intArrayOf(android.R.attr.state_focused),intArrayOf(android.R.attr.state_selected),intArrayOf(android.R.attr.state_pressed),intArrayOf()),
   intArrayOf(Color.WHITE,Color.WHITE,Color.WHITE,foreground)))
 }
@@ -67,7 +79,7 @@ fun Main.showShelves(data:List<Shelf>){
    val item=data[i]
    return ((recycled as? TextView)?:TextView(this@showShelves)).apply{
     text=item.name+"   · "+item.count+if(multi && item.provider.isNotEmpty())"\n"+item.provider else ""
-    textSize=(prefs.getInt("size",18)-2).coerceIn(13,20)*catalogZoom
+    textSize=catalogFont(true)
     minHeight=dp(52)
     gravity=Gravity.CENTER_VERTICAL
     setPadding(dp(10),dp(10),dp(6),dp(10))

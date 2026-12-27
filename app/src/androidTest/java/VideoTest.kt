@@ -95,6 +95,32 @@ class VideoTest {
        if(!focused)key(4)
        Thread.sleep(300)
       }
+      fun waitForPane(label:String,ready:(Main)->Boolean){
+       repeat(100){
+        var ok=false
+        scenario.onActivity{ok=ready(it)}
+        if(ok)return
+        Thread.sleep(60)
+       }
+       fail(label)
+      }
+      if(!screens){
+       scenario.onActivity{it.select(0)}
+       waitForPane("categories"){it.rail.isShown && it.rail.count>=2}
+       scenario.onActivity{a->
+        val i=(0 until a.rail.count).first{(a.rail.getItemAtPosition(it) as Shelf).category=="Z"}
+        a.rail.performItemClick(null,i,i.toLong())
+       }
+       waitForPane("two fixed rows"){it.list.isShown && it.list.childCount>=2}
+       scenario.onActivity{a->
+        assertEquals(a.list.getChildAt(0).height,a.list.getChildAt(1).height)
+        val label=a.list.getChildAt(1).findViewWithTag<android.widget.TextView>("channel-program")
+        assertEquals(1,label.maxLines)
+        assertEquals(android.text.TextUtils.TruncateAt.END,label.ellipsize)
+       }
+       key(4)
+       waitForPane("Back restores Z"){it.rail.isShown && it.rail.hasFocus() && (it.rail.selectedItem as? Shelf)?.category=="Z"}
+      }
       if(screens){
        snap("catalog")
        key(21)
@@ -367,6 +393,7 @@ class VideoTest {
         edit.putInt("opt.letterA",10).apply()
         a.mode=0
         a.selectedShelf=group
+        a.catalogInside=true
         a.refresh()
        }
        awaitState("two channels"){it.items.map{r->r[0]}.toSet()==setOf(alpha,row[0])}
@@ -444,7 +471,7 @@ class VideoTest {
           val root=a.liveWindow?.window?.decorView
           val title=root?.findViewWithTag<android.widget.TextView>("epg-now")
           val desc=root?.findViewWithTag<android.widget.TextView>("epg-description")
-          list?.count==2 && (list.selectedView as? android.widget.LinearLayout)?.let{(it.getChildAt(1) as android.widget.TextView).text.endsWith("Demo 1") && it.getChildAt(2).isShown}==true && (a.alternative?:a.player)===instance && position(a)>before+100 &&
+          list?.count==2 && (list.selectedView as? android.widget.LinearLayout)?.let{it.findViewWithTag<android.widget.TextView>("channel-program").text.endsWith("Demo 1") && it.findViewWithTag<android.view.View>("epg-progress").isShown}==true && (a.alternative?:a.player)===instance && position(a)>before+100 &&
            title?.text=="Demo 1" && desc?.text=="Mundi · HLS / AAC" &&
            (0..3).all{root?.findViewWithTag<android.view.View>("epg-next-$it")?.visibility==android.view.View.VISIBLE}
          }
@@ -458,6 +485,11 @@ class VideoTest {
           awaitState("confirm other channel engine=$engine"){it.liveWindow==null && it.current==alpha}
           playing(alpha)
          }else{
+          key(4)
+          awaitState("Back opens groups"){a->
+           a.liveWindow?.window?.decorView?.findViewWithTag<android.widget.ListView>("live-list")?.selectedItem is String &&
+            a.liveWindow?.window?.decorView?.findViewWithTag<android.widget.TextView>("channel-program")?.visibility==android.view.View.GONE
+          }
           key(4)
           awaitState("Return to player"){it.liveWindow==null}
           playing(row[0])

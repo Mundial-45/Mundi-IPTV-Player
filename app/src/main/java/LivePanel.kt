@@ -18,14 +18,14 @@ fun Main.livePanel(history:Boolean=false){
  val guide=LiveGuide(this)
  val sheet=box().apply{
   if(history)tag="recent-channels"
-  setBackgroundColor(0xff081321.toInt())
+  setBackgroundColor(Color.parseColor(catalogPalette().background))
   setPadding(dp(8),dp(10),dp(8),dp(8))
  }
  val header=box(false)
  val title=TextView(this).apply{
   text=w[0]
   textSize=18f
-  setTextColor(mint)
+  setTextColor(if(opt("theme")==2)Color.parseColor("#006F59") else mint)
   maxLines=2
   gravity=Gravity.CENTER_VERTICAL
   isFocusable=false
@@ -41,7 +41,7 @@ fun Main.livePanel(history:Boolean=false){
  if(narrow)sheet.addView(groups,LinearLayout.LayoutParams(-1,dp(44))) else header.addView(groups)
  sheet.addView(header)
  val channels=ListView(this).apply{
-  dividerHeight=dp(1)
+  dividerHeight=dp(4)
   tag="live-list"
   bindFocusVisibility()
  }
@@ -81,46 +81,18 @@ fun Main.livePanel(history:Boolean=false){
   channels.onItemLongClickListener=null
   channels.adapter=object:ArrayAdapter<String>(this,android.R.layout.simple_list_item_1,labels){
    override fun getView(i:Int,recycled:View?,parent:ViewGroup):View{
-    val cell=(recycled as? LinearLayout)?:box().apply{
-     gravity=Gravity.CENTER_VERTICAL
-     setPadding(dp(10),dp(4),dp(8),dp(4))
-     isFocusable=false
-     repeat(2){addView(TextView(this@livePanel).apply{
-      ellipsize=android.text.TextUtils.TruncateAt.END
-      includeFontPadding=false
-      isFocusable=false
-     },-1,-2)}
-     addView(ProgressBar(this@livePanel,null,android.R.attr.progressBarStyleHorizontal).apply{
-      progressTintList=android.content.res.ColorStateList.valueOf(mint)
-      isFocusable=false
-      tag="epg-progress"
-     },LinearLayout.LayoutParams(-1,dp(6)).apply{marginStart=dp(8);marginEnd=dp(8);topMargin=dp(2)})
-    }
-    val name=cell.getChildAt(0) as TextView
-    val program=cell.getChildAt(1) as TextView
-    logos.bind(name,entries.getOrNull(i)?.get(0))
-    name.text=labels[i]
-    name.maxLines=if(entries.isEmpty())2 else 1
-    program.maxLines=1
-    program.text=entries.getOrNull(i)?.get(6)?.ifBlank{tr("Sin programación|No guide data|Programme indisponible|لا توجد بيانات")}
-    val progress=cell.getChildAt(2) as ProgressBar
+    val cell=recycled as? ChannelCard?:ChannelCard(this@livePanel)
     val entry=entries.getOrNull(i)
     val begin=entry?.get(7)?.toLongOrNull()
     val finish=entry?.get(8)?.toLongOrNull()
-    progress.visibility=View.GONE
-    if(begin!=null && finish!=null && finish>begin){
+    var subtitle=entry?.let{cleanEpg(it[6]).ifBlank{tr("Sin programación|No guide data|Programme indisponible|لا توجد بيانات")}}.orEmpty()
+    val progress=if(begin!=null && finish!=null && finish>begin){
      val shift=corrections[opt("shift")]*60000L
      val fmt=java.text.SimpleDateFormat(if(opt("clock")==0)"HH:mm" else "hh:mm a",java.util.Locale.getDefault())
-     program.text=fmt.format(java.util.Date(begin+shift))+" – "+fmt.format(java.util.Date(finish+shift))+"   "+program.text
-     progress.visibility=View.VISIBLE
-     progress.progress=((guideTime()-begin)*100/(finish-begin)).toInt().coerceIn(0,100)
-    }
-    program.visibility=if(entries.isEmpty())View.GONE else View.VISIBLE
-    program.setTextColor(0xffd0e6ff.toInt())
-    program.textSize=prefs.getInt("size",16)*.82f
-    name.setTextColor(Color.WHITE)
-    name.textSize=prefs.getInt("size",16).toFloat()
-    cell.minimumHeight=dp(48)
+     subtitle=fmt.format(java.util.Date(begin+shift))+" – "+fmt.format(java.util.Date(finish+shift))+"   "+subtitle
+     ((guideTime()-begin)*1000/(finish-begin)).toInt().coerceIn(0,1000)
+    }else null
+    cell.bind(entry?.get(0),labels[i],subtitle,progress,entries.isEmpty())
     cell.background=card(i==selected)
     cell.isActivated=channels.hasFocus()
     return cell
@@ -201,8 +173,8 @@ fun Main.livePanel(history:Boolean=false){
   }else if(code==KeyEvent.KEYCODE_BACK && guide.listHasFocus()){
    if(event.action==KeyEvent.ACTION_UP){guide.leaveList();restoreLiveFocus()}
    true
-  }else if(code==KeyEvent.KEYCODE_BACK && choosing){
-   if(event.action==KeyEvent.ACTION_UP)load(group)
+  }else if(code==KeyEvent.KEYCODE_BACK && !history && all.isNotEmpty()){
+   if(event.action==KeyEvent.ACTION_UP && !event.isCanceled){if(choosing)dialog.dismiss() else groups.performClick()}
    true
   }else if(event.action==KeyEvent.ACTION_DOWN && code in listOf(KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT,KeyEvent.KEYCODE_DPAD_UP,KeyEvent.KEYCODE_DPAD_DOWN)){
    val pane=livePane()
