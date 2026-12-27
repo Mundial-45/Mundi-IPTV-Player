@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.56 · Se excluyen nombres con tres almohadillas consecutivas. Nuevos logos de National Geographic y AMC Western. Una coincidencia exacta por nombre tiene prioridad sobre el identificador de guía.
 - 0.1.55 · Se usa Logos/España en lugar de la colección externa. 724 nombres limpios e índice generado al compilar.
 - 0.1.54 · Prioridad configurable para los logotipos de tv-logo/tv-logos. Se conservan las preferencias anteriores y el modo sin conexión.
 - 0.1.53 · Tarjetas con borde, siete temas, tamaños independientes y EPG de una línea con progreso bajo el nombre. Se limpian las etiquetas de formato y Atrás recupera la categoría.
