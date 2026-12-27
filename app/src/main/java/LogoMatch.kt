@@ -24,7 +24,7 @@ internal fun splitChannelLabel(title:String):Pair<String?,String>{
  return code to text
 }
 
-/** Finds a logo file of the tv-logo/tv-logos collection from a channel name and its folder. */
+/** Finds a logo file in a country folder from a channel name and its folder. */
 internal class LogoMatch(paths:Sequence<String>){
  // name key -> country folder -> shortest matching path
  private val index=HashMap<String,HashMap<String,String>>()
@@ -69,4 +69,34 @@ internal class LogoMatch(paths:Sequence<String>){
  private fun key(words:List<String>):String=words.filter{it !in logoNoise}.joinToString(" ")
   .replace("national geographic","nat geo").replace("natgeo","nat geo").replace(Regex("\\bjr\\b"),"junior").replace(" ","")
   .let{if(it=="la1" || it=="la2")"tve"+it.last() else if(it=="discovery")"discoverychannel" else it}
+}
+
+internal class SpainLogos(lines:Sequence<String>){
+ private val ids=HashMap<String,String>()
+ private val names=HashMap<String,String>()
+ private val fallback:LogoMatch
+ init{
+  val files=linkedSetOf<String>()
+  lines.forEach{line->
+   val row=line.split('\t')
+   val file=row[0]
+   if(!file.endsWith(".webp") || '/' in file)return@forEach
+   files.add("spain/$file")
+   val id=row.getOrNull(1).orEmpty().lowercase()
+   if(id.isNotBlank())ids.putIfAbsent(id,file)
+   val label=row.getOrNull(2).orEmpty().removePrefix("ES - ")
+   for(alias in listOf(label,file.removeSuffix(".webp"),id.removeSuffix(".es"))){
+    val key=normalized(alias)
+    if(key.isNotEmpty())names.putIfAbsent(key,file)
+   }
+  }
+  fallback=LogoMatch(files.asSequence())
+ }
+ private fun normalized(s:String)=logoWords(s).filter{it !in logoNoise}.joinToString("")
+ fun find(title:String,genre:String,epg:String):String?{
+  ids[epg.trim().lowercase()]?.let{return it}
+  val label=splitChannelLabel(title).second
+  val name=label.replace(Regex("""(?i)^\s*(?:es|esp)\s*[-: ]\s*"""),"")
+  return names[normalized(name)]?:fallback.find(title,genre)?.substringAfter('/')
+ }
 }
