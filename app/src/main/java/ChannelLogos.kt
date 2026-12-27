@@ -88,8 +88,13 @@ internal class ChannelLogos(private val host:Main){
  private val shown=java.util.concurrent.ConcurrentHashMap<String,String>()
  // Addresses that failed recently; they are tried again after two minutes.
  private val failed=java.util.concurrent.ConcurrentHashMap<String,Long>()
- private fun show(view:TextView,image:Bitmap){
-  val framed=LogoPlate(host,image).apply{setBounds(0,0,intrinsicWidth,intrinsicHeight)}
+ private fun bundled(url:String?):String?{
+  val file=url?.substringBefore('?')?.substringAfterLast('/')?:return null
+  return file.takeIf{(it=="IberaliaCaza.webp" || it=="IberaliaPesca.webp") &&
+   url.startsWith("https://raw.githubusercontent.com/Mundial-45/Mundi-IPTV-Player/main/Logos/TV/")}
+ }
+ private fun show(view:TextView,image:Bitmap,key:String){
+  val framed=LogoPlate(host,image,bundled(shown[key])!=null).apply{setBounds(0,0,intrinsicWidth,intrinsicHeight)}
   view.compoundDrawablePadding=host.dp(8)
   view.setCompoundDrawablesRelative(framed,null,null,null)
  }
@@ -166,7 +171,7 @@ internal class ChannelLogos(private val host:Main){
   val policy=host.opt("onlineLogos")
   val key="$mode:$policy:$id"
   val known=if(mode==0 || id==null)null else shown[key]?.let{cache.get(it)}
-  if(known!=null)show(view,known) else view.setCompoundDrawablesRelative(null,null,null,null)
+  if(known!=null)show(view,known,key) else view.setCompoundDrawablesRelative(null,null,null,null)
   if(mode==0 || id==null)return
   jobs[view]=host.scope.launch{
    val image=withContext(Dispatchers.IO){
@@ -213,10 +218,11 @@ internal class ChannelLogos(private val host:Main){
    if(image==null){
     shown.remove(key)
     view.setCompoundDrawablesRelative(null,null,null,null)
-   }else show(view,image)
+   }else show(view,image,key)
   }
  }
  private fun read(url:String):ByteArray{
+  bundled(url)?.let{return host.assets.open(it).use{input->input.readBytes()}}
   require(logoUrl(url,"")==url)
   return download(url,"","",connect={
    require((it.protocol=="http" || it.protocol=="https") && it.userInfo==null)
@@ -278,7 +284,7 @@ internal class ChannelLogos(private val host:Main){
  }
 }
 
-private class LogoPlate(host:Main,private val image:Bitmap):Drawable(){
+private class LogoPlate(host:Main,private val image:Bitmap,private val light:Boolean):Drawable(){
  private val plateW=host.dp(56)
  private val plateH=host.dp(30)
  private val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -289,6 +295,11 @@ private class LogoPlate(host:Main,private val image:Bitmap):Drawable(){
   val b=bounds
   val fit=fitLogoRect(image.width,image.height,b.width(),b.height(),0)
   dest.set(b.left+fit[0],b.top+fit[1],b.left+fit[2],b.top+fit[3])
+  if(light){
+   paint.color=0xfff6f9fc.toInt()
+   canvas.drawRoundRect(b.left.toFloat(),b.top.toFloat(),b.right.toFloat(),b.bottom.toFloat(),5f,5f,paint)
+   dest.inset(2,1)
+  }
   canvas.drawBitmap(image,null,dest,paint)
  }
  override fun setAlpha(alpha:Int){paint.alpha=alpha}
