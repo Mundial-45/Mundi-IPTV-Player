@@ -1,0 +1,37 @@
+name: Import French station images
+on:
+  push:
+    branches: [feature/iberalia]
+    paths: ['.github/workflows/extra-art.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ZapprTV/channels
+          ref: 4f4e6b89077058886239a94f56d415877af94b16
+          path: source-images
+          persist-credentials: false
+      - run: |
+          set -eu
+          sudo apt-get update -qq
+          sudo apt-get install -y librsvg2-bin
+          for name in fip ici lci rfi t18 tvr rfm rtl tv7 nrj rtl2 cnews bfmtv matele canal+ novo19 radiofg europe1 france3 skyrock europe2 bfmlyon canal32 sudradio funradio france24 vosgestv tvvendee nostalgie bfmalsace radionova telenantes franceinfo lefigarotv angerstele franceinter 20minutestv bfmnormandie valdeloiretv bfmtoulonvar tv5mondeinfo franceculture bfmgrandlille francemusique rireetchansons lcppublicsenat tv5mondeeurope radioclassique; do
+            svg="logos/fr/$name.svg"
+            key="${name//+/plus}"
+            file="TV/FR-$key.png"
+            test ! -f "Logos/$file"
+            rsvg-convert -a -w 360 -h 180 "source-images/$svg" > "Logos/$file"
+            test -s "Logos/$file"
+            printf '%s\thttps://github.com/ZapprTV/channels/blob/4f4e6b89077058886239a94f56d415877af94b16/%s\tFR:%s\n' "$file" "$svg" "$key" >> Logos/artwork.tsv
+          done
+          python3 scripts/spain_logos.py
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add Logos/TV/FR-*.png Logos/artwork.tsv
+          git commit -m 'Add French television and radio artwork from ZapprTV'
+          git push origin HEAD:feature/iberalia
