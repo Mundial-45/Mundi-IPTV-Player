@@ -343,10 +343,7 @@ class Main:Activity() {
        }.show()
       }
      }
-     46,47->runCatching{
-      val intent=if(i==46)Intent(Intent.ACTION_CREATE_DOCUMENT).putExtra(Intent.EXTRA_TITLE,"Mundi.mun") else Intent(Intent.ACTION_OPEN_DOCUMENT)
-      startActivityForResult(intent.setType(if(i==46)"application/octet-stream" else "*/*").addCategory(Intent.CATEGORY_OPENABLE),i)
-     }.onFailure{message(w[22])}
+     46,47->backupPicker(i)
      44->menu(w[i],listOf("14","18","22","26")){prefs.edit().putInt("size",14+4*it).apply();refresh()}
      else->select(i)
     }
@@ -565,6 +562,7 @@ class Main:Activity() {
    data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let{search=it;browse();select(4)}
    return
   }
+  if(resultCode!=RESULT_OK)return
   val uri=data?.data ?: return
   if(restricted()){parental{handleFile(requestCode,uri)};return}
   handleFile(requestCode,uri)
@@ -573,19 +571,7 @@ class Main:Activity() {
   if(requestCode==LOGO_TREE){useLogoTree(uri);return}
   if(requestCode==QR_IMAGE){readQr(uri);return}
   if(requestCode==82){backgroundImage(uri);return}
-  if(requestCode in 46..47){
-   form(w[requestCode]+" · 12+",listOf(w[38])){fields->
-    if(fields[0].length<12)message(w[38]+" ≥ 12")
-    else {
-     if(requestCode==47){release();current="";previous="";timer?.cancel();updating?.cancel()}
-     work{
-      if(requestCode==46)requireNotNull(contentResolver.openOutputStream(uri,"wt")).use{db.export(it,fields[0],prefs)}
-      else requireNotNull(contentResolver.openInputStream(uri)).use{db.restore(it,fields[0],prefs)}.also{runOnUiThread{schedule()}}
-     }
-    }
-   }
-   return
-  }
+  if(requestCode in 46..47){transferFile(requestCode,uri);return}
   val id=fileGuide
   work{
    contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)
