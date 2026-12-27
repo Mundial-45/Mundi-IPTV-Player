@@ -57,8 +57,8 @@ android {
   minSdk=26
   testInstrumentationRunner="androidx.test.runner.AndroidJUnitRunner"
   targetSdk=35
-  versionCode=54
-  versionName="0.1.54"
+  versionCode=55
+  versionName="0.1.55"
  }
  compileOptions {
   sourceCompatibility=JavaVersion.VERSION_17
@@ -104,3 +104,12 @@ dependencies {
  testImplementation("junit:junit:4.13.2")
 }
 tasks.named("preBuild").configure { dependsOn(prepareNextlib, prepareMpv) }
+
+val spainLogos by tasks.registering(Exec::class) {
+ inputs.dir(rootProject.file("Logos/España"))
+ inputs.file(rootProject.file("scripts/spain_logos.py"))
+ outputs.dir(layout.buildDirectory.dir("generated/spainLogos"))
+ commandLine("python3",rootProject.file("scripts/spain_logos.py").absolutePath)
+}
+android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/spainLogos"))
+tasks.named("preBuild").configure { dependsOn(spainLogos) }

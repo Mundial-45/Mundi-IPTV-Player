@@ -1,15 +1,10 @@
 # Guía de ajustes de Mundi IPTV Player
 
-## Prioridad de logotipos en 0.1.54
+## Logotipos en 0.1.55
 
-Abre **Ajustes → Ajustes de listas → Canales → Logos de GitHub · tv-logo/tv-logos**.
+En **Ajustes → Ajustes de listas → Canales → Logos de GitHub · Mundi España**, selecciona **Prioritario** para buscar primero en [Logos/España](https://github.com/Mundial-45/Mundi-IPTV-Player/tree/main/Logos/Espa%C3%B1a). Si falla, Mundi utiliza las otras fuentes configuradas. **Solo si falta el logo** consulta esa carpeta al final. **Desactivado** excluye GitHub. Se conserva la elección de la versión anterior.
 
-- **Prioritario** busca primero en [tv-logo/tv-logos](https://github.com/tv-logo/tv-logos). Si falta la imagen o falla la descarga, continúa con las fuentes del ajuste Logotipos.
-- **Solo si falta el logo** consulta GitHub al final. Es el comportamiento anterior y el valor inicial.
-- **Desactivado** excluye GitHub.
-
-Con **Solo carpeta** o los logotipos desactivados, el selector de GitHub queda sin efecto. Mundi compara el nombre y la categoría en el dispositivo con un índice de 9.861 rutas de una revisión fija. Descarga las imágenes necesarias y reutiliza la caché. Los nombres ambiguos pueden producir coincidencias incorrectas.
-
+En modo **Solo carpeta** o con logotipos desactivados no se consulta GitHub. El índice local compara el identificador de guía y el nombre del canal. Solo se descargan imágenes de la carpeta de Mundi para esta colección. Si se añaden o renombran archivos en el repositorio, la siguiente compilación incorpora sus nombres. El catálogo inicial tiene 724 imágenes.
 
 ## Directo en 0.1.53
 

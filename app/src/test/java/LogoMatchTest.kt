@@ -67,17 +67,16 @@ class LogoMatchTest {
   assertNull(catalog.find("Canal Inventado XYZ","ES| Docs"))
  }
 
- @Test fun pinnedCollection(){
-  val file=listOf(java.io.File("src/main/assets/tv-logos.txt"),java.io.File("app/src/main/assets/tv-logos.txt")).first{it.isFile}
-  val match=LogoMatch(file.readLines().asSequence())
-  assertEquals("spain/dmax-es.png",match.find("ES| DMAX","Docs"))
-  assertEquals("spain/dmax-es.png",match.find("ES-AV| DMAX","Docs"))
-  assertEquals("united-kingdom/discovery-channel-uk.png",match.find("[UK] Discovery","Docs"))
-  assertEquals("spain/discovery-channel-es.png",match.find("ENF| Discovery Channel HD","FR| Docs"))
-  assertEquals("spain/dmax-es.png",match.find("DMAXHD","ES| Docs"))
-  assertEquals("spain/dmax-es.png",match.find("ESDMAX","Docs"))
-  assertEquals("spain/disney-jr-es.png",match.find("Disney Junior","ES| Kids"))
-  assertEquals("spain/discovery-channel-es.png",match.find("Discovery","ES| Docs"))
-  assertEquals("world-africa/africa-magic-epic-afr.png",match.find("MA| Africa Magic Epic","Afrique"))
+ @Test fun mundiSpain(){
+  val file=listOf("build","app/build").map{java.io.File(it,"generated/spainLogos/spain.tsv")}.first{it.isFile}
+  val match=file.useLines{SpainLogos(it)}
+  for(title in listOf("ES| DMAX","ES-AV| DMAX","DMAXHD","ESDMAX"))
+   assertEquals("dmax.webp",match.find(title,"Docs",""))
+  assertEquals("LA1.webp",match.find("ES - La 1 HD","",""))
+  assertEquals("LA2.webp",match.find("La 2","",""))
+  assertEquals("Antena3.webp",match.find("ES| Antena 3 FHD","",""))
+  assertEquals("AMCBreak.webp",match.find("Otro nombre","","AMCBreak.es"))
+  assertEquals("DisneyJunior.webp",match.find("Disney Junior","",""))
+  assertNull(match.find("Canal Inventado XYZ","",""))
  }
 }

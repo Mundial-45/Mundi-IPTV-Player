@@ -148,10 +148,12 @@ internal class ChannelLogos(private val host:Main){
   }
  }
  private fun fileFor(url:String)=java.io.File(disk,java.security.MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).joinToString(""){"%02x".format(it)})
- // Public collection github.com/tv-logo/tv-logos, pinned to one commit so file names stay valid.
- private val collection by lazy{LogoMatch(host.assets.open("tv-logos.txt").bufferedReader().readLines().asSequence())}
- private fun online(title:String,genre:String):String?{
-  return collection.find(title,genre)?.let{"https://raw.githubusercontent.com/tv-logo/tv-logos/d32e347bb7c4c640dceec23957802ad9182f58a6/countries/"+it}
+ private val collection by lazy{
+  host.assets.open("spain.tsv").bufferedReader().useLines{SpainLogos(it)}
+ }
+ private fun online(title:String,genre:String,epg:String):String?{
+  val file=collection.find(title,genre,epg)?:return null
+  return "https://raw.githubusercontent.com/Mundial-45/Mundi-IPTV-Player/main/Logos/Espa%C3%B1a/"+android.net.Uri.encode(file)
  }
  fun sourceChanged(){
   warming?.cancel()
@@ -180,7 +182,7 @@ internal class ChannelLogos(private val host:Main){
     for(source in logoOrder(mode,policy)){
      ensureActive()
      when(source){
-      LogoSource.COLLECTION->online(row[3],row[5])?.let{url->
+      LogoSource.COLLECTION->online(row[3],row[5],row[2])?.let{url->
        remote(url)?.let{return@withContext it}
       }
       LogoSource.FOLDER->{
@@ -237,9 +239,9 @@ internal class ChannelLogos(private val host:Main){
   host.scope.launch(Dispatchers.IO){
    ids.take(24).forEach{id->
     runCatching{
-     val row=host.db.rows("SELECT logo,guideLogo,title,genre FROM media WHERE id=?",id).firstOrNull()?:return@forEach
+     val row=host.db.rows("SELECT logo,guideLogo,title,genre,epg FROM media WHERE id=?",id).firstOrNull()?:return@forEach
      if(first){
-      val url=online(row[2],row[3])
+      val url=online(row[2],row[3],row[4])
       if(url!=null && fetch(url)!=null)return@forEach
      }
      for(sealed in preferredLogoUrls(mode,row[0],row[1])){
