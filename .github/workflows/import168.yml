@@ -1,0 +1,36 @@
+name: Check 168px catalog
+on:
+  push:
+    branches: [logos-168]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Import complete ZIP if supplied
+        run: |
+          set -eu
+          if test -f logos-mundi-webp.zip; then
+            python3 -m pip install Pillow
+            python3 scripts/import_logos.py logos-mundi-webp.zip
+            git rm -qr Logos/España Logos/TV Logos/Recitadores Logos/artwork.tsv logos-mundi-webp.zip
+            mv scripts/catalog168/ChannelLogos.kt app/src/main/java/
+            mv scripts/catalog168/LogoMatchTest.kt app/src/test/java/
+            mv scripts/catalog168/spain_logos.py scripts/
+            sed -i '/@Test fun lookup()/, /^ }/d' app/src/test/java/ArtworkTest.kt
+          fi
+          ./gradlew testDebugUnitTest assembleDebug
+          if test -f Logos/names.tsv; then
+            git config user.name github-actions
+            git config user.email github-actions@users.noreply.github.com
+            git add -A Logos scripts app/src
+            git commit -m 'Switch to deduplicated logo collection'
+            git push origin HEAD:logos-168
+          fi
