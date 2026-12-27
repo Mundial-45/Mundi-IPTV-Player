@@ -102,7 +102,7 @@ internal fun Context.writeMundi(file:File){
    require(size<=32L*1024*1024)
    out.writeInt(size.toInt())
    if(size>0)image.inputStream().use{check(it.copyTo(out)==size)}
-   Library(this,id).use{it.dump(out)}
+   Library(this,id).apply{setWriteAheadLoggingEnabled(true)}.use{it.dump(out)}
   }
   out.writeInt(END)
  }
@@ -166,7 +166,7 @@ internal fun Context.readMundi(file:File){
       input.readFully(buf,0,n);out.write(buf,0,n);left-=n
      }
     }
-    val lib=Library(this,id)
+    val lib=Library(this,id).apply{setWriteAheadLoggingEnabled(true)}
     lib.writableDatabase.beginTransaction()
     pending.add(lib)
     lib.readTables(input)

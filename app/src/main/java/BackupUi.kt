@@ -63,7 +63,12 @@ internal fun Main.transferFile(code:Int,uri:Uri,legacy:String?=null){
      form(w[47],listOf(w[38])){transferFile(code,uri,it.first())}
     }else{
      message("✓ "+w[code]+if(save)" · $length B" else "")
-     if(!save)recreate()
+     if(!save){
+      AppLocale.rememberSaved(users.getString(AppLocale.KEY,""))
+      AppLocale.apply()
+      UiCache.invalidate()
+      recreate()
+     }
     }
    }catch(e:CancellationException){throw e}
    catch(e:Exception){
