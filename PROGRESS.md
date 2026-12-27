@@ -5,6 +5,10 @@
 4. DSP de voz, perfiles y validación con señales sintéticas.
 5. Validar APK, rendimiento y compatibilidad en TCL.
 
+## 0.1.57 · Separadores visibles
+
+Se conservan las entradas con ### sin solicitar imágenes. [Pruebas unitarias y compilaciones](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52151450560) correctas, incluida lista sintética con separadores y logos. Firmas verificadas. Pendiente de prueba en TCL.
+
 ## 0.1.56 · Separadores y logos
 
 Filtro de ### en importación y consultas de canales guardados. Se comprobó en SQLite con el marcador al inicio, en medio y al final. Actualizados [AMC Western](https://amcglobalmedia.es/wp-content/uploads/2026/02/AMCWESTERN_COLOR-1.png) y [National Geographic](https://commons.wikimedia.org/wiki/File:National-Geographic-Logo.svg). [Pruebas unitarias y compilaciones](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52150038356) correctas. Firmas verificadas. Pendiente de prueba en TCL.
