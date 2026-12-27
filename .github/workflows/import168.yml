@@ -17,33 +17,42 @@ jobs:
       - run: |
           set -eu
           python3 -m pip install Pillow
-          python3 -m zipfile -l logos-ultimos.zip | head -80
           PYTHONPATH=scripts python3 - <<'PY'
-          from import_logos import prepare
           from pathlib import Path
-          import zipfile,re
+          from PIL import Image
+          from import_logos import prepare
+          import io
           folder=Path('Logos/168')
           index=Path('Logos/names.tsv')
           names=dict(line.split('\t') for line in index.read_text().splitlines())
-          with zipfile.ZipFile('logos-ultimos.zip') as archive:
-              assert sum(e.file_size for e in archive.infolist())<64000000
-              seen={}
-              for entry in archive.infolist():
-                  name=Path(entry.filename).name.lower()
-                  if entry.is_dir() or not name.endswith('.webp'):continue
-                  print("Logo:",name)
-                  if not re.fullmatch(r'[\w\u064b-\u065f+.-]+-(?:es|sp|fr|ma|ar)\.webp',name):raise ValueError(name)
-                  key,data=prepare(archive.read(entry))
-                  assert seen.setdefault(name,key)==key
-                  names[name]=key
-                  (folder/key).write_bytes(data)
-          assert seen
-          keys=set(names.values())
-          for path in folder.glob('*.webp'):
-              if path.name not in keys:path.unlink()
-          assert keys=={p.name for p in folder.iterdir()}
-          index.write_text(''.join(f'{n}\t{names[n]}\n' for n in sorted(names)))
-          print('Imported',len(seen),'total',len(names),'images',len(keys))
+          new={}
+          mapping={}
+          for key in set(names.values()):
+              source=(folder/key).read_bytes()
+              target,data=prepare(source)
+              with Image.open(io.BytesIO(data)) as im:
+                  assert im.format=='WEBP' and im.size==(168,90) and im.convert('RGBA').getbbox()
+              new[target]=data
+              mapping[key]=target
+          for key,data in new.items():(folder/key).write_bytes(data)
+          for p in folder.glob("*.webp"):
+              if p.name not in new:p.unlink()
+          index.write_text(''.join(f'{name}\t{mapping[key]}\n' for name,key in sorted(names.items())))
+          print("Checked",len(names),"names",len(new),"images",sum(k!=v for k,v in mapping.items()),"reframed")
+          PY
+          python3 scripts/import_logos.py logos-ultimos.zip
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          import hashlib
+          seen=set()
+          for f in Path("Logos/168").glob("*.webp"):
+              im=Image.open(f)
+              assert im.size==(168,90) and im.format=="WEBP"
+              h=hashlib.sha256(im.convert("RGBA").tobytes()).hexdigest()
+              assert h not in seen
+              seen.add(h)
+          print("Verified",len(seen))
           PY
           ./gradlew testDebugUnitTest assembleDebug
           git config user.name github-actions
