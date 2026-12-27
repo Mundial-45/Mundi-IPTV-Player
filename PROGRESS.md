@@ -5,6 +5,12 @@
 4. DSP de voz, perfiles y validación con señales sintéticas.
 5. Validar APK, rendimiento y compatibilidad en TCL.
 
+## 0.1.53 · Directo y legibilidad
+
+Tarjeta compartida en catálogo y reproductor, EPG sin etiquetas de estilo, barra bajo el nombre, tamaños de texto separados, siete paletas y retorno al grupo. Pendiente de comprobación en TCL.
+
+[Compilación y pruebas unitarias](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52094666310) correctas. APK Universal y Lite verificados con la firma permanente y minSdk 26. [Emuladores API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52094665083) superaron las comprobaciones nuevas de filas y Atrás. El escenario completo de vídeo falló en los tres al validar el motor 4 (Mundi Classic, estado READY). La aserción conjunta incluye el decodificador FFmpeg y no identifica cuál condición falló.
+
 ## 0.1.52 · Logotipos persistentes, catálogo por categorías y barra Media3
 
 La caché de logotipos pasa de `cacheDir/logos` a `filesDir/logos` para que Android TV no la borre al reiniciar. Cada imagen se guarda ya reducida a un máximo de 96 px, en WebP, y las filas visibles se precargan sin bloquear el mando. Al abrir Directo o Películas con categorías, solo aparecen los grupos. OK o → entra en la categoría: canales a la izquierda y guía a la derecha, que cambia al recorrer canales. Atrás o ← vuelve al grupo de origen. ↑ en el primero y ↓ en el último dan la vuelta en categorías y en canales. **Ajustes → Ajustes de listas → Anchura de tarjetas** vale 40 % de inicio (30–100 %). → sobre un canal abre la lista EPG; un programa futuro ofrece **Empezar a reproducir cuando empiece el programa**, con temporizador en la aplicación y `AlarmManager`. La barra de progreso queda bajo la línea EPG, no a lo ancho de la tarjeta. El menú Media3 es una barra inferior con Audio, Pistas, Formato, Favoritos, Android, VLC (solo Full) y Lector interno; el resto sigue en el mando, la barra y Ajustes. La cabecera omite fps o bitrate desconocidos. 171 pruebas JVM sin fallos. `assembleRelease` de la edición completa y Lite terminó sin errores y sin clave de firma. El APK universal completo mide 153080231 bytes y Lite 16861587 bytes. Full incluye `libvlc.so`, `libc++_shared.so` original de LibVLC, `libmpv.so` y `libmpv_shared.so` en `armeabi-v7a` y `arm64-v8a`. Lite no incluye VLC, MPV ni esos runtime C++. Pendiente la validación en TCL físico.

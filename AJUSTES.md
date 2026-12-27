@@ -1,5 +1,14 @@
 # Guía de ajustes de Mundi IPTV Player
 
+## Directo en 0.1.53
+
+En **Ajustes → Ajustes de listas**, elige el tamaño del nombre de canal y el tamaño del nombre de categoría por separado. Ambos admiten de 14 a 28 sp en pasos de 2. Los valores iniciales son 20 y 18 sp. El zoom del catálogo escala ambos.
+
+La fila mantiene su altura con cualquier duración o título de programa. Si falta espacio, la guía se acorta con puntos suspensivos. Consulta el panel de detalles para leer el programa. Al pulsar Atrás desde los canales vuelves al grupo elegido. En la lista sobre el vídeo, pulsa Atrás de nuevo para cerrar las categorías.
+
+En **Ajustes → Estilo visual → Tema** puedes elegir Noche, Negro, Día, Océano, Grafito, Ciruela o Ámbar. Los primeros cuatro conservan las posiciones de los temas anteriores.
+
+
 ## Catálogo, guía y menú Media3 en 0.1.52
 
 Al abrir **Directo**, Mundi muestra solo las categorías. Entra en un grupo con OK o →. Entonces aparecen los canales y la guía a la derecha; al subir o bajar, la guía sigue al canal resaltado. Atrás o ← vuelve a las categorías y deja el foco en el grupo de origen.
