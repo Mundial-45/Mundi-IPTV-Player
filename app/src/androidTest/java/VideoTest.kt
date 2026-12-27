@@ -367,6 +367,7 @@ class VideoTest {
         edit.putInt("opt.letterA",10).apply()
         a.mode=0
         a.selectedShelf=group
+        a.catalogInside=true
         a.refresh()
        }
        awaitState("two channels"){it.items.map{r->r[0]}.toSet()==setOf(alpha,row[0])}
@@ -444,7 +445,7 @@ class VideoTest {
           val root=a.liveWindow?.window?.decorView
           val title=root?.findViewWithTag<android.widget.TextView>("epg-now")
           val desc=root?.findViewWithTag<android.widget.TextView>("epg-description")
-          list?.count==2 && (list.selectedView as? android.widget.LinearLayout)?.let{(it.getChildAt(1) as android.widget.TextView).text.endsWith("Demo 1") && it.getChildAt(2).isShown}==true && (a.alternative?:a.player)===instance && position(a)>before+100 &&
+          list?.count==2 && (list.selectedView as? android.widget.LinearLayout)?.let{it.findViewWithTag<android.widget.TextView>("channel-program").text.endsWith("Demo 1") && it.findViewWithTag<android.view.View>("epg-progress").isShown}==true && (a.alternative?:a.player)===instance && position(a)>before+100 &&
            title?.text=="Demo 1" && desc?.text=="Mundi · HLS / AAC" &&
            (0..3).all{root?.findViewWithTag<android.view.View>("epg-next-$it")?.visibility==android.view.View.VISIBLE}
          }

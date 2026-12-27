@@ -288,7 +288,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
        "desc"->desc=p.nextText()
       }
      }
-     exec("INSERT INTO guide VALUES(?,?,?,?,?,?)",src,channel,start+shift,end+shift,title,guideDetails(desc,year,age))
+     exec("INSERT INTO guide VALUES(?,?,?,?,?,?)",src,channel,start+shift,end+shift,cleanEpg(title),guideDetails(cleanEpg(desc),year,age))
      insertedThisFeed.add(channel)
      count++
     }

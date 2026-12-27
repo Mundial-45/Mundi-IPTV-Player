@@ -419,7 +419,7 @@ class Main:Activity() {
    }
    list.numColumns=cols
    val spaced=enabled("gap")
-   rail.dividerHeight=if(spaced)dp(4) else 0
+   rail.dividerHeight=dp(if(spaced)5 else 3)
    list.horizontalSpacing=if(spaced)dp(6) else 0
    updateModules()
    val size=shelfSizes[opt("page")]
@@ -447,8 +447,8 @@ class Main:Activity() {
     val extra=buildList{
      if(shelf==null && enabled("groups"))add(row[2])
      val range=if(mode==0 && row[10].isNotBlank())timeFormat.format(java.util.Date(row[10].toLong()+shift))+" – "+timeFormat.format(java.util.Date(row[11].toLong()+shift))+"   " else ""
-     if(enabled("now"))add(range+row[6].ifBlank{if(enabled("missing"))"— XMLTV" else ""})
-     if(enabled("next") && row[9].isNotEmpty())add("→ "+row[9])
+     if(enabled("now"))add(range+cleanEpg(row[6]).ifBlank{if(enabled("missing"))"— XMLTV" else ""})
+     if(enabled("next") && row[9].isNotEmpty())add("→ "+cleanEpg(row[9]))
      if((shelf==null || shelf.source=="0") && enabled("sources") && opt("providerName")==0)add(row[7])
     }.filter(String::isNotEmpty)
     val title=trimChannel(if(enabled("noCountry"))stripCountry(row[1]) else row[1],affix)
@@ -463,47 +463,20 @@ class Main:Activity() {
    status.text="◉  Mundi  $localIp /   "+w[mode]+"   ·   "+if(labels.isEmpty())w[41] else
     (shelf?.name?.plus("   ") ?: "")+if(page>0 || data.size>size)"  "+(page+1) else ""
    val focusId=itemsBefore.getOrNull(list.selectedItemPosition)?.firstOrNull()?:current
-   list.verticalSpacing=if(spaced)dp(if(compact)1 else 5) else 0
+   list.verticalSpacing=dp(if(spaced && !compact)5 else 3)
    list.adapter=object:ArrayAdapter<String>(this@Main,android.R.layout.simple_list_item_1,labels){
     override fun getView(i:Int,v:View?,parent:ViewGroup):View{
      val entry=items.getOrNull(i)
-     val cell=(v as? LinearLayout)?.takeIf{it.childCount==3}?:box().apply{
-      addView(TextView(this@Main).apply{isFocusable=false;ellipsize=android.text.TextUtils.TruncateAt.END})
-      addView(TextView(this@Main).apply{isFocusable=false;maxLines=2;ellipsize=android.text.TextUtils.TruncateAt.END})
-      addView(ProgressBar(this@Main,null,android.R.attr.progressBarStyleHorizontal).apply{
-       progressTintList=android.content.res.ColorStateList.valueOf(mint)
-       isFocusable=false
-       max=1000
-      },LinearLayout.LayoutParams(-1,dp(4)).apply{marginStart=dp(10);marginEnd=dp(10);topMargin=dp(2)})
-     }
-     val title=cell.getChildAt(0) as TextView
-     val epg=cell.getChildAt(1) as TextView
-     val bar=cell.getChildAt(2) as ProgressBar
-     val pad=dp(if(cards==3)1 else if(compact)3 else listOf(3,10,17)[opt("density")])
-     cell.layoutParams=AbsListView.LayoutParams(-1,-2)
-     cell.setPadding(dp(12),pad,dp(8),pad)
-     cell.minimumHeight=dp(48)
-     cell.background=card(i<items.size && items[i][0]==current)
-     cell.isActivated=list.hasFocus()
+     val cell=v as? ChannelCard?:ChannelCard(this@Main)
      val line=labels[i]
-     val split=line.indexOf('\n')
-     title.text=if(split>0)line.substring(0,split) else line
-     title.setTextColor(Color.WHITE)
-     title.textSize=prefs.getInt("size",if(compact)15 else 18)*catalogZoom
-     title.maxLines=if(compact && cards==3)1 else 2
-     logos.bind(title,entry?.get(0))
-     if(split>0){
-      epg.visibility=View.VISIBLE
-      epg.text=line.substring(split+1)
-      epg.setTextColor(0xffd0e6ff.toInt())
-      epg.textSize=prefs.getInt("size",16)*.82f*catalogZoom
-     }else epg.visibility=View.GONE
      val begin=entry?.get(10)?.toLongOrNull()
      val end=entry?.get(11)?.toLongOrNull()
-     if(mode==0 && enabled("now") && begin!=null && end!=null && end>begin){
-      bar.visibility=View.VISIBLE
-      bar.progress=((now-begin)*1000/(end-begin)).toInt().coerceIn(0,1000)
-     }else bar.visibility=View.GONE
+     val progress=if(mode==0 && enabled("now") && begin!=null && end!=null && end>begin)
+      ((now-begin)*1000/(end-begin)).toInt().coerceIn(0,1000) else null
+     cell.bind(entry?.get(0),line.substringBefore('\n'),line.substringAfter('\n',""),progress,
+      pad=dp(if(cards==3)1 else if(compact)3 else listOf(3,10,17)[opt("density")]))
+     cell.background=card(entry?.get(0)==current)
+     cell.isActivated=list.hasFocus()
      return cell
     }
    }
@@ -1355,7 +1328,24 @@ class Main:Activity() {
   super.onWindowFocusChanged(hasFocus)
   if(!hasFocus)handset.cancel()
  }
+ private fun backToGroups():Boolean{
+  if(!panel.isShown || playerBarVisible || !catalogInside || mode !in 0..1 || enabled("plain") || catalogGuide.listHasFocus())return false
+  catalogInside=false
+  refresh()
+  return true
+ }
+ override fun onBackPressed(){
+  if(!backToGroups())super.onBackPressed()
+ }
+ private var groupBack=false
  override fun dispatchKeyEvent(event:KeyEvent):Boolean{
+  if(event.keyCode==KeyEvent.KEYCODE_BACK){
+   if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0)groupBack=backToGroups()
+   if(groupBack){
+    if(event.action==KeyEvent.ACTION_UP)groupBack=false
+    return true
+   }
+  }
   if(event.keyCode==KeyEvent.KEYCODE_DPAD_LEFT && returningToGroup){
    if(event.action==KeyEvent.ACTION_UP || event.repeatCount==0)returningToGroup=false
    if(event.action==KeyEvent.ACTION_UP || event.repeatCount>0)return true

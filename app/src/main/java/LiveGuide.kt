@@ -16,7 +16,12 @@ fun Library.liveSchedule(src:String,epg:String,now:Long,count:Int=4):LiveSchedul
   WHERE src=? AND epg=? AND finish>? AND beginAt<=? ORDER BY beginAt DESC LIMIT 1""",src,epg,at,at).firstOrNull()
  val next=rows("""SELECT beginAt,finish,title FROM guide
   WHERE src=? AND epg=? AND finish>? AND beginAt>? ORDER BY beginAt LIMIT ${count.coerceIn(1,LIVE_UPCOMING_MAX)}""",src,epg,at,at)
- return LiveSchedule(current,next)
+ fun clean(row:Row)=row.mapIndexed{i,s->when(i){
+  2->cleanEpg(s)
+  3->s.lines().joinToString("\n",transform=::cleanEpg)
+  else->s
+ }}
+ return LiveSchedule(current?.let(::clean),next.map(::clean))
 }
 
 fun Library.channelProgrammes(src:String,epg:String,now:Long,limit:Int=40):List<Row>{

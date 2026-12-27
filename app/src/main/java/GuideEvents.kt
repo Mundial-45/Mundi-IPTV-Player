@@ -17,8 +17,8 @@ internal fun replayRange(begin:Long,end:Long,now:Long,days:Int,offset:Long):Pair
 internal data class Programme(val channel:Row,val data:Row){
  val begin=data[0].toLong()
  val end=data[1].toLong()
- val title=data[2]
- val details=data[3]
+ val title=cleanEpg(data[2])
+ val details=data[3].lines().joinToString("\n",transform=::cleanEpg)
  val id=channel[0]
 }
 internal fun Main.programLabel(p:Programme):String{
