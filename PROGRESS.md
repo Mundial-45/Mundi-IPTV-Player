@@ -5,6 +5,10 @@
 4. DSP de voz, perfiles y validación con señales sintéticas.
 5. Validar APK, rendimiento y compatibilidad en TCL.
 
+## 0.1.55 · Logos de Mundi España
+
+724 WebP renombrados sin cambiar los bytes. Referencias de index.json verificadas. Índice generado para ambas ediciones y comparado con los APK firmados. [Pruebas unitarias y compilaciones](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52147551390) correctas. Comprobada descarga de Antena 3, DMAX y AMC Break desde la rama de desarrollo. Pendiente de prueba física en TCL.
+
 ## 0.1.54 · Logos de GitHub
 
 Selector de prioridad, respaldo y desconexión de la colección. Se respeta Solo carpeta. [Pruebas unitarias y compilaciones](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52118317570) correctas. Comprobados PNG remotos de DMAX, Mega, TF1 y France 2 desde el entorno de desarrollo y firma permanente de ambos APK. Pendiente de prueba en TCL. No se repitió la prueba general de reproducción.
