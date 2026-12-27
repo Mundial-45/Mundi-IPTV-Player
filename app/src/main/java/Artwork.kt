@@ -2,6 +2,7 @@ package com.mundi.iptvplayer
 
 private val arabicLetters=Regex("[^ء-ي]")
 private val repeatSuffix=Regex("""\s+\(\d+\)$""")
+private val feedVariant=Regex("""(?i)\s+(?:S[1-9]|720|1080)$""")
 private val prefixTag=Regex("""(?i)^(?:([A-Z]{2,6})(?:-[A-Z0-9]+)?\s*[|:]|([A-Z]{2})\s*-)\s*""")
 private val groupCode=Regex("""(?i)\b(FR|MA|AR|ES):""")
 private fun arabicKey(s:String)=s.replace('إ','ا').replace('أ','ا').replace('آ','ا').replace('ى','ي').replace(arabicLetters,"")
@@ -28,7 +29,7 @@ internal class Artwork(lines:Sequence<String>){
   if(isChannelSeparator(title))return null
   val t=title.replace('┃','|').trim(' ','|').replace(repeatSuffix,"")
   val tag=prefixTag.find(t)
-  val text=t.drop(tag?.value?.length?:0)
+  val text=t.drop(tag?.value?.length?:0).replace(feedVariant,"")
   val language=tag?.groupValues?.drop(1)?.firstOrNull{it.isNotBlank()}?.uppercase()
   val region=language?.takeIf{it in listOf("ES","FR","MA","AR")}?:groupCode.find(genre)?.groupValues?.get(1)?.uppercase()?:"XX"
   val a=arabicKey(text)

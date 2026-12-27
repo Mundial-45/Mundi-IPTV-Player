@@ -57,7 +57,7 @@ TV/Animaux.fr.png	https://i.imgur.com/FM9FVAG.png	FR:animaux
 TV/Arryadia.ma.png	https://i.imgur.com/XjzK3gZ.png	AR:arriadia|AR:arriadiatnt|AR:arryadia|AR:arryadialive|AR:tntarryadia|MA:arriadia|MA:arriadiatnt|MA:arryadia|MA:arryadialive|MA:tntarryadia
 TV/AsharqDiscovery.sa.png	https://i.imgur.com/Czxi7yk.png	AR:asharqdiscovery
 TV/AsharqDocumentary.sa.png	https://i.imgur.com/v6VsFEt.png	AR:asharqdocumentary
-TV/Assadissa.ma.png	https://i.imgur.com/un6qTGO.png	AR:assadissa|MA:assadissa
+TV/Assadissa.ma.png	https://i.imgur.com/un6qTGO.png	AR:tntassadissa|MA:tntassadissa|AR:assadissa|MA:assadissa
 TV/Athaqafia.ma.png	https://i.imgur.com/mrwFI2L.png	MA:arrabiaa|MA:athaqafia
 TV/Automotolachaine.fr.png	https://i.imgur.com/ebf2uc7.png	FR:automoto|FR:automotolachaine
 TV/AzhariTV.jo.png	https://i.imgur.com/TQlNoKH.png	AR:azharitv
@@ -140,7 +140,7 @@ TV/TL7.fr.png	https://i.imgur.com/ay3EvUv.png	FR:tl7
 TV/TMC.fr.png	https://upload.wikimedia.org/wikipedia/en/thumb/5/54/TMC_logo.svg/960px-TMC_logo.svg.png	FR:tmc
 TV/TVPI.fr.png	https://i.imgur.com/fuqpmas.png	FR:tvpi
 TV/TVTours.fr.png	https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Logo_tvt_2016_RVB.png/960px-Logo_tvt_2016_RVB.png	FR:tvtours
-TV/TamazightTV.ma.png	https://i.imgur.com/fm6S7we.png	AR:tamazight|MA:tamazight
+TV/TamazightTV.ma.png	https://i.imgur.com/fm6S7we.png	AR:tnttamazight|MA:tnttamazight|AR:tamazight|MA:tamazight
 TV/TebeSud.fr.png	https://i.imgur.com/EBPqqIo.png	FR:tebesud
 TV/TeleMaroc.ma.jpeg	https://upload.wikimedia.org/wikipedia/commons/8/8f/Logotelemaroc.jpeg	MA:telemaroc
 TV/TeletoonPlus.fr.png	https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/T%C3%A9l%C3%A9toon%2B_Logo.png/960px-T%C3%A9l%C3%A9toon%2B_Logo.png	FR:teletoonplus
@@ -156,9 +156,9 @@ TV/W9.fr.png	https://i.imgur.com/reYeMuE.png	FR:w9
 TV/WarnerTVNext.fr.png	https://upload.wikimedia.org/wikipedia/commons/2/29/Warner_TV_Next_logo.png	FR:warnertvnext
 TV/ZadTV.sa.png	https://i.imgur.com/GqTAMwt.png	AR:zadtv
 TV/arte.fr.png	https://i.imgur.com/ecXMjNl.png	FR:arte
-TV/beINSports1.qa.png	https://i.imgur.com/Vtk2cGI.png	AR:beinsports1
-TV/beINSports2.qa.png	https://i.imgur.com/vUJZSvs.png	AR:beinsports2
-TV/beINSports3.qa.png	https://i.imgur.com/UYSMao3.png	AR:beinsports3
+TV/beINSports1.qa.png	https://i.imgur.com/Vtk2cGI.png	AR:beinsports1|FR:beinsports1
+TV/beINSports2.qa.png	https://i.imgur.com/vUJZSvs.png	AR:beinsports2|FR:beinsports2
+TV/beINSports3.qa.png	https://i.imgur.com/UYSMao3.png	AR:beinsports3|FR:beinsports3
 TV/beINSports4.qa.png	https://i.imgur.com/vwAgJNi.png	AR:beinsports4
 TV/beINSports5.qa.png	https://i.imgur.com/2Rha5aY.png	AR:beinsports5
 TV/beINSports6.qa.png	https://i.imgur.com/0wBdLYb.png	AR:beinsports6
@@ -167,3 +167,13 @@ TV/beINSports8.qa.png	https://i.imgur.com/CaFEyVn.png	AR:beinsports8
 TV/beINSportsAFC.qa.png	https://i.imgur.com/HOj98bH.png	AR:beinsportsafc
 TV/beINSportsXtra1.qa.png	https://i.imgur.com/O9lTxQA.png	AR:beinsportsxtra1
 TV/beINSportsXtra2.qa.png	https://i.imgur.com/08Y2CW1.png	AR:beinsportsxtra2
+TV/rmc-story.png	https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/rmc-story-live_9C860Fb/posters/7805cdeaa43a125f3eae0fc9fec79fa8/7805cdeaa43a125f3eae0fc9fec79fa8.png?width=240	FR:rmcstory
+TV/rmc-decouverte.png	https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/rmc-decouverte-live_9C860Fb/posters/824c73ba92830f45110b926ced49a250/824c73ba92830f45110b926ced49a250.png?width=240	FR:rmcdecouverte
+TV/rmc-talk-info.png	https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/rmc-talk-info-live_9C860Fb/posters/f5b916f1246493c7e978289f21493e62/f5b916f1246493c7e978289f21493e62.png?width=240	FR:rmctalkinfo
+TV/rmc-mystere.png	https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/rmc-mystere-live_9C860Fb/posters/d024215d6bd7769bbf3d26e826b6f387/d024215d6bd7769bbf3d26e826b6f387.png?width=240	FR:rmcmystere
+TV/rmc-mecanic.png	https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/rmc-mecanic-live_9C860Fb/posters/c4ec32141fe71b9629025f6c6218d964/c4ec32141fe71b9629025f6c6218d964.png?width=240	FR:rmcmecanic
+TV/rmc-wow.png	https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/rmc-wow-live_9C860Fb/posters/d9a504df27d9220d6086bb272b349707/d9a504df27d9220d6086bb272b349707.png?width=240	FR:rmcwow
+TV/rmc-alerte-secours.png	https://io-fsly.cdn.rmcplus.fr/imagescaler002/rmcbfm/production/tags/rmc-alerte-secours-live_9C860Fb/posters/635f3dcdff1a186509b37b48f83b3a1b/635f3dcdff1a186509b37b48f83b3a1b.png?width=240	FR:rmcalertesecours
+Recitadores/SalahBukhatir.jpeg	https://i.pinimg.com/564x/24/60/63/246063b8cd37a179fd261f0c40c57ef0.jpg	Q:صلاح بوخاطر|Q:salah bukhatir
+España/M+Documentales.webp	Mundi	ES:mdocumentales
+España/DisneyChannel.webp	Mundi	FR:disneychannel
