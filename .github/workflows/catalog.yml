@@ -45,19 +45,19 @@ jobs:
             export KEYSTORE="$RUNNER_TEMP/mundi.p12"
             trap 'rm -f "$KEYSTORE"' EXIT
             python3 - <<'PY'
-            import os,base64,re,sys
-            from pathlib import Path
-            s=re.sub(r'[\s\ufeff\u200b\u200e\u200f]+','',os.environ['STORE'])
-            if not re.fullmatch(r'[A-Za-z0-9+/]+={0,2}',s):
-                sys.exit("BASE64_INVALID_CHARACTERS")
-            try:
-                raw=base64.b64decode(s+'='*(-len(s)%4),validate=True)
-            except ValueError:
-                sys.exit("BASE64_INCOMPLETE")
-            if raw[:2]!=b'\x30\x82' or len(raw)!=4+int.from_bytes(raw[2:4],'big'):
-                sys.exit("PKCS12_INCOMPLETE_OR_WRONG_FILE")
-            Path(os.environ["KEYSTORE"]).write_bytes(raw)
-            PY
+          import os,base64,re,sys
+          from pathlib import Path
+          s=re.sub(r'[\s\ufeff\u200b\u200e\u200f]+','',os.environ['STORE'])
+          if not re.fullmatch(r'[A-Za-z0-9+/]+={0,2}',s):
+              sys.exit("BASE64_INVALID_CHARACTERS")
+          try:
+              raw=base64.b64decode(s+'='*(-len(s)%4),validate=True)
+          except ValueError:
+              sys.exit("BASE64_INCOMPLETE")
+          if raw[:2]!=b'\x30\x82' or len(raw)!=4+int.from_bytes(raw[2:4],'big'):
+              sys.exit("PKCS12_INCOMPLETE_OR_WRONG_FILE")
+          Path(os.environ["KEYSTORE"]).write_bytes(raw)
+          PY
             keytool -list -keystore "$KEYSTORE" -storepass:env STORE_PASS -alias "$KEY_ALIAS" >/dev/null 2>&1 || { echo "CHECK_PASSWORD_OR_ALIAS"; exit 1; }
             unset STORE
           else
