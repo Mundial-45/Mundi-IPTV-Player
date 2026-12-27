@@ -1,29 +1,17 @@
-"""Generate a local lookup table. Never include third-party URLs in the APK."""
-import json
+"""Validate and bundle the current collection. No network or Pillow needed at build time."""
 from pathlib import Path
+import re, shutil
 
-root = Path(__file__).resolve().parents[1]
-folder = root / "Logos/España"
-paths = {p.name for p in folder.glob("*.webp")}
-rows = []
-for item in json.loads((folder / "index.json").read_text(encoding="utf-8")):
-    name = item.get("logo")
-    if name and name in paths:
-        rows.append((name, item.get("id") or "", item.get("name") or ""))
-listed = {row[0] for row in rows}
-rows.extend((name, "", "") for name in sorted(paths - listed))
-output = root / "app/build/generated/spainLogos/spain.tsv"
-output.parent.mkdir(parents=True, exist_ok=True)
-output.write_text("".join("\t".join(row) + "\n" for row in rows), encoding="utf-8")
-
-artwork = []
-for line in (root / "Logos/artwork.tsv").read_text(encoding="utf-8").splitlines():
-    path, source, aliases = line.split("\t")
-    if not (root / "Logos" / path).is_file() or ".." in path or path.startswith("/"):
-        raise ValueError(path)
-    artwork.append(f"{path}\t{aliases}\n")
-output.with_name("artwork.tsv").write_text("".join(artwork), encoding="utf-8")
-
-# These two transparent marks need a light surface on dark themes.
-for name in ("IberaliaCaza.webp", "IberaliaPesca.webp"):
-    output.with_name(name).write_bytes((root / "Logos/TV" / name).read_bytes())
+root=Path(__file__).resolve().parents[1]
+src=root/"Logos"
+out=root/"app/build/generated/spainLogos"
+if out.exists(): shutil.rmtree(out)
+out.mkdir(parents=True)
+keys=set()
+for line in (src/"names.tsv").read_text(encoding="utf-8").splitlines():
+    name,key=line.split("\t")
+    if not re.fullmatch("[a-f0-9]{24}[.]webp",key):raise ValueError(key)
+    keys.add(key)
+assert keys=={p.name for p in (src/"168").iterdir()}
+shutil.copyfile(src/"names.tsv",out/"names.tsv")
+shutil.copytree(src/"168",out/"168")
