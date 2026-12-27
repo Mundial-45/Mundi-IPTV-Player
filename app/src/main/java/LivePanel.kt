@@ -25,7 +25,7 @@ fun Main.livePanel(history:Boolean=false){
  val title=TextView(this).apply{
   text=w[0]
   textSize=18f
-  setTextColor(mint)
+  setTextColor(if(opt("theme")==2)Color.parseColor("#006F59") else mint)
   maxLines=2
   gravity=Gravity.CENTER_VERTICAL
   isFocusable=false
