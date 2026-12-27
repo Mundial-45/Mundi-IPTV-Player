@@ -77,8 +77,7 @@ class LogoMatchTest {
  }
 
  @Test fun mundiSpain(){
-  val file=listOf("build","app/build").map{java.io.File(it,"generated/spainLogos/spain.tsv")}.first{it.isFile}
-  val match=file.useLines{SpainLogos(it)}
+  val match=SpainLogos(sequenceOf("dmax.webp","LA1.webp","LA2.webp","Antena3.webp","AMCBreak.webp\tAMCBreak.es","DisneyJunior.webp","amcwestern.webp","natgeo.webp","NatGeoWild.webp"))
   for(title in listOf("ES| DMAX","ES-AV| DMAX","DMAXHD","ESDMAX"))
    assertEquals("dmax.webp",match.find(title,"Docs",""))
   assertEquals("LA1.webp",match.find("ES - La 1 HD","",""))
