@@ -174,7 +174,7 @@ El botón **Control parental** está en la barra lateral. Para activarlo, introd
 3. Vuelve a Control parental y selecciona el candado. El bloqueo también vuelve al salir de la actividad. Los selectores de archivo pueden requerir desbloquear otra vez.
 4. Comprueba en el perfil las entradas que se ocultan. El filtro adicional busca las cadenas adult, xxx y 18+ en nombres de canales y grupos. Puede cometer errores. No es una clasificación por edades ni garantiza que se oculte todo el contenido para adultos.
 
-Las reglas de bloqueo y el PIN son locales. No se trasladan con las copias. Al cambiar de equipo o reinstalar, revisa las reglas antes de dejar el dispositivo a menores. No hay recuperación del PIN mediante servidores.
+Las reglas de bloqueo se incluyen en las copias nuevas. El PIN se conserva localmente y debes configurarlo en el dispositivo de destino.
 
 ## Opciones incorporadas en 0.1.7
 
@@ -305,7 +305,7 @@ Abre **Guía** y pulsa **☰** en la fila superior para buscar por título o des
 
 En **Ajustes → Guía** configura de 0 a 100 programas anteriores por canal, de 1 a 8 siguientes en Directo (4 inicialmente), opacidad de la cuadrícula y franjas opcionales de 30 minutos para canales sin guía en el intervalo visible. Estas franjas indican únicamente la hora. Permiten pedir archivo si hay plantilla. La vista previa opcional de TV aprovecha el vídeo Media3 en pantalla completa al abrir la cuadrícula en pantallas de al menos 700 dp de ancho. No abre otra conexión.
 
-Los marcadores, posiciones de archivo y títulos seguidos se incluyen en la copia cifrada de esta versión. Los avisos son locales al dispositivo y deben volver a crearse tras restaurar. La app no guarda ninguna emisión.
+Los marcadores, posiciones, avisos y títulos seguidos se incluyen en la copia de todos los perfiles. Revisa los permisos de notificación en el dispositivo de destino.
 
 ## Fuentes EPG y protección de canales en 0.1.31
 

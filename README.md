@@ -55,9 +55,11 @@ Si un canal se queda fijo o sin audio, prueba otro lector. **Reproducir con Andr
 
 ### Copias de seguridad
 
-**Exportar** guarda el perfil actual en un archivo cifrado. Usa una contraseña exclusiva de 12 caracteres o más. **Restaurar** reemplaza los datos del perfil seleccionado. Prueba primero en un perfil nuevo.
+En **Ajustes → Copia y restauración → Exportar**, elige una ubicación privada para el archivo `.mun`. Espera la confirmación con el tamaño en bytes. Las nuevas copias se comprimen sin contraseña e incluyen las direcciones, contraseñas y cabeceras de los proveedores. No las compartas ni las subas al repositorio.
 
-El PIN, los bloqueos parentales y los permisos de archivos locales no viajan con la copia. Vuelve a configurarlos en cada instalación o dispositivo.
+**Restaurar** reemplaza los perfiles y ajustes con los del archivo. Incluye las listas almacenadas, favoritos, historial, posiciones, guía, avisos, bloqueos, ajustes del mando, audio y fondos. Mantiene el PIN del dispositivo. Las copias cifradas antiguas requieren su contraseña y solo restauran el perfil activo.
+
+Al cambiar de dispositivo, vuelve a autorizar las carpetas y los archivos locales para poder actualizarlos. En un dispositivo nuevo configura un PIN parental. No se incluyen los vídeos ni la caché de imágenes.
 
 ### Idioma
 
