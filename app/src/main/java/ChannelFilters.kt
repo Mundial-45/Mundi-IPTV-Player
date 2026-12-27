@@ -3,6 +3,8 @@ package com.mundi.iptvplayer
 internal const val CHANNEL_SEPARATOR="###"
 internal fun isChannelSeparator(title:String)=CHANNEL_SEPARATOR in title
 
+internal fun logoId(id:String?,title:String?)=id?.takeUnless{isChannelSeparator(title.orEmpty())}
+
 // This filter never deletes a row. Match quality variants in the same source and category.
 internal fun channelFilters(preferHd:Boolean,hideDelayed:Boolean,hideEvents:Boolean,now:Long,protected:Boolean=false):String{
  val rules=mutableListOf<String>()

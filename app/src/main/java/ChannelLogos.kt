@@ -120,7 +120,7 @@ internal class ChannelLogos(private val host:Main){
   if(mode==0 || mode==3 || host.opt("onlineLogos")==2 || warming?.isActive==true)return
   warming=host.scope.launch(Dispatchers.IO){
    var used=disk.listFiles()?.sumOf{it.length()}?:0L
-   val rows=host.db.rows("SELECT logo,guideLogo FROM media WHERE logo<>'' OR guideLogo<>'' LIMIT 3000")
+   val rows=host.db.rows("SELECT logo,guideLogo FROM media WHERE instr(title,'$CHANNEL_SEPARATOR')=0 AND (logo<>'' OR guideLogo<>'') LIMIT 3000")
    val next=java.util.concurrent.atomic.AtomicInteger()
    val total=java.util.concurrent.atomic.AtomicLong(used)
    coroutineScope{
@@ -243,7 +243,7 @@ internal class ChannelLogos(private val host:Main){
   host.scope.launch(Dispatchers.IO){
    ids.take(24).forEach{id->
     runCatching{
-     val row=host.db.rows("SELECT logo,guideLogo,title,genre,epg FROM media WHERE id=?",id).firstOrNull()?:return@forEach
+     val row=host.db.rows("SELECT logo,guideLogo,title,genre,epg FROM media WHERE id=? AND instr(title,'$CHANNEL_SEPARATOR')=0",id).firstOrNull()?:return@forEach
      if(first){
       val url=online(row[2],row[3],row[4])
       if(url!=null && fetch(url)!=null)return@forEach

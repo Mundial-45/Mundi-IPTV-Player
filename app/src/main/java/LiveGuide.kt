@@ -192,7 +192,7 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
   close()
   currentEntry=entry
   station.text=entry?.get(1)?:host.w[7]
-  host.logos.bind(station,entry?.getOrNull(0))
+  host.logos.bind(station,logoId(entry?.getOrNull(0),entry?.getOrNull(1)))
   time.text=""
   title.text=if(entry==null)missing else "…"
   description.text=""
