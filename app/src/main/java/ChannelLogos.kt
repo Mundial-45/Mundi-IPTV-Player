@@ -5,12 +5,9 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
-import android.graphics.RectF
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
 import android.util.LruCache
 import android.widget.TextView
 import kotlin.math.roundToInt
@@ -91,8 +88,6 @@ internal class ChannelLogos(private val host:Main){
  private val shown=java.util.concurrent.ConcurrentHashMap<String,String>()
  // Addresses that failed recently; they are tried again after two minutes.
  private val failed=java.util.concurrent.ConcurrentHashMap<String,Long>()
- // Soft light slate plate so dark and light logos stay readable. The bitmap is drawn
- // with fitCenter inside a 2 dp inset, without LayerDrawable padding.
  private fun show(view:TextView,image:Bitmap){
   val framed=LogoPlate(host,image).apply{setBounds(0,0,intrinsicWidth,intrinsicHeight)}
   view.compoundDrawablePadding=host.dp(8)
@@ -151,13 +146,12 @@ internal class ChannelLogos(private val host:Main){
  private val collection by lazy{
   host.assets.open("spain.tsv").bufferedReader().useLines{SpainLogos(it)}
  }
+ private val artwork by lazy{
+  host.assets.open("artwork.tsv").bufferedReader().useLines{Artwork(it)}
+ }
  private fun online(title:String,genre:String,epg:String):String?{
-  val file=collection.find(title,genre,epg)?:return null
-  return "https://raw.githubusercontent.com/Mundial-45/Mundi-IPTV-Player/main/Logos/Espa%C3%B1a/"+android.net.Uri.encode(file)+
-   when(file){
-    "amcwestern.webp","natgeo.webp","nationalgeographicespaña.webp","NationalGeographic.webp"->"?v=56"
-    else->""
-   }
+  val path=artwork.find(title,genre)?:collection.find(title.replace('┃','|').trimStart('|'),genre,epg)?.let{"España/$it"}?:return null
+  return "https://raw.githubusercontent.com/Mundial-45/Mundi-IPTV-Player/main/Logos/"+android.net.Uri.encode(path,"/")+"?v=58"
  }
  fun sourceChanged(){
   warming?.cancel()
@@ -272,40 +266,33 @@ internal class ChannelLogos(private val host:Main){
   require(options.outWidth in 1..4096 && options.outHeight in 1..4096)
   options.inJustDecodeBounds=false
   options.inSampleSize=1
-  while(maxOf(options.outWidth,options.outHeight)>LOGO_THUMB_MAX*options.inSampleSize)options.inSampleSize*=2
-  return BitmapFactory.decodeByteArray(bytes,0,bytes.size,options)
+  while(maxOf(options.outWidth,options.outHeight)>LOGO_THUMB_MAX*3*options.inSampleSize)options.inSampleSize*=2
+  val bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.size,options)?:return null
+  if(!bitmap.hasAlpha())return bitmap
+  val w=bitmap.width
+  val h=bitmap.height
+  val pixels=IntArray(w*h)
+  bitmap.getPixels(pixels,0,w,0,0,w,h)
+  val bounds=visibleBounds(pixels,w,h)?:return null
+  return Bitmap.createBitmap(bitmap,bounds[0],bounds[1],bounds[2]-bounds[0],bounds[3]-bounds[1])
  }
 }
 
 private class LogoPlate(host:Main,private val image:Bitmap):Drawable(){
  private val plateW=host.dp(56)
  private val plateH=host.dp(30)
- private val pad=host.dp(2)
- private val radius=host.dp(6).toFloat()
- private val plate=(host.resources.getDrawable(R.drawable.logo_plate,host.theme).mutate() as GradientDrawable).apply{setSize(plateW,plateH)}
  private val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
  private val dest=Rect()
- private val clip=Path()
- private val inner=RectF()
  override fun getIntrinsicWidth()=plateW
  override fun getIntrinsicHeight()=plateH
- override fun onBoundsChange(bounds:Rect){plate.bounds=bounds}
  override fun draw(canvas:Canvas){
   val b=bounds
-  plate.draw(canvas)
-  val fit=fitLogoRect(image.width,image.height,b.width(),b.height(),pad)
+  val fit=fitLogoRect(image.width,image.height,b.width(),b.height(),0)
   dest.set(b.left+fit[0],b.top+fit[1],b.left+fit[2],b.top+fit[3])
-  inner.set(b.left+pad.toFloat(),b.top+pad.toFloat(),b.right-pad.toFloat(),b.bottom-pad.toFloat())
-  clip.reset()
-  val innerRadius=(radius-pad).coerceAtLeast(0f)
-  clip.addRoundRect(inner,innerRadius,innerRadius,Path.Direction.CW)
-  val saved=canvas.save()
-  canvas.clipPath(clip)
   canvas.drawBitmap(image,null,dest,paint)
-  canvas.restoreToCount(saved)
  }
- override fun setAlpha(alpha:Int){plate.alpha=alpha;paint.alpha=alpha}
- override fun setColorFilter(colorFilter:ColorFilter?){plate.colorFilter=colorFilter;paint.colorFilter=colorFilter}
+ override fun setAlpha(alpha:Int){paint.alpha=alpha}
+ override fun setColorFilter(colorFilter:ColorFilter?){paint.colorFilter=colorFilter}
  @Deprecated("Deprecated in Java")
  override fun getOpacity()=PixelFormat.TRANSLUCENT
 }

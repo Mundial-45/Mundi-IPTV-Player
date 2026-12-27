@@ -1,10 +1,12 @@
 # Guía de ajustes de Mundi IPTV Player
 
-## Logotipos en 0.1.55
+## Logotipos en 0.1.58
 
-En **Ajustes → Ajustes de listas → Canales → Logos de GitHub · Mundi España**, selecciona **Prioritario** para buscar primero en [Logos/España](https://github.com/Mundial-45/Mundi-IPTV-Player/tree/main/Logos/Espa%C3%B1a). Si falla, Mundi utiliza las otras fuentes configuradas. **Solo si falta el logo** consulta esa carpeta al final. **Desactivado** excluye GitHub. Se conserva la elección de la versión anterior.
+En **Ajustes → Ajustes de listas → Canales → Logos de GitHub · Mundi** selecciona **Prioritario** para ver primero los retratos y las imágenes de Mundi. **Solo si falta el logo** mantiene las fuentes anteriores en primer lugar. **Desactivado** excluye GitHub. Las opciones de logotipos desactivados y solo carpeta se respetan.
 
-En modo **Solo carpeta** o con logotipos desactivados no se consulta GitHub. El índice local compara el identificador de guía y el nombre del canal. Solo se descargan imágenes de la carpeta de Mundi para esta colección. Si se añaden o renombran archivos en el repositorio, la siguiente compilación incorpora sus nombres. El catálogo inicial tiene 724 imágenes.
+Los nombres árabes y latinos de recitadores identificados comparten retrato. La aplicación elimina los márgenes totalmente transparentes al mostrar la imagen y conserva la proporción. Los fondos que forman parte de un archivo opaco se mantienen.
+
+Los índices locales se actualizan con cada compilación. Los retratos proceden del directorio [SurahQuran](https://surahquran.com/mp3/). Para las cadenas se consultaron [IPTV-org](https://iptv-org.github.io/api/) y [RMC](https://www.rmcplus.fr/). El archivo Logos/artwork.tsv registra las fuentes individuales.
 
 ## Directo en 0.1.53
 

@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.58 · Retratos de recitadores, logotipos internacionales y ajuste proporcional sin placa gris ni márgenes transparentes.
 - 0.1.57 · Las filas con ### se conservan en la lista sin logotipo. Si 0.1.56 ya las descartó al importar, actualiza la fuente.
 - 0.1.56 · Se excluyen nombres con tres almohadillas consecutivas. Nuevos logos de National Geographic y AMC Western. Una coincidencia exacta por nombre tiene prioridad sobre el identificador de guía.
 - 0.1.55 · Se usa Logos/España en lugar de la colección externa. 724 nombres limpios e índice generado al compilar.
