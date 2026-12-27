@@ -37,7 +37,7 @@ fun Main.channelBanner(parent:FrameLayout,id:String){
   }
   val header=box(false).apply{gravity=Gravity.CENTER_VERTICAL}
   val channelName=line(data.first,18,mint).apply{setTypeface(typeface,android.graphics.Typeface.BOLD)}
-  logos.bind(channelName,id)
+  logos.bind(channelName,logoId(id,data.first))
   header.addView(channelName,LinearLayout.LayoutParams(0,-2,1f))
   header.addView(line(fmt.format(Date()),16,Color.WHITE))
   sheet.addView(header)

@@ -473,7 +473,7 @@ class Main:Activity() {
      val end=entry?.get(11)?.toLongOrNull()
      val progress=if(mode==0 && enabled("now") && begin!=null && end!=null && end>begin)
       ((now-begin)*1000/(end-begin)).toInt().coerceIn(0,1000) else null
-     cell.bind(entry?.get(0),line.substringBefore('\n'),line.substringAfter('\n',""),progress,
+     cell.bind(logoId(entry?.get(0),entry?.get(1)),line.substringBefore('\n'),line.substringAfter('\n',""),progress,
       pad=dp(if(cards==3)1 else if(compact)3 else listOf(3,10,17)[opt("density")]))
      cell.background=card(entry?.get(0)==current)
      cell.isActivated=list.hasFocus()

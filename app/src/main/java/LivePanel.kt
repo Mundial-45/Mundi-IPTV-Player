@@ -92,7 +92,7 @@ fun Main.livePanel(history:Boolean=false){
      subtitle=fmt.format(java.util.Date(begin+shift))+" – "+fmt.format(java.util.Date(finish+shift))+"   "+subtitle
      ((guideTime()-begin)*1000/(finish-begin)).toInt().coerceIn(0,1000)
     }else null
-    cell.bind(entry?.get(0),labels[i],subtitle,progress,entries.isEmpty())
+    cell.bind(logoId(entry?.get(0),entry?.get(1)),labels[i],subtitle,progress,entries.isEmpty())
     cell.background=card(i==selected)
     cell.isActivated=channels.hasFocus()
     return cell

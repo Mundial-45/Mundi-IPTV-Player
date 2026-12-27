@@ -90,7 +90,7 @@ fun Main.timetable():AlertDialog{
      maxLines=2
      gravity=Gravity.CENTER_VERTICAL or Gravity.START
     }
-    logos.bind(name,row[0])
+    logos.bind(name,logoId(row[0],row[1]))
     line.addView(name,nameWidth,dp(60))
     val zone=FrameLayout(this@timetable)
     line.addView(zone,axis,dp(60))

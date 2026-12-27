@@ -67,6 +67,15 @@ class LogoMatchTest {
   assertNull(catalog.find("Canal Inventado XYZ","ES| Docs"))
  }
 
+ @Test fun separatorsRemainInOrderWithoutLogos(){
+  val titles=listOf("##### DOCUMENTALES FHD #####","ES| MEGA RAW","Docs ###","ES| M.DOCUMENTALES FHD")
+  val rows=mutableListOf<Entry>()
+  val m3u=titles.joinToString("\n",prefix="#EXTM3U\n"){ "#EXTINF:-1 tvg-logo=\"https://example.invalid/logo.png\",$it\nhttps://example.invalid/live" }
+  playlist(m3u.reader(),"https://example.invalid/list"){rows.add(it)}
+  assertEquals(titles,rows.map{it.title})
+  assertEquals(listOf(null,"1",null,"3"),rows.mapIndexed{i,e->logoId(i.toString(),e.title)})
+ }
+
  @Test fun mundiSpain(){
   val file=listOf("build","app/build").map{java.io.File(it,"generated/spainLogos/spain.tsv")}.first{it.isFile}
   val match=file.useLines{SpainLogos(it)}
