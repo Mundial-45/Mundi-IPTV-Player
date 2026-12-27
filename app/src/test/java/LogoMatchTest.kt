@@ -77,6 +77,14 @@ class LogoMatchTest {
   assertEquals("Antena3.webp",match.find("ES| Antena 3 FHD","",""))
   assertEquals("AMCBreak.webp",match.find("Otro nombre","","AMCBreak.es"))
   assertEquals("DisneyJunior.webp",match.find("Disney Junior","",""))
+  assertEquals("amcwestern.webp",match.find("ES| AMC WESTERN HD","Docs","AMC.es"))
+  assertEquals("natgeo.webp",match.find("ES| NAT GEO FHD","Docs","NationalGeographic.es"))
+  assertEquals("NatGeoWild.webp",match.find("ES| NAT GEO WILD HD","Docs",""))
+  assertNull(match.find("##### DOCUMENTALES FHD #####","Docs","AMC.es"))
+  assertEquals(true,isChannelSeparator("Nombre ### resto"))
+  assertEquals(true,isChannelSeparator("Canal###"))
+  assertEquals(false,isChannelSeparator("ES| M.DOCUMENTALES FHD"))
+  assertEquals(false,isChannelSeparator("## Canal"))
   assertNull(match.find("Canal Inventado XYZ","",""))
  }
 }

@@ -5,6 +5,10 @@
 4. DSP de voz, perfiles y validación con señales sintéticas.
 5. Validar APK, rendimiento y compatibilidad en TCL.
 
+## 0.1.56 · Separadores y logos
+
+Filtro de ### en importación y consultas de canales guardados. Se comprobó en SQLite con el marcador al inicio, en medio y al final. Actualizados [AMC Western](https://amcglobalmedia.es/wp-content/uploads/2026/02/AMCWESTERN_COLOR-1.png) y [National Geographic](https://commons.wikimedia.org/wiki/File:National-Geographic-Logo.svg). [Pruebas unitarias y compilaciones](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52150038356) correctas. Firmas verificadas. Pendiente de prueba en TCL.
+
 ## 0.1.55 · Logos de Mundi España
 
 724 WebP renombrados sin cambiar los bytes. Referencias de index.json verificadas. Índice generado para ambas ediciones y comparado con los APK firmados. [Pruebas unitarias y compilaciones](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52147551390) correctas. Comprobada descarga de Antena 3, DMAX y AMC Break desde la rama de desarrollo. Pendiente de prueba física en TCL.

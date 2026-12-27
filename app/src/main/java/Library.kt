@@ -128,6 +128,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    val insert=db.compileStatement("INSERT OR IGNORE INTO pending VALUES(?,?,?,?,?,?,?,?)")
    var count=0
    fun add(e:Entry){
+    if(isChannelSeparator(e.title))return
     val hash=Base64.encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(e.url.toByteArray()),2)
     listOf(e.title,e.group,e.epg,seal(e.url),if(vod(e.url))"1" else "0",hash,if(e.catchup.isBlank())"" else seal(e.catchup),if(e.logo.isBlank())"" else seal(e.logo)).forEachIndexed{i,v->insert.bindString(i+1,v)}
     insert.executeInsert()
@@ -153,7 +154,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    }
    if(count==0)throw SourceError(Issue.EMPTY)
    if(updating){
-    val before=rows("SELECT count(*) FROM media WHERE src=? AND movie=0",src).single()[0].toLong()
+    val before=rows("SELECT count(*) FROM media WHERE src=? AND movie=0 AND instr(title,'$CHANNEL_SEPARATOR')=0",src).single()[0].toLong()
     val after=rows("SELECT count(*) FROM pending WHERE movie='0'").single()[0].toLong()
     if(before>0 && after*4<=before*3)throw SourceError(Issue.PARTIAL)
    }

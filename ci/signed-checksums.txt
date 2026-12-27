@@ -1,2 +1,2 @@
-2f5dfc084f826236ed864364cf1b1a97d458a03441fa4d1b4529084218d9e224  app-universal-release.apk
-658c019a1c397c2a691e77f5ebe320e79d777f03dff9ea41147e8c56d9f77483  app-lite-release.apk
+db01e385782b688cbfe078ce598255f09d6b4f077162d6100628ea3c77c7ed1a  app-universal-release.apk
+ee00c6e0fe6baaf3d75b27a1bac5785606b7fbf779b6863be68b1aa604ee8783  app-lite-release.apk
