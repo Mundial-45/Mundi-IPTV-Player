@@ -1,4 +1,4 @@
-name: Check 168px catalog
+name: Check final logos
 on:
   push:
     branches: [logos-168]
@@ -14,37 +14,41 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - name: Import complete ZIP if supplied
-        run: |
+      - run: |
           set -eu
           python3 -m pip install Pillow
-          if ! test -f logos-mundi-webp.zip; then
-            touch "$RUNNER_TEMP/fixture"
-            python3 - <<'PY'
-          import zipfile,io
-          from PIL import Image
-          names='mega-es amc-break-es 24h-tve-es national-geo-fr sheikh-maher-ar mecca-ar makkah-tv-ar sheikh-sudais-ar al-sudais-quran-ar islam-al-nas-tv-ar'.split()
-          with zipfile.ZipFile('logos-mundi-webp.zip','w') as z:
-              for i,name in enumerate(names+['test%d-ar'%j for j in range(700)]):
-                  b=io.BytesIO()
-                  Image.new('RGB',(42,28),(70,90,i if i<8 else 7)).save(b,'WEBP',lossless=True)
-                  z.writestr(name+'.webp',b.getvalue())
+          python3 -m zipfile -l logos-ultimos.zip | head -80
+          PYTHONPATH=scripts python3 - <<'PY'
+          from import_logos import prepare
+          from pathlib import Path
+          import zipfile,re
+          folder=Path('Logos/168')
+          index=Path('Logos/names.tsv')
+          names=dict(line.split('\t') for line in index.read_text().splitlines())
+          with zipfile.ZipFile('logos-ultimos.zip') as archive:
+              assert sum(e.file_size for e in archive.infolist())<64000000
+              seen={}
+              for entry in archive.infolist():
+                  name=Path(entry.filename).name.lower()
+                  if entry.is_dir() or not name.endswith('.webp'):continue
+                  print("Logo:",name)
+                  if not re.fullmatch(r'[\w\u064b-\u065f+.-]+-(?:es|sp|fr|ma|ar)\.webp',name):raise ValueError(name)
+                  key,data=prepare(archive.read(entry))
+                  assert seen.setdefault(name,key)==key
+                  names[name]=key
+                  (folder/key).write_bytes(data)
+          assert seen
+          keys=set(names.values())
+          for path in folder.glob('*.webp'):
+              if path.name not in keys:path.unlink()
+          assert keys=={p.name for p in folder.iterdir()}
+          index.write_text(''.join(f'{n}\t{names[n]}\n' for n in sorted(names)))
+          print('Imported',len(seen),'total',len(names),'images',len(keys))
           PY
-          fi
-          if test -f logos-mundi-webp.zip; then
-            python3 scripts/import_logos.py logos-mundi-webp.zip
-            git rm -qr Logos/España Logos/TV Logos/Recitadores Logos/artwork.tsv
-            if ! test -f "$RUNNER_TEMP/fixture"; then git rm logos-mundi-webp.zip; fi
-            mv scripts/catalog168/ChannelLogos.kt app/src/main/java/
-            mv scripts/catalog168/LogoMatchTest.kt app/src/test/java/
-            mv scripts/catalog168/spain_logos.py scripts/
-            sed -i '/@Test fun lookup()/, /^ }/d' app/src/test/java/ArtworkTest.kt
-          fi
           ./gradlew testDebugUnitTest assembleDebug
-          if ! test -f "$RUNNER_TEMP/fixture"; then
-            git config user.name github-actions
-            git config user.email github-actions@users.noreply.github.com
-            git add -A Logos scripts app/src
-            git commit -m 'Switch to deduplicated logo collection'
-            git push origin HEAD:logos-168
-          fi
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git rm logos-ultimos.zip
+          git add -A Logos
+          git commit -m 'Include additional supplied WebP variants without duplicate files'
+          git push origin HEAD:logos-168
