@@ -405,3 +405,8 @@ La recarga de guías públicas lee `<channel>` y `<display-name>`, enlaza canale
 ## 0.1.36 · Marco Opción C sin deformar logotipos
 
 El marco de logotipo pasa a un rectángulo `#AEB8C4` de 56×30 dp, radio 6 dp, borde `#CBD4DF` de 1 dp y margen interior de 2 dp. Se retira el padding XML y el `LayerDrawable` que aplastaba logos anchos. Un `Drawable` propio pinta la placa y el bitmap con `fitCenter`, sin bitmap extra. Si el canal no tiene imagen, no aparece un recuadro vacío. Las pruebas JVM cubren logos anchos, 16:9, cuadrados y altos. 72 pruebas JVM sin fallos. `assembleRelease` de la edición completa y Lite terminó sin errores y sin clave de firma. Pendiente la validación en TCL físico.
+
+## 0.1.60 · Copia de todos los perfiles sin contraseña
+- Exportación y restauración implementadas. Los datos de proveedores se vuelven a cifrar al importarlos. No se exportan el PIN ni las claves de Android Keystore.
+- [Prueba en emulador Android 8, API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52178709373) superada. Se recuperaron ajustes, listado almacenado, favoritos, guía, posición, fondo y bloqueos. Una copia truncada no sustituyó los datos actuales.
+- Validación pendiente en TCL físico y con distintos selectores de archivos. Los permisos locales deben otorgarse en el dispositivo de destino.
