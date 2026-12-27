@@ -5,6 +5,10 @@
 4. DSP de voz, perfiles y validación con señales sintéticas.
 5. Validar APK, rendimiento y compatibilidad en TCL.
 
+## 0.1.58 · Colección internacional
+
+36 retratos y 141 imágenes de televisión. [Pruebas unitarias y compilaciones](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52153916244) correctas, incluido reconocimiento árabe y latino de Islam Sobhi. Índice y firmas verificados. Los fondos opacos siguen presentes. Pendiente de comprobación en TCL.
+
 ## 0.1.57 · Separadores visibles
 
 Se conservan las entradas con ### sin solicitar imágenes. [Pruebas unitarias y compilaciones](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52151450560) correctas, incluida lista sintética con separadores y logos. Firmas verificadas. Pendiente de prueba en TCL.
