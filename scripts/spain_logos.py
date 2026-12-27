@@ -15,3 +15,11 @@ rows.extend((name, "", "") for name in sorted(paths - listed))
 output = root / "app/build/generated/spainLogos/spain.tsv"
 output.parent.mkdir(parents=True, exist_ok=True)
 output.write_text("".join("\t".join(row) + "\n" for row in rows), encoding="utf-8")
+
+artwork = []
+for line in (root / "Logos/artwork.tsv").read_text(encoding="utf-8").splitlines():
+    path, source, aliases = line.split("\t")
+    if not (root / "Logos" / path).is_file() or ".." in path or path.startswith("/"):
+        raise ValueError(path)
+    artwork.append(f"{path}\t{aliases}\n")
+output.with_name("artwork.tsv").write_text("".join(artwork), encoding="utf-8")
