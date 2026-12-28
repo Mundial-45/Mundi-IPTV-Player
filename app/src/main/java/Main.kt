@@ -264,7 +264,9 @@ class Main:Activity() {
   clockView=TextClock(this).apply{
    visibility=View.GONE
    setTextColor(Color.WHITE)
-   setBackgroundColor(0x99000000.toInt())
+   setBackgroundColor(Color.TRANSPARENT)
+   typeface=android.graphics.Typeface.DEFAULT_BOLD
+   setShadowLayer(dp(2).coerceAtLeast(1).toFloat(),0f,dp(1).toFloat(),Color.BLACK)
    setPadding(dp(8),dp(3),dp(8),dp(3))
   }
   qualityView=TextView(this).apply{
