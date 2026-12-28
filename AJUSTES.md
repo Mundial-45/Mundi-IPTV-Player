@@ -1,5 +1,7 @@
 # Guía de ajustes de Mundi IPTV Player
 
+En **Ajustes**, la primera opción es **Fuentes**. Para exportar o restaurar, abre **Ajustes → Sistema → Copia de seguridad**. Restaurar reemplaza los datos actuales.
+
 ## Navegación y ajustes en 0.1.62
 
 Con el comportamiento predeterminado, Atrás cierra primero los controles si están abiertos. Desde el vídeo vuelve a la lista y desde los canales agrupados vuelve a categorías.
@@ -72,7 +74,7 @@ En Directo, ← abre las categorías, → vuelve a los canales y ↑ desde la pr
 
 ## Actualizar la aplicación en 0.1.47
 
-En **Ajustes → Ajustes avanzados → Sistema → Actualizar aplicación** aparece la versión instalada y la edición, por ejemplo `v0.1.52 · Full` o `v0.1.52 · Lite`. La misma entrada está en **Ajustes avanzados**, junto a **Consultar versiones**.
+En **Ajustes → Ajustes avanzados → Actualizar aplicación** aparece la versión instalada y la edición, por ejemplo `v0.1.52 · Full` o `v0.1.52 · Lite`. La misma entrada está en **Ajustes avanzados**, junto a **Consultar versiones**.
 
 Pulsa OK para comprobar GitHub. Mundi indica si ya estás al día, si hay una versión nueva o si falló la red. Si hay actualización, muestra el número, el tamaño y un resumen. **Descargar e instalar** baja solo el APK de tu edición. Puedes cancelar. Nada se descarga ni se instala sin esa acción.
 
