@@ -434,3 +434,6 @@ Actualizar una lista desde Fuentes. Pruebas unitarias y compilación firmada de 
 
 ## 0.1.67 · Historial y audio
 Pruebas unitarias, compilación firmada y pruebas de barra y retorno de HLS superadas en emuladores Android 8 y 14. Pendiente comprobar las pistas y efectos de audio en dispositivos físicos.
+
+## 0.1.68 · Mando
+Pruebas de barra horizontal con HLS en emuladores Android 8 y 14. Se comprobó el foco a derecha e izquierda y la solicitud de cambio tras cerrar. Pendiente en TV física.
