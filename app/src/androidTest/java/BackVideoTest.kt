@@ -56,7 +56,7 @@ class BackVideoTest {
      await("groups"){it.rail.count>0}
      scenario.onActivity{it.catalogInside=true;it.refresh()}
      await("channels"){it.items.size>=2}
-     for(engine in listOf(0,2,1)){
+     for(engine in listOf(2,MPV,1)+readerIds.filter{!dialogReader(it) && !externalReader(it)}){
       for(touch in listOf(true,false)){
        inst.setInTouchMode(touch)
        scenario.onActivity{m->
@@ -65,9 +65,10 @@ class BackVideoTest {
         m.play(m.items[index][0],forcedEngine=engine)
        }
        await("playing $engine touch=$touch"){a->when(engine){
-        0->a.player?.isPlaying==true
+        MPV->(a.alternative as? ReaderDialog)?.let{it.spinner?.visibility==android.view.View.GONE && it.playing()}==true
         1->a.alternative?.window?.decorView?.findViewWithTag<android.widget.VideoView>("native-playback")?.isPlaying==true
-        else->a.vlcPlayer?.let{it.isPlaying && it.time>0}==true
+        2->a.vlcPlayer?.let{it.isPlaying && it.time>0}==true
+        else->a.activeReader==engine && a.player?.isPlaying==true
        }}
        Thread.sleep(450)
        if(touch)scenario.onActivity{m->m.alternative?.onBackPressed()?:m.onBackPressed()}

@@ -1,4 +1,4 @@
-name: Android 8
+name: Back during playback
 on:
   push:
     branches: [fix/back63]
@@ -15,6 +15,13 @@ jobs:
           - width: 720
             height: 1280
             profile: Galaxy Nexus
+            api: 26
+            arch: x86
+          - width: 1080
+            height: 1920
+            profile: pixel_2
+            api: 34
+            arch: x86_64
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -33,8 +40,8 @@ jobs:
         with:
           profile: ${{ matrix.profile }}
           pre-emulator-launch-script: bash ci/display.sh ${{ matrix.width }} ${{ matrix.height }}
-          api-level: 26
-          arch: x86
+          api-level: ${{ matrix.api }}
+          arch: ${{ matrix.arch }}
           target: default
           script: ./gradlew -PdeviceTest connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.mundi.iptvplayer.BackVideoTest || (adb logcat -b crash -d; exit 1)
       - name: Informe de pruebas
