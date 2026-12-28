@@ -1,19 +1,34 @@
 # Guía de ajustes de Mundi IPTV Player
 
+## Menú de la versión 0.1.65
+
+| Sección | Opciones destacadas |
+|---|---|
+| Fuentes | Listas y proveedores |
+| Apariencia | Pantalla de inicio, tema y colores |
+| Canales y categorías | Logotipos, tarjetas, orden y filtros |
+| Reproductor | Lector, audio, subtítulos y escala |
+| Interfaz del reproductor | Reloj, franja y controles |
+| Red y conexión | Búfer, reintentos y esperas |
+| Guía EPG | XMLTV y programación |
+| Películas y series | Reanudación y velocidad |
+| Perfiles y privacidad | Control parental e historial |
+| Sistema | Copia de seguridad, mando y gestos, idioma, actualizaciones y diagnóstico |
+
 En **Ajustes**, la primera opción es **Fuentes**. Para exportar o restaurar, abre **Ajustes → Sistema → Copia de seguridad**. Restaurar reemplaza los datos actuales.
 
 ## Navegación y ajustes en 0.1.62
 
 Con el comportamiento predeterminado, Atrás cierra primero los controles si están abiertos. Desde el vídeo vuelve a la lista y desde los canales agrupados vuelve a categorías.
 
-- **Ajustes de listas** contiene los tamaños de canal y categoría y la anchura de tarjetas. En **Descripción del elemento** se elige si mostrar el programa actual y el siguiente.
-- **Reproductor** permite elegir el lector. En **Red** están los búferes de directo y VOD.
+- **Canales y categorías** contiene los tamaños de canal y categoría y la anchura de tarjetas. En **Descripción del elemento** se elige si mostrar el programa actual y el siguiente.
+- **Reproductor** permite elegir el lector. En **Red y conexión** están los búferes de directo y VOD.
 - **Interfaz del reproductor → Reloj durante el vídeo** agrupa el formato, la posición y el tamaño del reloj.
-- **Ajustes avanzados → Pantalla principal → Módulos habilitados** permite ocultar accesos del inicio.
+- **Apariencia → Pantalla de inicio → Módulos habilitados** permite ocultar accesos del inicio.
 
 ## Logotipos en 0.1.58
 
-En **Ajustes → Ajustes de listas → Canales → Logos de GitHub · Mundi** selecciona **Prioritario** para ver primero los retratos y las imágenes de Mundi. **Solo si falta el logo** mantiene las fuentes anteriores en primer lugar. **Desactivado** excluye GitHub. Las opciones de logotipos desactivados y solo carpeta se respetan.
+En **Ajustes → Canales y categorías → Logotipos → Logos de GitHub · Mundi** selecciona **Prioritario** para ver primero los retratos y las imágenes de Mundi. **Solo si falta el logo** mantiene las fuentes anteriores en primer lugar. **Desactivado** excluye GitHub. Las opciones de logotipos desactivados y solo carpeta se respetan.
 
 Los nombres árabes y latinos de recitadores identificados comparten retrato. La aplicación elimina los márgenes totalmente transparentes al mostrar la imagen y conserva la proporción. Los fondos que forman parte de un archivo opaco se mantienen.
 
@@ -21,11 +36,11 @@ Los índices locales se actualizan con cada compilación. Los retratos proceden 
 
 ## Directo en 0.1.53
 
-En **Ajustes → Ajustes de listas**, elige el tamaño del nombre de canal y el tamaño del nombre de categoría por separado. Ambos admiten de 14 a 28 sp en pasos de 2. Los valores iniciales son 20 y 18 sp. El zoom del catálogo escala ambos.
+En **Ajustes → Canales y categorías**, elige el tamaño del nombre de canal y el tamaño del nombre de categoría por separado. Ambos admiten de 14 a 28 sp en pasos de 2. Los valores iniciales son 20 y 18 sp. El zoom del catálogo escala ambos.
 
 La fila mantiene su altura con cualquier duración o título de programa. Si falta espacio, la guía se acorta con puntos suspensivos. Consulta el panel de detalles para leer el programa. Al pulsar Atrás desde los canales vuelves al grupo elegido. En la lista sobre el vídeo, pulsa Atrás de nuevo para cerrar las categorías.
 
-En **Ajustes → Estilo visual → Tema** puedes elegir Noche, Negro, Día, Océano, Grafito, Ciruela o Ámbar. Los primeros cuatro conservan las posiciones de los temas anteriores.
+En **Ajustes → Apariencia → Tema** puedes elegir Noche, Negro, Día, Océano, Grafito, Ciruela o Ámbar. Los primeros cuatro conservan las posiciones de los temas anteriores.
 
 
 ## Catálogo, guía y menú Media3 en 0.1.52
@@ -34,7 +49,7 @@ Al abrir **Directo**, Mundi muestra solo las categorías. Entra en un grupo con 
 
 En categorías y en canales, ↓ en el último elemento pasa al primero y ↑ en el primero pasa al último.
 
-**Ajustes → Ajustes de listas → Anchura de tarjetas** fija el ancho de las tarjetas de categoría y de canal. El valor inicial es **40 %**. En un teléfono en vertical el ancho no baja de un mínimo legible.
+**Ajustes → Canales y categorías → Anchura de tarjetas** fija el ancho de las tarjetas de categoría y de canal. El valor inicial es **40 %**. En un teléfono en vertical el ancho no baja de un mínimo legible.
 
 Con el foco en un canal, → abre la lista de programas de ese canal. ← o Atrás vuelve al canal. Un programa futuro ofrece **Empezar a reproducir cuando empiece el programa**. Si ya está programado, la fila muestra ⏱ y la misma acción lo cancela. El recordatorio y el catch-up siguen disponibles.
 
@@ -74,7 +89,7 @@ En Directo, ← abre las categorías, → vuelve a los canales y ↑ desde la pr
 
 ## Actualizar la aplicación en 0.1.47
 
-En **Ajustes → Ajustes avanzados → Actualizar aplicación** aparece la versión instalada y la edición, por ejemplo `v0.1.52 · Full` o `v0.1.52 · Lite`. La misma entrada está en **Ajustes avanzados**, junto a **Consultar versiones**.
+En **Ajustes → Sistema → Actualizar aplicación** aparece la versión instalada y la edición, por ejemplo `v0.1.52 · Full` o `v0.1.52 · Lite`. La misma entrada está en **Ajustes avanzados**, junto a **Consultar versiones**.
 
 Pulsa OK para comprobar GitHub. Mundi indica si ya estás al día, si hay una versión nueva o si falló la red. Si hay actualización, muestra el número, el tamaño y un resumen. **Descargar e instalar** baja solo el APK de tu edición. Puedes cancelar. Nada se descarga ni se instala sin esa acción.
 
@@ -149,7 +164,7 @@ Con el vídeo a pantalla completa, pulsa **OK**, **↑** o **↓** para abrir Di
 - Se necesita una guía XMLTV asociada al canal. Se respeta la corrección horaria. Si falta la emisión actual, aparecen los próximos espacios disponibles.
 - Con el panel cerrado, ←, →, CH+ y CH− cambian de canal con sus asignaciones de fábrica. El catálogo permanece oculto mientras se prepara la nueva emisión. Puede haber un intervalo negro de carga.
 
-En **Ajustes → Reproductor → Mando** (francés **Réglages → Lecteur → Télécommande**), selecciona la tecla y después la acción. La segunda línea muestra la asignación. La marca verde indica la opción actual. Hay 23 entradas para pulsaciones cortas y 23 para largas. Los cambios se guardan por perfil y se incluyen en la exportación cifrada.
+En **Ajustes → Sistema → Mando y gestos** (francés **Réglages → Système → Télécommande et gestes**), selecciona la tecla y después la acción. La segunda línea muestra la asignación. La marca verde indica la opción actual. Hay 23 entradas para pulsaciones cortas y 23 para largas. Los cambios se guardan por perfil y se incluyen en la exportación cifrada.
 
 | Tecla | Pulsación corta de fábrica | Pulsación larga de fábrica |
 |---|---|---|
@@ -211,14 +226,14 @@ Las acciones añadidas al mando son silencio, subir y bajar volumen, volver al p
 - **Audio compatible sin efectos** abre la siguiente emisión con el motor de audio estándar, sin el ecualizador de Mundi. Los reintentos también omiten el DSP. Para probarlo de nuevo en el mismo canal, cambia de canal y vuelve.
 - **Preferir vídeo por software** prioriza los decodificadores disponibles en Android para el formato solicitado. Puede aumentar mucho el uso de CPU. Desactívalo si la imagen pierde fluidez.
 - **INFO** durante la reproducción abre la rueda. Arriba y abajo cambian de canal, el centro abre Directo durante una emisión y pausa o reanuda fuera del directo. **MENU** abre las opciones de reproducción con la asignación predeterminada. Atrás cierra el panel.
-- **Ajustes → Diagnóstico** permite copiar dimensiones, API, arquitectura y, durante la reproducción, formatos, contadores y búfer. Dos mediciones separadas por unos segundos permiten distinguir una imagen detenida de un flujo que sigue entregando fotogramas. Los contadores de audio no miden volumen audible.
+- **Ajustes → Sistema → Diagnóstico** permite copiar dimensiones, API, arquitectura y, durante la reproducción, formatos, contadores y búfer. Dos mediciones separadas por unos segundos permiten distinguir una imagen detenida de un flujo que sigue entregando fotogramas. Los contadores de audio no miden volumen audible.
 - Mantén pulsado el canal y elige **Reproducir con Android** o **Lire avec Android**. Usa VideoView y los códecs del sistema. Este modo carece del procesador de voz de Mundi y de sus controles de pistas. Atrás cierra el visor.
 
 ## Menús y listas en 0.1.14
 
 En **Ajustes → Buscar**, escribe parte del nombre de una preferencia en el idioma de la aplicación. La búsqueda admite varias palabras y también compara el nombre de la sección. Elige un resultado para situarte sobre el ajuste. Pulsa OK para cambiar su valor.
 
-En **Ajustes de listas → Presentación de listas → Lista compacta** puedes desactivar la presentación de dos líneas y recuperar el espaciado anterior. La opción compacta se aplica en una columna. Para mostrar el título del programa, asocia la guía XMLTV y activa el programa actual en Guía.
+En **Canales y categorías → Presentación de listas → Lista compacta** puedes desactivar la presentación de dos líneas y recuperar el espaciado anterior. La opción compacta se aplica en una columna. Para mostrar el título del programa, asocia la guía XMLTV y activa el programa actual en Guía.
 
 ### Franja al sintonizar desde 0.1.26
 
@@ -228,9 +243,9 @@ OK breve abre Directo. Mantén OK para abrir los controles de VLC, Android o el 
 
 ### Fase 1 · Recuperación de canales en directo
 
-En **Ajustes → Reproductor**, la **Espera inicial** limita el tiempo hasta que Android indica que el canal está preparado o VLC anuncia reproducción. Si falla el arranque en Android con el cambio automático activado, el siguiente lector es VLC en la edición completa o Media3 en Lite. VLC es el último lector de la cadena.
+En **Ajustes → Red y conexión**, la **Espera inicial** limita el tiempo hasta que Android indica que el canal está preparado o VLC anuncia reproducción. Si falla el arranque en Android con el cambio automático activado, el siguiente lector es VLC en la edición completa o Media3 en Lite. VLC es el último lector de la cadena.
 
-En **Reproductor → Red** puedes elegir los siguientes valores.
+En **Red y conexión** puedes elegir los siguientes valores.
 
 - **Reintentos** permite de 0 a 30 reaperturas por sintonización. El valor 0 desactiva los reintentos, independientemente de la alternativa automática de inicio.
 - **Espera para reintentar** admite un intervalo fijo o automático de 1, 2, 4, 8 y hasta 16 segundos. Cambiar de canal o cerrar la reproducción evita que vuelva el canal anterior.
@@ -241,7 +256,7 @@ En VLC y Android, un fin de emisión de un canal clasificado como directo tambi�
 
 ### Fase 2 · Directo, avisos y controles
 
-**Ajustes → Reproductor → Red → Reintentos** permite elegir cada número del 0 al 30. El valor inicial es 3. Con 0 no se repite automáticamente el intento con ese lector. El cambio automático de lector durante la apertura se configura aparte. Para cada canal, 3 permite una primera apertura y tres reaperturas.
+**Ajustes → Red y conexión → Reintentos** permite elegir cada número del 0 al 30. El valor inicial es 3. Con 0 no se repite automáticamente el intento con ese lector. El cambio automático de lector durante la apertura se configura aparte. Para cada canal, 3 permite una primera apertura y tres reaperturas.
 
 En un corte de directo, el aviso inferior indica el tipo de error disponible y el intento. Cuando se agotan los intentos, el reproductor sigue abierto. Toca el aviso o pulsa OK y vuelve a elegir el canal para reintentarlo. También puedes cambiar con ←, → o CH±. Si el lector no indica una causa concreta se muestra un error genérico.
 
@@ -267,7 +282,7 @@ Barra automática, lateral o inferior con 3–8 columnas, acceso a otra aplicaci
 
 ### Canales y guía de Directo
 
-En Ajustes → Ajustes de listas → Canales, activa los logotipos HTTP o HTTPS y elige qué origen se consulta primero. Actualiza la lista y XMLTV para importar los enlaces. Las imágenes se descargan al mostrar cada fila, sin reenviar las cabeceras del proveedor. El servidor de imágenes verá tu IP. Puedes añadir el proveedor al principio o al final del nombre. Ordenación admite frecuencia de uso con el historial habilitado. Al borrar recientes se borran los contadores.
+En Ajustes → Canales y categorías → Canales, activa los logotipos HTTP o HTTPS y elige qué origen se consulta primero. Actualiza la lista y XMLTV para importar los enlaces. Las imágenes se descargan al mostrar cada fila, sin reenviar las cabeceras del proveedor. El servidor de imágenes verá tu IP. Puedes añadir el proveedor al principio o al final del nombre. Ordenación admite frecuencia de uso con el historial habilitado. Al borrar recientes se borran los contadores.
 
 Con OK abre Directo. El foco cambia la guía sin sintonizar. Arriba se muestran el programa actual, horas, progreso y descripción ampliable. Abajo, en un bloque compacto, se muestran las emisiones siguientes. OK en otro canal inicia el cambio. Atrás cancela.
 
@@ -281,13 +296,13 @@ En Fuentes → Añadir → M3U · Imagen QR selecciona una imagen del dispositiv
 
 ### Actualizaciones independientes
 
-En Ajustes → Ajustes avanzados → Ajustes de proveedor hay tres intervalos para canales y M3U, VOD de la API Xtream y XMLTV. Cada uno admite el intervalo general anterior, desactivación independiente y períodos de 1, 3, 6, 12, 18, 24, 48, 72 o 168 horas. La guía también se configura en Guía y el catálogo en Mediateca. Una M3U mixta se descarga una sola vez conforme al intervalo de canales.
+Los intervalos de canales y M3U, VOD Xtream y XMLTV están respectivamente en Canales y categorías → Ajustes de proveedor, Películas y series y Guía EPG. Cada uno admite el intervalo general anterior, desactivación independiente y períodos de 1, 3, 6, 12, 18, 24, 48, 72 o 168 horas. La guía también se configura en Guía y el catálogo en Mediateca. Una M3U mixta se descarga una sola vez conforme al intervalo de canales.
 
 La primera actualización automática se ejecuta al activar un intervalo sin marca previa. Mundi comprueba los plazos mientras la actividad existe y al volver a abrir la app. Cada plazo se cuenta desde el final del intento automático, incluso ante un fallo. La actualización manual sigue disponible. El sistema puede detener la app. No hay un servicio permanente de descargas.
 
 ### Logotipos locales
 
-En Ajustes → Ajustes de listas → Canales → Elegir carpeta de logotipos selecciona una carpeta dedicada. La selección activa Solo carpeta. Para completar imágenes ausentes con fuentes HTTPS elige Carpeta → IPTV → XMLTV. Para desactivar la carga elige el guion.
+En Ajustes → Canales y categorías → Canales → Elegir carpeta de logotipos selecciona una carpeta dedicada. La selección activa Solo carpeta. Para completar imágenes ausentes con fuentes HTTPS elige Carpeta → IPTV → XMLTV. Para desactivar la carga elige el guion.
 
 Se utiliza primero el identificador de guía del canal y después el nombre, sin distinguir mayúsculas. Por ejemplo, para un canal con identificador demo.hd y nombre Demo, coloca demo.hd.png o Demo.webp directamente en esa carpeta. Admite PNG, JPEG y WebP de hasta 512 KiB y 4096 píxeles por lado. Se indexan hasta 10 000 nombres distintos y se leen imágenes bajo demanda. Selecciona de nuevo la carpeta si cambias sus archivos o restauras en otro dispositivo.
 
@@ -295,7 +310,7 @@ Se utiliza primero el identificador de guía del canal y después el nombre, sin
 
 En Fuentes → Añadir → M3U · Escanear QR, permite el acceso a la cámara y centra un QR con una URL HTTP o HTTPS de una lista autorizada. Revisa la dirección en el formulario y pulsa Guardar. Puedes cancelar antes de importar. El escáner funciona localmente y no guarda la imagen. Si el dispositivo no declara una cámara, usa Imagen QR o URL.
 
-En Ajustes → Ajustes avanzados → Ajustes de proveedor hay cuatro opciones nuevas, desactivadas inicialmente. Cambian la vista sin borrar los canales.
+En Ajustes → Canales y categorías → Ajustes de proveedor hay cuatro opciones nuevas, desactivadas inicialmente. Cambian la vista sin borrar los canales.
 
 - **Combinar categorías del mismo nombre** agrupa títulos idénticos tras quitar espacios exteriores. Distingue mayúsculas. Mantiene el proveedor de cada canal y deja separados los grupos sin nombre y los proveedores configurados como lista simple. Desactiva la lista simple global para ver las categorías.
 - **Ocultar SD si hay mejor calidad** busca en la misma categoría del mismo proveedor. Para «Demo SD» busca «Demo HD», «Demo FHD», «Demo UHD», «Demo 4K», «Demo 720p», «Demo 1080p» o «Demo 2160p». No comprueba el bitrate real ni la disponibilidad de la emisión. Es excluyente con ocultar todas las SD.
@@ -328,7 +343,7 @@ En **Ajustes → Guía → Fuentes EPG**, elige el proveedor. También puedes ab
 
 ## Iconos de inicio en 0.1.32
 
-La barra izquierda y la cuadrícula compacta muestran el nombre bajo el icono al mover el foco con el mando. Para recuperar el acceso directo a **Fuentes**, desactivado por defecto, abre **Ajustes → Ajustes avanzados → Pantalla principal → Módulos habilitados → Fuentes en inicio**. También puedes gestionar tus listas desde **Ajustes → Fuentes**.
+La barra izquierda y la cuadrícula compacta muestran el nombre bajo el icono al mover el foco con el mando. Para recuperar el acceso directo a **Fuentes**, desactivado por defecto, abre **Ajustes → Apariencia → Pantalla de inicio → Módulos habilitados → Fuentes en inicio**. También puedes gestionar tus listas desde **Ajustes → Fuentes**.
 
 Se admiten logotipos HTTP y HTTPS sin credenciales en la autoridad de la URL. Utiliza HTTPS cuando esté disponible. HTTP expone la ruta de la imagen a la red y permite alterar la respuesta.
 
@@ -371,4 +386,4 @@ En **Solo lista IPTV**, si el canal no trae logotipo o la imagen falla, se prueb
 Cada logotipo se muestra sobre un rectángulo claro `#AEB8C4` de 56×30 dp, esquinas de 6 dp, borde `#CBD4DF` y un margen interior de 2 dp. La imagen se ajusta al marco conservando su proporción, de modo que los logos anchos no se aplastan. Si el canal no tiene imagen, no aparece un recuadro vacío.
 
 ## Diagnóstico en 0.1.63
-Ajustes → Diagnóstico muestra el último fallo Java registrado localmente, sin el mensaje de la excepción, y en Android 11 o posterior consulta también el tipo de cierre registrado por Android. El archivo privado se reemplaza con el siguiente fallo y no se envía automáticamente.
+Ajustes → Sistema → Diagnóstico muestra el último fallo Java registrado localmente, sin el mensaje de la excepción, y en Android 11 o posterior consulta también el tipo de cierre registrado por Android. El archivo privado se reemplaza con el siguiente fallo y no se envía automáticamente.

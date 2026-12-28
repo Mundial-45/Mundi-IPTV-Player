@@ -14,7 +14,7 @@ La interfaz está en español, francés, inglés y árabe, con diseño de derech
 
 Descarga el APK de la edición completa o de Lite en https://github.com/Mundial-45/Mundi-IPTV-Player/releases e instálalo en el televisor o el móvil. Autoriza temporalmente la instalación desde el gestor de archivos si Android lo pide. Las versiones release posteriores se instalan encima y conservan los datos.
 
-Con la aplicación ya instalada, abre **Ajustes → Ajustes avanzados → Actualizar aplicación** para comprobar si hay una versión nueva, descargar el APK de tu edición e iniciar la instalación.
+Con la aplicación ya instalada, abre **Ajustes → Sistema → Actualizar aplicación** para comprobar si hay una versión nueva, descargar el APK de tu edición e iniciar la instalación.
 
 Si todavía usas una versión debug anterior a 0.1.17, exporta cada perfil, comprueba la copia y desinstala esa edición antes de instalar el APK release. Después restaura las copias y vuelve a configurar el PIN y los bloqueos.
 
@@ -51,7 +51,7 @@ Si un canal se queda fijo o sin audio, prueba otro lector. **Reproducir con Andr
 - En el catálogo, el mando recorre la barra lateral, las categorías y los canales. El elemento con foco muestra un borde visible.
 - Atrás vuelve al catálogo o cierra el panel. Menú abre los controles durante la reproducción. INFO abre la rueda de acciones.
 - En móvil usa Atrás y el botón Vídeo.
-- En **Ajustes → Reproductor → Mando** puedes reasignar las teclas.
+- En **Ajustes → Sistema → Mando y gestos** puedes reasignar las teclas.
 
 ### Copias de seguridad
 
@@ -63,4 +63,4 @@ Al cambiar de dispositivo, vuelve a autorizar las carpetas y los archivos locale
 
 ### Idioma
 
-En **Ajustes → Estilo visual → Idioma de la aplicación** elige español, inglés, francés, árabe o el idioma del sistema. El cambio se aplica al momento y se mantiene al volver a abrir Mundi. El árabe usa diseño de derecha a izquierda.
+En **Ajustes → Apariencia → Idioma de la aplicación** elige español, inglés, francés, árabe o el idioma del sistema. El cambio se aplica al momento y se mantiene al volver a abrir Mundi. El árabe usa diseño de derecha a izquierda.
