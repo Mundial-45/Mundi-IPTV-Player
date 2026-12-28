@@ -737,9 +737,13 @@ class Main:Activity() {
   if(!live && pos>0)p.seekTo(pos)
   if(playing)p.play()
  }
- private fun httpFactory(agent:String,referer:String,live:Boolean,fast:Boolean):HttpDataSource.Factory{
+ private fun httpFactory(agent:String,referer:String,live:Boolean,fast:Boolean,fresh:Boolean):HttpDataSource.Factory{
+  // Discard any keep-alive connection associated with a failed live session.
+  // Segments within the new stream still share their own connection pool.
+  val client=if(fresh)streamClient.newBuilder()
+   .connectionPool(okhttp3.ConnectionPool(2,30,java.util.concurrent.TimeUnit.SECONDS)).build() else streamClient
   val http:HttpDataSource.Factory=if(live || fast)
-   androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(streamClient).setUserAgent(agent)
+   androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(client).setUserAgent(agent)
   else DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setUserAgent(agent)
   if(referer.isNotBlank())http.setDefaultRequestProperties(mapOf("Referer" to referer))
   return http
@@ -818,6 +822,7 @@ class Main:Activity() {
   pausedArchive=null
   previewJob?.cancel()
   firstFrameJob?.cancel()
+  val retryingChannel=id==current && retryChannel!=null
   val reopen=id!=current || attempt>0 || decoderPass>0 || archive!=null || previewOnly || player?.playerError!=null
   val session=if(reopen)beginPlaybackSession() else playSession
   if(reopen){
@@ -908,7 +913,7 @@ class Main:Activity() {
     val nextKey=PlayerReuseKey(engine,clean,passPrefer,enabled("software"),enabled("softAudio"),true,opt("buffer"),opt("vodBuffer"),opt("step"),movieItem,enabled("listenOff"),liveItem,archive!=null)
     val reuse=canReuseLivePlayer(playerKey,nextKey,attempt,player!=null && video.player===player,player?.playerError!=null)
     val agent=info[1].ifBlank{prefs.getString("agent","").orEmpty().ifBlank{"Mundi/0.1"}}
-    val http=httpFactory(agent,info[2],liveItem,fast)
+    val http=httpFactory(agent,info[2],liveItem,fast,liveItem && engine==NEXTLIB && (attempt>0 || decoderPass>0 || retryingChannel))
     val extractors=liveExtractors()
     val factory=DefaultMediaSourceFactory(DefaultDataSource.Factory(this@Main,http),extractors)
     val link=archive?:info[0]
@@ -1250,6 +1255,9 @@ class Main:Activity() {
   val reset=restartDefaultDecoder(engine,live,reason)
   if(live){
    p.pause()
+   // Cancel outstanding segment reads before the backoff, even with an open menu.
+   // Keep the player object for controls until the replacement is ready to start.
+   if(engine==NEXTLIB)p.stop()
    liveError(id,activeReader,reason,used,limit)
   }
   if(used>=limit){
