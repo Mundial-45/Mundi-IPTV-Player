@@ -56,11 +56,13 @@ fun Main.sourceActions(id:String){
   val s=withContext(Dispatchers.IO){db.rows("SELECT label,enabled,direct FROM sources WHERE id=?",id).firstOrNull()}?:return@launch
   val edit=tr("Editar|Edit|Modifier|تعديل")
   val state=if(s[1]=="1")tr("Desactivar|Disable|Désactiver|تعطيل") else tr("Activar|Enable|Activer|تفعيل")
-  menu(s[0],listOf(edit,propertiesTitle,state,w[14]),back={sources()}){index->
+  val actions=listOf(edit,propertiesTitle,state,w[14])+if(s[2]=="0")listOf(w[12]) else emptyList()
+  menu(s[0],actions,back={sources()}){index->
    when(index){
     0->sourceEditor(id,s[0],s[2]=="1")
     1->sourceProperties(id)
     2->sourceWork({sources()}){db.exec("UPDATE sources SET enabled=1-enabled WHERE id=?",id)}
+    4->syncSources(listOf(id)){sourceActions(id)}
     3->AlertDialog.Builder(this@sourceActions).setTitle(w[14]+" "+s[0]+"?")
      .setPositiveButton("OK"){_,_->sourceWork({sources()}){
       val sql=db.writableDatabase

@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.66 · Actualizar debajo de Eliminar en el menú de cada lista.
 - 0.1.65 · Diez secciones en Ajustes. Se conservan las preferencias y las acciones existentes.
 - 0.1.64 · Fuentes sigue en primer lugar. Sistema pasa al menú principal de Ajustes y contiene Copia de seguridad.
 - 0.1.63 · Evita el cierre al volver del vídeo en modo táctil al centrar la lista de canales.
