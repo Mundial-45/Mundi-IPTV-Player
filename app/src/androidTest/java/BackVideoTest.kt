@@ -71,6 +71,38 @@ class BackVideoTest {
         else->a.activeReader==engine && a.player?.isPlaying==true
        }}
        Thread.sleep(450)
+       if(!touch && engine!=1){
+        await("focused $engine"){a->(a.alternative?.window?:a.window).decorView.hasWindowFocus()}
+        scenario.onActivity{a->
+         val reader=a.alternative as? ReaderDialog
+         fun press(code:Int,elapsed:Long=10){
+          val t=android.os.SystemClock.uptimeMillis()
+          for(kind in 0..1){
+           val e=android.view.KeyEvent(t,t+kind*elapsed,kind,code,0)
+           if(reader!=null)reader.dispatchKeyEvent(e) else a.dispatchKeyEvent(e)
+          }
+         }
+         val before=a.current
+         press(23,2000)
+         val strip=requireNotNull(reader?.toolbarStrip?:a.playerStrip)
+         assertTrue("open $engine",strip.isShown)
+         press(22)
+         assertTrue("right $engine",strip.getChildAt(1).hasFocus())
+         press(21)
+         press(21)
+         assertTrue("left $engine",strip.getChildAt(0).hasFocus())
+         assertEquals(before,a.current)
+         assertEquals("",a.pendingId)
+         press(4)
+         assertFalse(strip.isShown)
+         a.prefs.edit().putInt("opt.zapDelay",5).apply()
+         press(22)
+         assertTrue("zap restored $engine",a.pendingId.isNotBlank() && a.pendingId!=before)
+         a.pendingZap?.cancel()
+         a.pendingId=""
+         a.prefs.edit().remove("opt.zapDelay").apply()
+        }
+       }
        if(touch)scenario.onActivity{m->m.alternative?.onBackPressed()?:m.onBackPressed()}
        else inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
        await("back $engine touch=$touch"){it.panel.isShown && it.alternative==null && it.hasWindowFocus() && !it.isFinishing}

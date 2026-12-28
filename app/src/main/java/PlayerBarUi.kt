@@ -86,6 +86,7 @@ fun Main.controls(){
   }else false
  }
  root.addView(sheet,FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM))
+ playerStrip=strip
  playerBar=sheet
  playerBarVisible=true
  strip.getChildAt(0)?.requestFocus()

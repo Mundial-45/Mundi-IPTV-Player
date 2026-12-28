@@ -1,0 +1,89 @@
+name: APK 68
+on:
+  push:
+    branches: [fix/menu68]
+    paths-ignore: ['docs/**', '**.md', 'app/src/androidTest/**', '.github/workflows/android.yml', 'ci/**', '.github/workflows/device.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comprobar configuración de firma
+        env:
+          HAS_STORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
+          HAS_PASS: ${{ secrets.STORE_PASS != '' }}
+        run: |
+          echo "KEYSTORE_BASE64 disponible = $HAS_STORE"
+          echo "STORE_PASS disponible = $HAS_PASS"
+          if [[ "$HAS_STORE" != true || "$HAS_PASS" != true ]]; then
+            echo "Firma pendiente"
+            exit 0
+          fi
+          echo "READY=true" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        if: env.READY == 'true'
+      - uses: actions/setup-java@v4
+        if: env.READY == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        if: env.READY == 'true'
+      - name: Compilar Universal y Lite
+        if: env.READY == 'true'
+        env:
+          STORE: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.STORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'mundi' }}
+          KEY_PASS: ${{ secrets.KEY_PASS || secrets.STORE_PASS }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$STORE" && -n "$STORE_PASS" ]]; then
+            umask 077
+            export KEYSTORE="$RUNNER_TEMP/mundi.p12"
+            trap 'rm -f "$KEYSTORE"' EXIT
+            python3 - <<'PY'
+          import os,base64,re,sys
+          from pathlib import Path
+          s=re.sub(r'[\s\ufeff\u200b\u200e\u200f]+','',os.environ['STORE'])
+          if not re.fullmatch(r'[A-Za-z0-9+/]+={0,2}',s):
+              sys.exit("BASE64_INVALID_CHARACTERS")
+          try:
+              raw=base64.b64decode(s+'='*(-len(s)%4),validate=True)
+          except ValueError:
+              sys.exit("BASE64_INCOMPLETE")
+          if raw[:2]!=b'\x30\x82' or len(raw)!=4+int.from_bytes(raw[2:4],'big'):
+              sys.exit("PKCS12_INCOMPLETE_OR_WRONG_FILE")
+          Path(os.environ["KEYSTORE"]).write_bytes(raw)
+          PY
+            keytool -list -keystore "$KEYSTORE" -storepass:env STORE_PASS -alias "$KEY_ALIAS" >/dev/null 2>&1 || { echo "CHECK_PASSWORD_OR_ALIAS"; exit 1; }
+            unset STORE
+          else
+            echo "Firma local necesaria"
+          fi
+          ./gradlew testDebugUnitTest
+          mkdir input
+          dir=app/build/outputs/apk/release
+          ./gradlew -Plite assembleRelease
+          cp "$dir"/*universal*apk input/lite.apk
+          ./gradlew assembleRelease
+          cp "$dir"/*universal*apk input/universal.apk
+          for apk in input/*.apk; do
+            unzip -p "$apk" assets/names.tsv | cmp Logos/names.tsv -
+            test "$(unzip -Z1 "$apk" | grep -c '^assets/168/.*webp$')" = 500
+            echo "$apk 500 logos OK"
+          done
+          if [[ -n "${KEYSTORE:-}" ]]; then
+            cp input/lite.apk "$dir/app-lite-release.apk"
+            bash ci/check-signature.sh 68 universal-only
+            echo 'SIGNED=true' >> "$GITHUB_ENV"
+          fi
+      - name: Publicar solo con certificado verificado
+        if: env.SIGNED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd app/build/outputs/apk/release
+          gh release create --draft v0.1.68 --target "$GITHUB_SHA" --title "Mundi IPTV Player 0.1.68" --notes "Las flechas recorren la barra de OK largo sin cambiar de canal." app-{universal,lite}-release.apk SHA256SUMS

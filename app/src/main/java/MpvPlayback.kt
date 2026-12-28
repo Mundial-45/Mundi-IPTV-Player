@@ -208,6 +208,7 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
    dialog.setContentView(container)
    dialog.beforeSwitch={close()}
    dialog.setOnDismissListener{close()}
+   dialog.toolbarStrip=strip
    dialog.toolbarVisible={bar.isShown}
    dialog.toggleBar={toolbar()}
    dialog.readerAction={action->

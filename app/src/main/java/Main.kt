@@ -58,6 +58,7 @@ class Main:Activity() {
  internal var rememberedPage=0
  internal var playerBar:View?=null
  internal var playerBarVisible=false
+ internal var playerStrip:ViewGroup?=null
  internal var autoTuneJob:Job?=null
  private fun updateGuide(index:Int=list.selectedItemPosition.coerceAtLeast(0)){
   val show=mode==0 && catalogInside && list.isShown && panel.width>=dp(600) && panel.isShown
@@ -1372,6 +1373,7 @@ class Main:Activity() {
     return true
    }
   }
+  if(playerBarVisible && handset.toolbarKey(event,playerStrip){super.dispatchKeyEvent(it)})return true
   if(event.keyCode==KeyEvent.KEYCODE_DPAD_LEFT && returningToGroup){
    if(event.action==KeyEvent.ACTION_UP || event.repeatCount==0)returningToGroup=false
    if(event.action==KeyEvent.ACTION_UP || event.repeatCount>0)return true
