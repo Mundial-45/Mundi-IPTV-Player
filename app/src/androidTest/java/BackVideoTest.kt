@@ -222,7 +222,25 @@ class BackVideoTest {
       }
       android.util.Log.i("MundiTest","NextLib visible after ${android.os.SystemClock.elapsedRealtime()-start}ms")
      }
-     scenario.onActivity{it.release()}
+     val ok=android.view.KeyEvent.KEYCODE_DPAD_CENTER
+     val back=android.view.KeyEvent.KEYCODE_BACK
+     var playing:Any?=null
+     var position=0L
+     scenario.onActivity{m->
+      playing=m.player
+      position=m.player!!.currentPosition
+     }
+     inst.sendKeyDownUpSync(ok)
+     await("OK keeps advancing under the list"){m->
+      m.liveWindow?.isShowing==true && m.player===playing &&
+       m.player?.isPlaying==true && (m.player?.currentPosition?:0L)>position+400
+     }
+     scenario.onActivity{it.liveWindow?.dismiss()}
+     await("return to video"){it.hasWindowFocus() && it.player===playing && it.player?.isPlaying==true}
+     inst.sendKeyDownUpSync(back)
+     await("Back stops audio and video"){it.panel.isShown && it.player==null && it.video.player==null}
+     Thread.sleep(1200)
+     scenario.onActivity{assertNull(it.player);assertFalse(it.isFinishing)}
     }
    }
   }
