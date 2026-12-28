@@ -54,4 +54,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd app/build/outputs/apk/release
-          gh release create "v0.1.$VERSION-rc1" --prerelease --target "$GITHUB_SHA" --title "Mundi IPTV 0.1.72 · Audio" --notes "Nivelador opcional para directo PCM en Ajustes → Reproductor → Audio y OK largo. TCL incluye ambas arquitecturas ARM y usa el perfil de memoria reducida. Sin cambios en VLC, MPV y Android MediaPlayer." app-{tcl,lite,arm64-v8a,armeabi-v7a}-release.apk SHA256SUMS
+          gh release create "v0.1.$VERSION-rc1" --prerelease --target "$GITHUB_SHA" --title "Mundi IPTV 0.1.73 · Audio y reloj" --notes "Reloj transparente en negrita. Nivelador opcional para directo PCM en Ajustes → Reproductor → Audio y OK largo. TCL incluye ambas arquitecturas ARM y usa el perfil de memoria reducida. Sin cambios en VLC, MPV y Android MediaPlayer." app-{tcl,lite,arm64-v8a,armeabi-v7a}-release.apk SHA256SUMS
