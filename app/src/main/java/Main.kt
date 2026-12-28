@@ -922,12 +922,18 @@ class Main:Activity() {
     val extractors=liveExtractors()
     val factory=DefaultMediaSourceFactory(DefaultDataSource.Factory(this@Main,http),extractors)
     if(!reuse){
+     val surface=video.videoSurfaceView as? android.view.SurfaceView
+     val keepOutput=keepNextLibOutput(activeReader,engine,id!=current,
+      liveItem && !movie && !inArchive && !previewOnly,
+      player?.isPlaying==true && video.player===player && player?.videoFormat!=null,
+      attempt,decoderPass,surface?.holder?.surface?.isValid==true && surface.isShown)
+     if(keepOutput)tsConnection?.abort()
      if(id!=current && !previewOnly){
       video.setKeepContentOnPlayerReset(false)
       video.player=null
      }
-     release()
-     reviveVideoSurface(id!=current || decoderPass>0 || attempt>0)
+     release(keepOutput)
+     reviveVideoSurface(!keepOutput && (id!=current || decoderPass>0 || attempt>0))
     }else{
      playerListener?.let{player?.removeListener(it)}
      analyticsListener?.let{player?.removeAnalyticsListener(it)}
@@ -1307,11 +1313,11 @@ class Main:Activity() {
   bannerHeader=null
  }
  @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
- fun release(){
+ fun release(keepOutput:Boolean=false){
   barJob?.cancel()
   barZoom=1f
   systemPlayback.close()
-  restoreDisplay()
+  if(!keepOutput)restoreDisplay()
   clearNotice()
   clearBanner()
   liveWindow?.dismiss()
