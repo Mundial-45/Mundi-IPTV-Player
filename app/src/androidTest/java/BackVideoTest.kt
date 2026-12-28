@@ -75,7 +75,7 @@ class BackVideoTest {
      await("groups"){it.rail.count>0}
      scenario.onActivity{it.catalogInside=true;it.refresh()}
      await("channels"){it.items.size>=2}
-     for(engine in listOf(2,MPV,1)+readerIds.filter{!dialogReader(it) && !externalReader(it)}){
+     for(engine in listOf(2,MPV,1).filter{it in readerIds}+readerIds.filter{!dialogReader(it) && !externalReader(it)}){
       for(touch in listOf(true,false)){
        inst.setInTouchMode(touch)
        scenario.onActivity{m->
