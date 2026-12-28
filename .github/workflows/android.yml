@@ -35,8 +35,15 @@ jobs:
           trap 'rm -f "$KEYSTORE"' EXIT
           printf '%s' "$STORE" | base64 -d > "$KEYSTORE"
           unset STORE
+          version=$(sed -nE 's/^[[:space:]]*versionCode=([0-9]+)$/\1/p' app/build.gradle.kts)
+          [[ "$version" =~ ^[0-9]+$ ]]
+          dir=app/build/outputs/apk/release
+          ./gradlew --no-daemon -Plite assembleRelease
+          cp "$dir/app-universal-release.apk" "$RUNNER_TEMP/app-lite-release.apk"
           ./gradlew --no-daemon assembleRelease
-          bash ci/check-signature.sh "$GITHUB_RUN_NUMBER"
+          cp "$RUNNER_TEMP/app-lite-release.apk" "$dir/"
+          bash ci/check-signature.sh "$version"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "verified=true" >> "$GITHUB_OUTPUT"
       - name: Publicar solo APK con la firma verificada
         if: steps.sign.outputs.verified == 'true' && github.ref == 'refs/heads/main'
@@ -44,4 +51,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd app/build/outputs/apk/release
-          gh release create "v0.1.$GITHUB_RUN_NUMBER" --target "$GITHUB_SHA" --notes-file "$GITHUB_WORKSPACE/CHANGELOG.md" app-{universal,arm64-v8a,armeabi-v7a}-release.apk SHA256SUMS
+          gh release create "v0.1.$VERSION" --target "$GITHUB_SHA" --notes-file "$GITHUB_WORKSPACE/CHANGELOG.md" app-{universal,lite,arm64-v8a,armeabi-v7a}-release.apk SHA256SUMS

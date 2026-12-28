@@ -160,9 +160,10 @@ data class LoadPlan(
  val live:Boolean
 )
 
-fun loadPlan(live:Boolean,fast:Boolean,engine:Int,bufferSeconds:Int,lowRam:Boolean):LoadPlan {
+fun loadPlan(live:Boolean,fast:Boolean,engine:Int,bufferSeconds:Int,lowRam:Boolean,quickTune:Boolean=false):LoadPlan {
  val playback=when {
   !live -> 900
+  engine==NEXTLIB && quickTune -> 350
   engine==FAST || engine==TIVI -> 800
   else -> 1000
  }

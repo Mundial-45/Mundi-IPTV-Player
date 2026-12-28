@@ -6,6 +6,15 @@ import org.junit.Test
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class LivePlaybackTest {
+ @Test fun quickTuneOnlyChangesNextLibLiveStartup(){
+  for(low in listOf(true,false)){
+   val normal=loadPlan(true,false,NEXTLIB,12,low)
+   assertEquals(1000,normal.bufferForPlaybackMs)
+   assertEquals(normal.copy(bufferForPlaybackMs=350),loadPlan(true,false,NEXTLIB,12,low,true))
+   assertEquals(900,loadPlan(false,false,NEXTLIB,12,low,true).bufferForPlaybackMs)
+   assertEquals(1000,loadPlan(true,false,CLASSIC,12,low,true).bufferForPlaybackMs)
+  }
+ }
  private fun key(
   engine:Int=FAST,
   clean:Boolean=false,
