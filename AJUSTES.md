@@ -1,5 +1,7 @@
 # Guía de ajustes de Mundi IPTV Player
 
+En **Ajustes → Fuentes**, elige una lista y pulsa **Actualizar** debajo de **Eliminar**. Se muestra el progreso y el resultado de esa lista. Los enlaces directos a un único vídeo o canal no tienen una lista que actualizar.
+
 ## Menú de la versión 0.1.65
 
 | Sección | Opciones destacadas |
