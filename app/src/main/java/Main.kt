@@ -918,11 +918,13 @@ class Main:Activity() {
     val liveItem=!movieItem && archive==null
     val manager=getSystemService(ActivityManager::class.java)
     val ram=ActivityManager.MemoryInfo().also(manager::getMemoryInfo)
-    val low=manager.isLowRamDevice || ram.totalMem<=2147483648L
+    val low=BuildConfig.TCL || manager.isLowRamDevice || ram.totalMem<=2147483648L
     val selectedBuffer=bufferSeconds[if(movieItem && opt("vodBuffer")!=0)opt("vodBuffer") else opt("buffer")]
     val buffer=if(liveItem)liveBufferSeconds(selectedBuffer,low) else selectedBuffer.takeIf{it>0}?:if(low)8 else 12
     val toneChoice=tone(info[5].toInt().takeIf{it>=0}?:prefs.getInt("tone",0))
-    val clean=tiviDspBypass(engine,toneChoice==presets.first(),enabled("clean") || (attempt>0 && !(liveItem && engine==NEXTLIB && decoderPass==0)))
+    val automatic=liveItem && enabled("autoLevel")
+    val trim=if(liveItem)channelTrim(id) else 0
+    val clean=tiviDspBypass(engine,toneChoice==presets.first() && !automatic && trim==0,enabled("clean") || (attempt>0 && !(liveItem && engine==NEXTLIB && decoderPass==0)))
     val ottnSoft=engine==OTTN && ottnSoftwareFallback
     val passPrefer=preferSoftware || ottnSoft || decoderPassPreferSoftware(engine,enabled("softAudio"),decoderPass,preferSoftware || ottnSoft)
     val nextKey=PlayerReuseKey(engine,clean,passPrefer,enabled("software"),enabled("softAudio"),true,opt("buffer"),opt("vodBuffer"),opt("step"),movieItem,enabled("listenOff"),liveItem,archive!=null)
@@ -971,7 +973,7 @@ class Main:Activity() {
      activeDsp?.tone=toneChoice
      existing
     }else{
-     val dsp=if(clean)null else Dsp().also{it.tone=toneChoice;activeDsp=it}
+     val dsp=if(clean)null else Dsp(liveItem).also{it.tone=toneChoice;it.automatic=automatic;it.trimDb=trim;activeDsp=it}
      val renderer=when {
       engine==TIVI -> TiviRender(this@Main,dsp)
       clean -> io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory(this@Main)

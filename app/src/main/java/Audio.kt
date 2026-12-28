@@ -50,22 +50,33 @@ class TiviRender(context:Context,val dsp:Dsp?=null):io.github.anilbeesetti.nextl
 }
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-class Dsp:BaseAudioProcessor() {
+class Dsp(val live:Boolean=false):BaseAudioProcessor() {
+ @Volatile var automatic=false
+ @Volatile var trimDb=0
+ @Volatile var pcmAvailable=false
+ private var level:VolumeLeveler?=null
  @Volatile var tone=presets.first()
  private var voice:Voice?=null
  override fun onConfigure(input:AudioFormat):AudioFormat {
+  pcmAvailable=false
   if(input.encoding!=C.ENCODING_PCM_16BIT || input.channelCount !in listOf(1,2,6,8))
    return AudioFormat.NOT_SET
-  if(input.channelCount==2 && tone==presets.first())
+  if(!live && input.channelCount==2 && tone==presets.first())
    return AudioFormat.NOT_SET
+  pcmAvailable=true
   return AudioFormat(input.sampleRate,2,input.encoding)
  }
- override fun onFlush(){voice=null}
+ override fun onFlush(){voice=null;level=null}
  override fun queueInput(input:ByteBuffer) {
   val n=inputAudioFormat.channelCount
   if(n<=0)return
   val t=tone
-  if(n==2 && t==presets.first()) {
+  val auto=automatic
+  val db=trimDb
+  val leveling=auto || db!=0
+  if(!leveling)level=null
+  val neutral=t==presets.first()
+  if(n==2 && neutral && !leveling) {
    val remaining=input.remaining()
    if(remaining<=0)return
    replaceOutputBuffer(remaining).put(input).flip()
@@ -74,6 +85,7 @@ class Dsp:BaseAudioProcessor() {
   val frames=input.remaining()/(2*n)
   if(frames<=0)return
   val fx=voice?.takeIf{it.tone==t} ?: Voice(inputAudioFormat.sampleRate,t).also{voice=it}
+  val agc=if(leveling)level?:VolumeLeveler(inputAudioFormat.sampleRate).also{level=it} else null
   val out=replaceOutputBuffer(frames*4)
   repeat(frames) {
    var l=input.short.toDouble()
@@ -88,8 +100,13 @@ class Dsp:BaseAudioProcessor() {
     l=(l+center+bass+bl*.6+sl*.4)*.45
     r=(r+center+bass+br*.6+sr*.4)*.45
    }
-   fx.frame(l,r)
-   out.putShort(fx.l).putShort(fx.r)
+   if(!neutral || agc==null){
+    fx.frame(l,r)
+    l=fx.l.toDouble()
+    r=fx.r.toDouble()
+   }
+   val gain=agc?.scale(l,r,auto,db)?:1.0
+   out.putShort((l*gain).toInt().toShort()).putShort((r*gain).toInt().toShort())
   }
   out.flip()
  }

@@ -167,6 +167,7 @@ private val optionsCache=LangCache{buildList {
  addOption(2,"keep","Pantalla activa|Keep awake|Écran actif|إبقاء الشاشة",toggle,1)
  addOption(2,"sleep","Temporizador|Sleep timer|Minuterie|مؤقت النوم",listOf(off)+sleepTimes.drop(1).map{"$it min"})
  addOption(2,"mono","Solo audio|Audio only|Audio seul|الصوت فقط")
+ addOption(2,"autoLevel","Nivelar volumen en directo (PCM)|Level live volume (PCM)|Égaliser le volume en direct (PCM)|تسوية صوت البث المباشر (PCM)")
  addOption(2,"clean","Audio compatible sin efectos|Compatibility audio without effects|Audio compatible sans effets|صوت متوافق بلا تأثيرات")
  addOption(2,"software","Preferir vídeo por software|Prefer software video|Préférer le décodage logiciel|تفضيل فك الفيديو البرمجي")
  addOption(2,"fallback","Decodificador alternativo|Decoder fallback|Décodeur de secours|فك بديل",toggle,1)

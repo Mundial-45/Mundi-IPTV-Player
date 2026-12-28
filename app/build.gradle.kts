@@ -53,12 +53,13 @@ android {
  }
  defaultConfig {
   buildConfigField("boolean","LITE",lite.toString())
+  buildConfigField("boolean","TCL",project.hasProperty("tcl").toString())
   applicationId="com.mundi.iptvplayer"
   minSdk=26
   testInstrumentationRunner="androidx.test.runner.AndroidJUnitRunner"
   targetSdk=35
-  versionCode=71
-  versionName="0.1.71"
+  versionCode=72
+  versionName="0.1.72"
  }
  compileOptions {
   sourceCompatibility=JavaVersion.VERSION_17

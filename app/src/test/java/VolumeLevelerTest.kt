@@ -1,0 +1,29 @@
+package com.mundi.iptvplayer
+
+import org.junit.Assert.*
+import org.junit.Test
+import kotlin.math.abs
+
+class VolumeLevelerTest {
+ @Test fun convergesAndLimits(){
+  for(rate in listOf(44100,48000)){
+   val level=VolumeLeveler(rate)
+   fun run(x:Double):Double{
+    var y=0.0
+    repeat(rate*3){y=x*level.scale(x,x,true,0)}
+    return y
+   }
+   assertEquals(4100.0,run(1300.0),60.0)
+   assertTrue(level.scale(-32768.0,200.0,true,12)*32768<=31001)
+   assertEquals(4100.0,run(14000.0),60.0)
+   assertEquals(20.0,run(20.0),1.0)
+   assertEquals(0.0,run(0.0),0.0)
+  }
+ }
+ @Test fun manualGain(){
+  val level=VolumeLeveler(48000)
+  assertEquals(1.0,level.scale(200.0,-100.0,false,0),0.0001)
+  assertEquals(2.0,level.scale(200.0,-100.0,false,6),.01)
+  assertEquals(.5,level.scale(200.0,-100.0,false,-6),.01)
+ }
+}
