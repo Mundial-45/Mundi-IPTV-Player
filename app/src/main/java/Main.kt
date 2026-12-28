@@ -474,7 +474,7 @@ class Main:Activity() {
     override fun getView(i:Int,v:View?,parent:ViewGroup):View{
      val entry=items.getOrNull(i)
      val cell=v as? ChannelCard?:ChannelCard(this@Main)
-     val line=labels[i]
+     val line=labels.getOrNull(i)?:return View(this@Main)
      val begin=entry?.get(10)?.toLongOrNull()
      val end=entry?.get(11)?.toLongOrNull()
      val progress=if(mode==0 && enabled("now") && begin!=null && end!=null && end>begin)

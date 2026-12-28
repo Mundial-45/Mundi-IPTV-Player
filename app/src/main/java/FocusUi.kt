@@ -96,13 +96,19 @@ internal fun Main.catalogEndKey()=if(sidebarTowardStart())android.view.KeyEvent.
 internal fun AbsListView.centerSelection(position:Int){
  if(position !in 0 until count)return
  val original=adapter
- setSelection(position)
+ // In touch mode GridView keeps its selected position at -1. Android's
+ // LAYOUT_SPECIFIC then requests row -1 if setSelectionFromTop is used.
+ if(this !is android.widget.GridView || !isInTouchMode)setSelection(position)
  val observer=viewTreeObserver
  observer.addOnPreDrawListener(object:android.view.ViewTreeObserver.OnPreDrawListener{
   override fun onPreDraw():Boolean{
    if(observer.isAlive)observer.removeOnPreDrawListener(this)
    else viewTreeObserver.removeOnPreDrawListener(this)
    if(!isShown || adapter!==original || position !in 0 until count)return true
+   if(this@centerSelection is android.widget.GridView && (isInTouchMode || selectedItemPosition<0)){
+    centerTouchGrid(position,original)
+    return true
+   }
    val row=getChildAt(position-firstVisiblePosition)
    val top=(height-paddingTop-paddingBottom-(row?.height?:getChildAt(0)?.height?:0)).coerceAtLeast(0)/2
    if(row==null || kotlin.math.abs(row.top-paddingTop-top)>1){
@@ -112,4 +118,22 @@ internal fun AbsListView.centerSelection(position:Int){
    return true
   }
  })
+}
+
+private fun android.widget.GridView.centerTouchGrid(position:Int,original:android.widget.ListAdapter?){
+ if(!isShown || adapter!==original || position !in 0 until count || childCount==0)return
+ val first=getChildAt(0)?:return
+ val columns=numColumns.coerceAtLeast(1)
+ val row=getChildAt(position-firstVisiblePosition)
+ val stride=first.height+verticalSpacing
+ val target=row?.top?:first.top+(position/columns-firstVisiblePosition/columns)*stride
+ val offset=target-paddingTop-(height-paddingTop-paddingBottom-(row?:first).height)/2
+ if(offset==0)return
+ val start=firstVisiblePosition
+ val y=first.top
+ val limit=(height-paddingTop-paddingBottom-1).coerceAtLeast(1)
+ scrollListBy(offset.coerceIn(-limit,limit))
+ if(row==null && (start!=firstVisiblePosition || y!=getChildAt(0)?.top)){
+  postOnAnimation{if(isInTouchMode)centerTouchGrid(position,original)}
+ }
 }

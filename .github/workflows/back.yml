@@ -43,7 +43,7 @@ jobs:
           api-level: ${{ matrix.api }}
           arch: ${{ matrix.arch }}
           target: default
-          script: ./gradlew -PdeviceTest connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.mundi.iptvplayer.BackVideoTest || (adb logcat -b crash -d; exit 1)
+          script: ./gradlew -PdeviceTest connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.mundi.iptvplayer.BackVideoTest,com.mundi.iptvplayer.SidebarTest || (adb logcat -b crash -d; exit 1)
       - name: Informe de pruebas
         if: always()
         run: find app/build/outputs/androidTest-results -name '*.xml' -exec cat {} +
