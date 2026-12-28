@@ -4,10 +4,8 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.widget.TextView
 
-// Same order as the home tabs; the optional external app shortcut comes last.
-private val navIcons=listOf(R.drawable.nav_menu,R.drawable.nav_live,R.drawable.nav_favorite,R.drawable.nav_guide,
- R.drawable.nav_library,R.drawable.nav_search,R.drawable.nav_sources,R.drawable.nav_settings,
- R.drawable.nav_history,R.drawable.nav_recent,R.drawable.nav_app)
+private val navIcons=listOf(R.drawable.nav_live,R.drawable.nav_favorite,R.drawable.nav_guide,
+ R.drawable.nav_library,R.drawable.nav_search,R.drawable.nav_history,R.drawable.nav_recent,R.drawable.nav_settings)
 
 /** Shows only the icon, and adds the name underneath while the button has focus. */
 internal fun Main.showNavIcon(cell:TextView,index:Int){

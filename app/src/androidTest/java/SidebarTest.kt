@@ -21,7 +21,7 @@ class SidebarTest {
    prefs.edit().putInt("opt.navPosition",1).putInt("opt.plain",0)
     .putInt("opt.moduleLive",1).putInt("opt.moduleFav",0)
     .putInt("opt.moduleGuide",0).putInt("opt.moduleVod",0)
-    .putInt("opt.moduleSources",0).putInt("opt.moduleRecent",0)
+    .putInt("opt.moduleSources",1).putString("shortcut","old/app")
     .putInt("opt.moduleResume",0).commit()
    Library(ctx,id).use{db->
     db.load("Test","https://example.invalid/test.ts","","",direct=true)
@@ -34,7 +34,9 @@ class SidebarTest {
     fun checkTabs(){
      var job:Job?=null
      fun verify(m:Main){
-      for(i in 0..9)assertEquals("Tab $i",if(i in listOf(0,1,5,7))View.VISIBLE else View.GONE,m.tabs.getChildAt(i).visibility)
+      assertEquals(8,m.tabs.childCount)
+      assertEquals(m.w[3],m.tabs.getChildAt(5).contentDescription.toString())
+      for(i in 0..7)assertEquals("Tab $i",if(i in listOf(0,4,5,7))View.VISIBLE else View.GONE,m.tabs.getChildAt(i).visibility)
      }
      scenario.onActivity{verify(it);job=it.fetching}
      runBlocking{withTimeout(10000){job?.join()}}

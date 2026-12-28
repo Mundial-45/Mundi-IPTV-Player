@@ -46,14 +46,16 @@ fun Main.controls(){
   isFocusable=false
   addView(strip)
  }
- fun pickTracks(){
-  val tracks=p.currentTracks.groups.flatMap{g->(0 until g.length).filter{g.isTrackSupported(it)}.map{g to it}}
-  menu(w[34],listOf("Auto","CC ×")+tracks.map{(g,n)->val f=g.getTrackFormat(n);listOfNotNull(f.sampleMimeType,f.language,f.label,if(f.height>0)"${f.height}p" else null).joinToString(" ")}){k->
+ fun pickTracks(audioOnly:Boolean=false){
+  val tracks=p.currentTracks.groups.filter{!audioOnly || it.type==C.TRACK_TYPE_AUDIO}.flatMap{g->(0 until g.length).filter{g.isTrackSupported(it)}.map{g to it}}
+  val prefix=if(audioOnly)listOf("Auto") else listOf("Auto","CC ×")
+  menu(if(audioOnly)w[6] else w[34],prefix+tracks.map{(g,n)->val f=g.getTrackFormat(n);listOfNotNull(f.sampleMimeType,f.language,f.label,if(f.height>0)"${f.height}p" else null).joinToString(" ")}){k->
    val builder=p.trackSelectionParameters.buildUpon()
-   if(k==0)builder.clearOverrides().setTrackTypeDisabled(C.TRACK_TYPE_TEXT,false)
-   else if(k==1)builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT,true)
+   if(k==0 && audioOnly)builder.clearOverridesOfType(C.TRACK_TYPE_AUDIO).setTrackTypeDisabled(C.TRACK_TYPE_AUDIO,false)
+   else if(k==0)builder.clearOverrides().setTrackTypeDisabled(C.TRACK_TYPE_TEXT,false)
+   else if(!audioOnly && k==1)builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT,true)
    else {
-    val (g,n)=tracks[k-2]
+    val (g,n)=tracks[k-prefix.size]
     builder.setTrackTypeDisabled(g.type,false).setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup,n))
    }
    p.trackSelectionParameters=builder.build()
@@ -67,12 +69,13 @@ fun Main.controls(){
   strip.addView(tab("−10 s"){seek(-seekSteps[opt("step")]*1000L)})
   strip.addView(tab("+10 s"){seek(seekSteps[opt("step")]*1000L)})
  }
- strip.addView(tab(w[6]){audio()})
+ strip.addView(tab(w[6]){pickTracks(true)})
  strip.addView(tab(w[34]){pickTracks()})
  strip.addView(tab(w[36]){menu(w[36],listOf("Fit","Fill","Zoom")){video.resizeMode=listOf(0,3,4)[it]}})
  strip.addView(tab("★ "+w[2]){val id=current;work{db.exec("UPDATE media SET fav=1-fav WHERE id=?",id)}})
  strip.addView(tab(androidLabel){androidPlayback(current)})
  if(!BuildConfig.LITE)strip.addView(tab(vlcLabel){vlcPlayback(current)})
+ strip.addView(tab(equalizerTitle){audio()})
  strip.addView(tab(engineTitle){chooseEngine(current)})
  strip.addView(tab("×"){hidePlayerBar()})
  sheet.addView(bar,LinearLayout.LayoutParams(-1,-2))

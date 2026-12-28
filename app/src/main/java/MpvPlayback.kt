@@ -187,6 +187,16 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
      }
     }
    })
+   strip.addView(tab(equalizerTitle){
+    readerEq(dialog){tone->
+     check(live())
+     val filters=tone.bands.mapIndexedNotNull{i,gain->
+      if(gain==0)null else "equalizer=f=${(31.25*(1 shl i)).toInt()}:t=o:w=1:g=$gain"
+     }
+     val af=if(filters.isEmpty())"" else "lavfi=[volume=${tone.headroom()}dB,"+filters.joinToString(",")+"]"
+     MPVLib.setPropertyString("af",af)
+    }
+   })
    strip.addView(tab(engineTitle){chooseEngine(id)})
    strip.addView(tab("×"){dialog.dismiss()})
    fun toolbar(){

@@ -18,16 +18,6 @@ internal fun Main.installTabs(body:LinearLayout){
  }else panel.addView(HorizontalScrollView(this).apply{allowChildFocusOnly();isHorizontalScrollBarEnabled=false;addView(tabs)},1)
 }
 internal fun Main.finishTabs(){
- val app=prefs.getString("shortcut",null)
- if(app!=null){
-  val title=prefs.getString("shortcutLabel",null)?:"App"
-  tabs.addView(tab(title){
-   if(restricted())return@tab message("🔒")
-   runCatching{startActivity(Intent(Intent.ACTION_MAIN).setComponent(ComponentName.unflattenFromString(app)!!))}
-    .onFailure{message(w[22])}
-  }.apply{contentDescription=title;tooltipText=title})
-  if(leftBar())showNavIcon(tabs.getChildAt(tabs.childCount-1) as TextView,10)
- }
  if(tabs is GridLayout){
   val cols=(tabs as GridLayout).columnCount
   val compact=resources.configuration.screenWidthDp/cols<90
@@ -53,21 +43,6 @@ internal fun Main.finishTabs(){
   setTextColor(mint)
   textSize=13f
  })
-}
-internal fun Main.selectShortcut(back:()->Unit){
- scope.launch{
-  val apps=withContext(Dispatchers.IO){
-   listOf(Intent.CATEGORY_LAUNCHER,Intent.CATEGORY_LEANBACK_LAUNCHER).flatMap{
-    packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(it),0)
-   }.filter{it.activityInfo.exported && it.activityInfo.packageName!=packageName}
-    .distinctBy{it.activityInfo.packageName}.map{it.loadLabel(packageManager).toString() to ComponentName(it.activityInfo.packageName,it.activityInfo.name)}.sortedBy{it.first}
-  }
-  menu(actions.getValue("shortcut"),listOf(off)+apps.map{it.first},back=back){i->
-   val app=apps.getOrNull(i-1)
-   prefs.edit().putString("shortcut",app?.second?.flattenToString()).putString("shortcutLabel",app?.first).apply()
-   recreate()
-  }
- }
 }
 internal fun Main.resetPreferences(back:()->Unit){
  AlertDialog.Builder(this).setTitle(actions.getValue("resetAll"))
