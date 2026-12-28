@@ -112,7 +112,7 @@ fun Main.showShelves(data:List<Shelf>){
  }
  rail.setOnItemClickListener{_,_,i,_->
   selectedShelf=data[i]
-  page=0
+  page=if(selectedShelf==rememberedGroup)rememberedPage else 0
   catalogInside=true
   refresh()
  }

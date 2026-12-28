@@ -25,6 +25,9 @@ class SidebarTest {
    Library(ctx,id).use{db->
     db.load("Test","https://example.invalid/test.ts","","",direct=true)
     db.exec("UPDATE media SET genre='Test',movie=0")
+    for(g in 1..40)for(n in 1..(if(g==20)41 else 1)){
+     db.exec("INSERT INTO media(src,title,genre,epg,addr,movie,token) SELECT src,?,?,'',addr,0,? FROM media WHERE id=1","Item $n","Group $g","$g-$n")
+    }
    }
    ActivityScenario.launch(Main::class.java).use{scenario->
     fun checkTabs(){
@@ -41,6 +44,31 @@ class SidebarTest {
     checkTabs()
     scenario.onActivity{assertEquals(View.VISIBLE,it.list.visibility);it.select(0)}
     checkTabs()
+    fun settle(){
+     InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+     android.os.SystemClock.sleep(300)
+     InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+    }
+    fun centered(view:android.widget.AbsListView){
+     assertEquals(20,view.selectedItemPosition)
+     val row=requireNotNull(view.selectedView)
+     assertTrue("Offset "+(row.top+row.bottom-view.height),kotlin.math.abs(row.top+row.bottom-view.height)<10)
+    }
+    settle()
+    scenario.onActivity{it.rail.setSelection(20)}
+    settle()
+    scenario.onActivity{it.catalogInside=true;it.refresh()}
+    checkTabs()
+    settle()
+    scenario.onActivity{it.list.requestFocus();it.list.setSelection(20)}
+    settle()
+    scenario.onActivity{it.onBackPressed()}
+    checkTabs()
+    settle()
+    scenario.onActivity{centered(it.rail);it.catalogInside=true;it.refresh()}
+    checkTabs()
+    settle()
+    scenario.onActivity{centered(it.list)}
     scenario.recreate()
     checkTabs()
    }

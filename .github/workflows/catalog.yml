@@ -86,4 +86,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd app/build/outputs/apk/release
-          gh release create --draft v0.1.61 --target "$GITHUB_SHA" --title "Mundi IPTV Player 0.1.61" --notes "La barra de inicio respeta los botones desactivados desde el arranque y al navegar por categorías." app-{universal,lite}-release.apk SHA256SUMS
+          gh release create --draft v0.1.61 --target "$GITHUB_SHA" --title "Mundi IPTV Player 0.1.61" --notes "La barra de inicio respeta los botones desactivados desde el arranque. Al volver, se centra la categoría o el canal seleccionado." app-{universal,lite}-release.apk SHA256SUMS
