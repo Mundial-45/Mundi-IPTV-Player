@@ -260,7 +260,7 @@ En **Ajustes → Red y conexión**, la **Espera inicial** limita el tiempo hasta
 En **Red y conexión** puedes elegir los siguientes valores.
 
 - **Reintentos** permite de 0 a 30 reaperturas por sintonización. El valor 0 desactiva los reintentos, independientemente de la alternativa automática de inicio.
-- **Espera para reintentar** admite un intervalo fijo o automático de 1, 2, 4, 8 y hasta 16 segundos. Cambiar de canal o cerrar la reproducción evita que vuelva el canal anterior.
+- **Espera para reintentar** admite un intervalo fijo o automático. En NextLib en directo, Automático reintenta sin espera adicional. En los demás casos Automático espera 1, 2, 4, 8 y hasta 16 segundos. Cambiar de canal o cerrar la reproducción evita que vuelva el canal anterior.
 - **Límite de carga** determina cuánto tiempo puede permanecer detenida la posición del directo en VLC y Android. Se comprueba cada segundo. La pausa se excluye cuando el lector la comunica. Media3 conserva su vigilancia de fotogramas y carga.
 - **Omitir canales fallidos** permite saltar temporalmente un canal al agotar los intentos. Se puede volver a elegir manualmente.
 
@@ -270,7 +270,7 @@ En VLC y Android, un fin de emisión de un canal clasificado como directo tambi�
 
 **Ajustes → Red y conexión → Reintentos** permite elegir cada número del 0 al 30. El valor inicial es 3. Con 0 no se repite automáticamente el intento con ese lector. El cambio automático de lector durante la apertura se configura aparte. Para cada canal, 3 permite una primera apertura y tres reaperturas.
 
-En un corte de directo, el aviso inferior indica el tipo de error disponible y el intento. Cuando se agotan los intentos, el reproductor sigue abierto. Toca el aviso o pulsa OK y vuelve a elegir el canal para reintentarlo. También puedes cambiar con ←, → o CH±. Si el lector no indica una causa concreta se muestra un error genérico.
+En un corte de directo, el aviso inferior indica el tipo de error disponible y el intento. Cuando se agotan los intentos, el reproductor sigue abierto. Pulsa OK y vuelve a elegir el canal para reintentarlo. También puedes cambiar con ←, → o CH±. Si el lector no indica una causa concreta se muestra un error genérico.
 
 En directo no se muestran controles de reproducción, pausa ni desplazamiento temporal. Las flechas siguen cambiando de canal. Mantén ↓ para consultar los últimos canales. Tras elegir uno, ↓ breve vuelve a recientes. Atrás u otra acción devuelve ↓ a su comportamiento normal.
 
@@ -399,3 +399,12 @@ Cada logotipo se muestra sobre un rectángulo claro `#AEB8C4` de 56×30 dp, esqu
 
 ## Diagnóstico en 0.1.63
 Ajustes → Sistema → Diagnóstico muestra el último fallo Java registrado localmente, sin el mensaje de la excepción, y en Android 11 o posterior consulta también el tipo de cierre registrado por Android. El archivo privado se reemplaza con el siguiente fallo y no se envía automáticamente.
+
+## Directo en 0.1.69
+
+- Pulsa OK, luego izquierda para ver categorías y otra vez izquierda para acceder a la barra lateral. Derecha o Atrás devuelve el foco a las categorías. Las direcciones se invierten en árabe. Los módulos visibles se toman de la barra de inicio.
+- El nombre del canal va acompañado de la resolución que comunica el lector. Si aún no se conoce, se espera a tener datos. La cifra corresponde al vídeo y puede diferir de la resolución de pantalla.
+- El aviso semitransparente dura tres segundos. Los reintentos pendientes esperan mientras navegas por la lista o por los controles. Cierra el menú para que continúen. Puedes elegir otro canal en cualquier momento.
+- NextLib vuelve a probar la configuración de inicio tras un corte de señal. El cupo de reintentos se recupera tras un minuto estable. El valor cero sigue desactivando los reintentos automáticos. Si el búfer aumenta, se permite hasta el doble del límite de carga. El tiempo de arranque inicial se sigue ajustando por separado.
+- Si el decodificador de audio deja de entregar muestras durante doce segundos con la reproducción activa, NextLib intenta recuperar la señal. Un silencio con muestras válidas no activa esta detección.
+- Para reintentos inmediatos en NextLib, deja **Red y conexión → Espera para reintentar** en Automático. Si un TS ya iniciado entra en carga con 150 ms o menos en reserva y lleva al menos un segundo sin recibir datos, se inicia la reconexión sin esperar el límite de carga. Si la primera señal es ambigua, se comprueba de nuevo tras 650 ms sin datos. El tiempo de respuesta del servidor y la preparación del vídeo siguen afectando a la pausa visible.

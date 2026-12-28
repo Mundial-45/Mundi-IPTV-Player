@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.69 · Recuperación de audio y vídeo en NextLib. Avisos discretos, resolución de la señal y barra lateral desde las categorías de Directo.
 - 0.1.68 · Las flechas recorren la barra de OK largo sin cambiar de canal.
 - 0.1.67 · Historial en la barra y Ajustes al final. Audio y Ecualizador separados en el menú de pulsación larga de OK.
 - 0.1.66 · Actualizar debajo de Eliminar en el menú de cada lista.
