@@ -1331,14 +1331,51 @@ class Main:Activity() {
   return true
  }
  override fun onBackPressed(){
-  if(!backToGroups())super.onBackPressed()
+  if(playerBarVisible){hidePlayerBar();return}
+  if(panel.visibility==View.INVISIBLE){
+   val reader=alternative as? ReaderDialog
+   if(reader!=null)reader.onBackPressed()
+   else{
+    playbackJob?.cancel()
+    browse()
+   }
+   return
+  }
+  if(backToGroups())return
+  if(panel.visibility==View.GONE){
+    when(opt("backMode")){
+     1->{release();current="";browse()}
+     2->if(packageManager.hasSystemFeature("android.software.picture_in_picture") && !isInPictureInPictureMode){
+      playerAction(17)
+      if(!isInPictureInPictureMode)browse()
+     }else browse()
+     else->browse()
+    }
+   } else if(catalogGuide.listHasFocus()){
+    catalogGuide.leaveList()
+    if(items.isNotEmpty()){list.requestFocus();list.markFocusVisible()} else focusGroup()
+   }
+   else if(list.hasFocus() && (rail.count>0 || catalogInside)){
+    catalogInside=false
+    refresh()
+    focusGroup()
+   } else if(enabled("confirm")){
+    AlertDialog.Builder(this).setTitle(tr("¿Salir de Mundi?|Exit Mundi?|Quitter Mundi ?|خروج؟")).setPositiveButton("OK"){_,_->finish()}.setNegativeButton(android.R.string.cancel,null).show()
+   }else super.onBackPressed()
  }
- private var groupBack=false
+ private var consumingBack=false
  override fun dispatchKeyEvent(event:KeyEvent):Boolean{
   if(event.keyCode==KeyEvent.KEYCODE_BACK){
-   if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0)groupBack=backToGroups()
-   if(groupBack){
-    if(event.action==KeyEvent.ACTION_UP)groupBack=false
+   if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0){
+    consumingBack=false
+    if(panel.visibility==View.GONE && !playerBarVisible && handset.handle(event){super.dispatchKeyEvent(it)})return true
+    if(panel.visibility!=View.VISIBLE || playerBarVisible){
+     consumingBack=true
+     onBackPressed()
+    }else consumingBack=backToGroups()
+   }
+   if(consumingBack){
+    if(event.action==KeyEvent.ACTION_UP)consumingBack=false
     return true
    }
   }
@@ -1347,10 +1384,6 @@ class Main:Activity() {
    if(event.action==KeyEvent.ACTION_UP || event.repeatCount>0)return true
   }
   if(handset.handle(event){super.dispatchKeyEvent(it)})return true
-  if(playerBarVisible && event.action==KeyEvent.ACTION_DOWN && event.keyCode==KeyEvent.KEYCODE_BACK){
-   hidePlayerBar()
-   return true
-  }
   if(event.action==KeyEvent.ACTION_DOWN && panel.isShown && liveWindow?.isShowing!=true &&
      event.keyCode in listOf(KeyEvent.KEYCODE_DPAD_UP,KeyEvent.KEYCODE_DPAD_DOWN)){
    val wrapList=when{
@@ -1470,26 +1503,9 @@ class Main:Activity() {
    KeyEvent.KEYCODE_LAST_CHANNEL->if(previous.isNotEmpty())play(previous)
    KeyEvent.KEYCODE_INFO->if(player!=null)wheel() else diagnostics()
    KeyEvent.KEYCODE_MENU->if(player!=null)controls() else settings()
-   KeyEvent.KEYCODE_BACK->if(panel.visibility==View.GONE){
-    when(opt("backMode")){
-     1->{release();current="";browse()}
-     2->if(packageManager.hasSystemFeature("android.software.picture_in_picture") && !isInPictureInPictureMode){
-      playerAction(17)
-      if(!isInPictureInPictureMode)browse()
-     }else browse()
-     else->browse()
-    }
-   } else if(catalogGuide.listHasFocus()){
-    catalogGuide.leaveList()
-    if(items.isNotEmpty()){list.requestFocus();list.markFocusVisible()} else focusGroup()
-   } else if(playerBarVisible)hidePlayerBar()
-   else if(list.hasFocus() && (rail.count>0 || catalogInside)){
-    catalogInside=false
-    refresh()
-    focusGroup()
-   } else if(enabled("confirm")){
-    AlertDialog.Builder(this).setTitle(tr("¿Salir de Mundi?|Exit Mundi?|Quitter Mundi ?|خروج؟")).setPositiveButton("OK"){_,_->finish()}.setNegativeButton(android.R.string.cancel,null).show()
-   }else return super.onKeyDown(k,e)
+   KeyEvent.KEYCODE_BACK->{
+    if(e.repeatCount==0)onBackPressed()
+   }
    else->return super.onKeyDown(k,e)
   }
   return true

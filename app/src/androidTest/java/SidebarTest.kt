@@ -1,6 +1,7 @@
 package com.mundi.iptvplayer
 
 import android.view.View
+import android.view.KeyEvent
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
@@ -69,6 +70,44 @@ class SidebarTest {
     checkTabs()
     settle()
     scenario.onActivity{centered(it.list)}
+    for(system in listOf(true,false)){
+     scenario.onActivity{m->
+      m.current=m.items[20][0]
+      m.full()
+      assertFalse(m.panel.isShown)
+      if(system)m.onBackPressed() else{
+       for(action in listOf(KeyEvent.ACTION_DOWN,KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP)){
+        val repeat=if(action==KeyEvent.ACTION_DOWN && m.panel.isShown)1 else 0
+        assertTrue(m.dispatchKeyEvent(KeyEvent(1L,2L,action,KeyEvent.KEYCODE_BACK,repeat)))
+       }
+      }
+      assertFalse(m.isFinishing)
+      assertTrue(m.panel.isShown)
+     }
+     settle()
+     scenario.onActivity{centered(it.list);assertTrue(it.catalogInside)}
+    }
+    for(engine in listOf(2,MPV)){
+     scenario.onActivity{m->
+      m.switchingReader()
+      val dialog=ReaderDialog(m,engine)
+      m.alternative=dialog
+      var detached=false
+      dialog.beforeSwitch={
+       assertTrue(dialog.isShowing)
+       detached=true
+       dialog.dismiss()
+       m.alternative=null
+       m.browse()
+      }
+      dialog.show()
+      dialog.onBackPressed()
+      assertTrue(detached)
+      assertTrue(m.panel.isShown)
+      assertFalse(m.isFinishing)
+     }
+     settle()
+    }
     scenario.recreate()
     checkTabs()
    }

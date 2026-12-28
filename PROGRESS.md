@@ -413,3 +413,6 @@ El marco de logotipo pasa a un rectángulo `#AEB8C4` de 56×30 dp, radio 6 dp, b
 
 ## 0.1.61 · Navegación
 Se aplican los módulos antes de mostrar la barra. Se centra la selección al volver a la lista si hay espacio suficiente. [Prueba de navegación en emulador API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52262645802) superada. Pendiente en TCL físico.
+
+## 0.1.62 · Atrás y ajustes
+Pruebas unitarias de accesibilidad y unicidad de entradas y [navegación en emulador API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52264897083) superadas. Pendiente reproducir el cierre en hardware físico con vídeo real.

@@ -238,7 +238,13 @@ class ReaderDialog(private val host:Main,val engine:Int):
  var playing:()->Boolean={false}
  var live=false
  var spinner:android.view.View?=null
- var beforeSwitch:()->Unit={}
+ var beforeSwitch:()->Unit={dismiss()}
+ // Detach native outputs before Android removes their SurfaceView.
+ override fun onBackPressed(){
+  if(toolbarVisible())toggleBar()
+  else if(engine==2 || engine==MPV)beforeSwitch()
+  else super.onBackPressed()
+ }
  var toggleBar:()->Unit={}
  var toolbarVisible:()->Boolean={false}
  var readerAction:(Int)->Unit={}

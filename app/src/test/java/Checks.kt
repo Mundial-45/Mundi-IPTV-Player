@@ -187,11 +187,13 @@ class PreferenceChecks{
   assertEquals(link,entries.single().url)
  }
  @Test fun allSettingsReachable(){
+  val rows=mutableSetOf<String>()
   val reached=mutableSetOf<String>()
   val seen=mutableSetOf<String>()
   fun visit(key:String){
    assertTrue("cycle $key",seen.add(key))
    for(row in pages.getValue(key).rows){
+    assertTrue("Duplicate setting $row in $key",rows.add(row))
     when(row.first()){
      '@'->visit(row.drop(1))
      '#'->assertTrue(row.drop(1).toInt() in words.indices)
