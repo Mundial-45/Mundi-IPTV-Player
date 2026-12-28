@@ -422,3 +422,6 @@ El [fallo reproducido](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/r
 
 ## 0.1.63 · Atrás en móvil
 Pruebas unitarias de accesibilidad y unicidad de entradas y [navegación en emulador API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52264897083) superadas. Pendiente reproducir el cierre en hardware físico con vídeo real.
+
+## 0.1.64 · Ajustes
+Fuentes primero y copia en Sistema. Pruebas unitarias y compilación firmada de ambas ediciones superadas.
