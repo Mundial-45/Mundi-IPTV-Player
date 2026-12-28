@@ -737,13 +737,14 @@ class Main:Activity() {
   if(!live && pos>0)p.seekTo(pos)
   if(playing)p.play()
  }
- private fun httpFactory(agent:String,referer:String,live:Boolean,fast:Boolean,fresh:Boolean):HttpDataSource.Factory{
+ private var tsConnection:TsDelivery?=null
+ private fun httpFactory(agent:String,referer:String,live:Boolean,fast:Boolean,fresh:Boolean,delivery:TsDelivery?):HttpDataSource.Factory{
   // Discard any keep-alive connection associated with a failed live session.
   // Segments within the new stream still share their own connection pool.
   val client=if(fresh)streamClient.newBuilder()
    .connectionPool(okhttp3.ConnectionPool(2,30,java.util.concurrent.TimeUnit.SECONDS)).build() else streamClient
   val http:HttpDataSource.Factory=if(live || fast)
-   androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(client).setUserAgent(agent)
+   androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(delivery?.calls(client)?:client).setUserAgent(agent)
   else DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setUserAgent(agent)
   if(referer.isNotBlank())http.setDefaultRequestProperties(mapOf("Referer" to referer))
   return http
@@ -914,10 +915,12 @@ class Main:Activity() {
     val nextKey=PlayerReuseKey(engine,clean,passPrefer,enabled("software"),enabled("softAudio"),true,opt("buffer"),opt("vodBuffer"),opt("step"),movieItem,enabled("listenOff"),liveItem,archive!=null)
     val reuse=canReuseLivePlayer(playerKey,nextKey,attempt,player!=null && video.player===player,player?.playerError!=null)
     val agent=info[1].ifBlank{prefs.getString("agent","").orEmpty().ifBlank{"Mundi/0.1"}}
-    val http=httpFactory(agent,info[2],liveItem,fast,liveItem && engine==NEXTLIB && (attempt>0 || decoderPass>0 || retryingChannel))
+    val link=archive?:info[0]
+    val delivery=if(engine==NEXTLIB && liveItem && !hlsHint(link) && link.startsWith("http",true))
+     TsDelivery(link.substringBefore('?').endsWith(".ts",true) || link.contains("output=ts",true)) else null
+    val http=httpFactory(agent,info[2],liveItem,fast,liveItem && engine==NEXTLIB && (attempt>0 || decoderPass>0 || retryingChannel),delivery)
     val extractors=liveExtractors()
     val factory=DefaultMediaSourceFactory(DefaultDataSource.Factory(this@Main,http),extractors)
-    val link=archive?:info[0]
     if(!reuse){
      if(id!=current && !previewOnly){
       video.setKeepContentOnPlayerReset(false)
@@ -935,6 +938,7 @@ class Main:Activity() {
      readyAt=0L
      decoderName=""
     }
+    tsConnection=delivery
     activeReader=engine
     decoderName=""
     if(current!=id){previous=current;current=id}
@@ -1016,7 +1020,6 @@ class Main:Activity() {
     }
     if(wasBrowsing)browse() else full()
     val fallbackAllowed=attempt==0 && !movie && archive==null && profileFallback(engine)!=null
-    val delivery=if(engine==NEXTLIB && liveItem && !hlsHint(link) && link.startsWith("http",true))TsDelivery() else null
     val listener=object:Player.Listener{
      val edge=LiveEdge()
      override fun onIsPlayingChanged(isPlaying:Boolean){
@@ -1097,10 +1100,12 @@ class Main:Activity() {
      override fun onPlaybackStateChanged(state:Int){
       if(player!==p || !sessionActive(session))return
       if(state==Player.STATE_BUFFERING && started && delivery!=null && p.playWhenReady &&
-         opt("retries")>0 && opt("retryWait")==0 && !triedHls && delivery.starved(p.totalBufferedDuration)){
+         opt("retries")>0 && opt("retryWait")==0 && !triedHls){
+       val since=SystemClock.elapsedRealtime()
        scope.launch{
+        if(!delivery.starved(p.totalBufferedDuration))delay(650)
         if(player===p && sessionActive(session) && p.playWhenReady && p.playbackState==Player.STATE_BUFFERING &&
-           p.playbackSuppressionReason==Player.PLAYBACK_SUPPRESSION_REASON_NONE && delivery.starved(p.totalBufferedDuration))
+           p.playbackSuppressionReason==Player.PLAYBACK_SUPPRESSION_REASON_NONE && (delivery.starved(p.totalBufferedDuration) || delivery.stalledSince(since)))
          recover(p,id,null,attempt,preferSoftware,"BUFFER",decoderPass)
        }
       }
@@ -1267,7 +1272,7 @@ class Main:Activity() {
    p.pause()
    // Cancel outstanding segment reads before the backoff, even with an open menu.
    // Keep the player object for controls until the replacement is ready to start.
-   if(engine==NEXTLIB)p.stop()
+   if(engine==NEXTLIB){tsConnection?.abort();p.stop()}
    liveError(id,activeReader,reason,used,limit)
   }
   if(used>=limit){
@@ -1327,6 +1332,8 @@ class Main:Activity() {
   analyticsListener=null
   activeDsp=null
   playerKey=null
+  tsConnection?.abort()
+  tsConnection=null
   val p=player
   if(p!=null){
    try{p.clearVideoSurface()}catch(_:Exception){}
