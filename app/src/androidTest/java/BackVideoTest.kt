@@ -103,6 +103,32 @@ class BackVideoTest {
          a.prefs.edit().remove("opt.zapDelay").apply()
         }
        }
+       if(engine==NEXTLIB && !touch){
+        var old:Any?=null
+        scenario.onActivity{a->
+         old=a.player
+         assertTrue(a.videoResolution().contains("×"))
+         a.livePanel()
+        }
+        fun tagged(a:Main,tag:String)=a.liveWindow?.window?.decorView?.findViewWithTag<android.view.View>(tag)
+        await("channels focus"){tagged(it,"live-list")?.hasFocus()==true}
+        inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_DPAD_LEFT)
+        await("categories"){tagged(it,"live-sidebar")?.isShown==true}
+        inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_DPAD_LEFT)
+        await("sidebar"){tagged(it,"live-sidebar")?.hasFocus()==true}
+        await("live EOF"){it.retryChannel!=null}
+        Thread.sleep(1500)
+        scenario.onActivity{a->
+         assertSame(old,a.player)
+         assertTrue(tagged(a,"live-sidebar")?.hasFocus()==true)
+         assertNull(a.notice)
+        }
+        inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
+        await("return to categories"){tagged(it,"live-list")?.hasFocus()==true}
+        inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        await("NextLib reconnected"){a->a.liveWindow==null && a.player!==old && a.activeReader==NEXTLIB &&
+         a.player?.isPlaying==true && (a.player?.currentPosition?:0)>250}
+       }
        if(touch)scenario.onActivity{m->m.alternative?.onBackPressed()?:m.onBackPressed()}
        else inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
        await("back $engine touch=$touch"){it.panel.isShown && it.alternative==null && it.hasWindowFocus() && !it.isFinishing}

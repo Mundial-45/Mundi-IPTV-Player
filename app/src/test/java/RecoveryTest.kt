@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RecoveryTest {
+ @Test fun nextLibRecovery(){
+  for(code in listOf("VIDEO","AUDIO","BUFFER","LIVE · EOF"))assertTrue(restartDefaultDecoder(NEXTLIB,true,code))
+  assertFalse(restartDefaultDecoder(NEXTLIB,true,"DECODING_FAILED"))
+  assertFalse(restartDefaultDecoder(NEXTLIB,false,"AUDIO"))
+  assertFalse(restartDefaultDecoder(0,true,"VIDEO"))
+  assertEquals("1920×1080",resolutionText(1920,1080))
+  assertEquals("",resolutionText(0,720))
+  assertEquals(NavPane.SIDEBAR,livePanelHorizontalTarget(NavPane.CATEGORIES,true,true,false))
+ }
  @Test fun startupLimit(){
   val w=PositionWatch(200,5000,10000)
   assertFalse(w.expired(5199,false,false,0))

@@ -668,7 +668,7 @@ class Main:Activity() {
  fun browse(){
   hidePlayerBar()
   restoreDisplay()
-  if(notice!=null && player!=null)release()
+  if(retryChannel!=null && player!=null)release()
   clearNotice()
   historyDown=false
   clearBanner()
@@ -850,6 +850,10 @@ class Main:Activity() {
      r.take(3).map{db.open(it)}+r.drop(3)
     }
     if(!sessionActive(session))return@launch
+    if(attempt>0 || decoderPass>0){
+     while(sessionActive(session) && readerBusy())delay(250)
+     if(!sessionActive(session) || pendingId.isNotEmpty())return@launch
+    }
     val engine=if(archive!=null)0 else if(attempt>0 || decoderPass>0)forcedEngine?:activeReader else if(enabled("fixedReader") && forcedEngine==null && prefs.contains("opt.engine"))readerIds[opt("engine")] else resolveReader(forcedEngine,if(enabled("rememberEngine"))prefs.getInt("reader.$id",-1) else -1,info[6].toInt(),readerIds[opt("engine")])
     if(id!=current){
      tiviTunnelAllowed=true
@@ -898,7 +902,7 @@ class Main:Activity() {
     val selectedBuffer=bufferSeconds[if(movieItem && opt("vodBuffer")!=0)opt("vodBuffer") else opt("buffer")]
     val buffer=if(liveItem)liveBufferSeconds(selectedBuffer,low) else selectedBuffer.takeIf{it>0}?:if(low)8 else 12
     val toneChoice=tone(info[5].toInt().takeIf{it>=0}?:prefs.getInt("tone",0))
-    val clean=tiviDspBypass(engine,toneChoice==presets.first(),enabled("clean") || attempt>0)
+    val clean=tiviDspBypass(engine,toneChoice==presets.first(),enabled("clean") || (attempt>0 && !(liveItem && engine==NEXTLIB && decoderPass==0)))
     val ottnSoft=engine==OTTN && ottnSoftwareFallback
     val passPrefer=preferSoftware || ottnSoft || decoderPassPreferSoftware(engine,enabled("softAudio"),decoderPass,preferSoftware || ottnSoft)
     val nextKey=PlayerReuseKey(engine,clean,passPrefer,enabled("software"),enabled("softAudio"),true,opt("buffer"),opt("vodBuffer"),opt("step"),movieItem,enabled("listenOff"),liveItem,archive!=null)
@@ -914,7 +918,7 @@ class Main:Activity() {
       video.player=null
      }
      release()
-     reviveVideoSurface(id!=current || decoderPass>0)
+     reviveVideoSurface(id!=current || decoderPass>0 || attempt>0)
     }else{
      playerListener?.let{player?.removeListener(it)}
      analyticsListener?.let{player?.removeAnalyticsListener(it)}
@@ -1039,6 +1043,10 @@ class Main:Activity() {
        p.play()
        return
       }
+      if(!movie && archive==null && readerBusy()){
+       recover(p,id,null,attempt,preferSoftware,errorCode(error),decoderPass)
+       return
+      }
       if(engine==TIVI && tiviTunnelAllowed && tunnelingInitFailure(error.errorCode) &&
          tiviTunnelingActive){
        tiviTunnelAllowed=false
@@ -1125,7 +1133,7 @@ class Main:Activity() {
   }
  }
  private fun armFirstFrameWatch(p:ExoPlayer,id:String,archive:String?,attempt:Int,software:Boolean,session:Long,decoderPass:Int,engine:Int,mark:Mark?,previewOnly:Boolean){
-  if(firstFrameRendered || listening || enabled("mono") || movie || archive!=null)return
+  if(firstFrameRendered || listening || enabled("mono") || movie || archive!=null || p.videoFormat==null)return
   firstFrameJob?.cancel()
   firstFrameJob=scope.launch{
    delay(FIRST_FRAME_TIMEOUT_MS)
@@ -1134,6 +1142,10 @@ class Main:Activity() {
    rebindVideoSurface(p)
    delay(1500)
    if(!sessionActive(session) || player!==p || firstFrameRendered)return@launch
+   if(readerBusy()){
+    recover(p,id,archive,attempt,software,"VIDEO",decoderPass)
+    return@launch
+   }
    if(engine==OTTN && !ottnSoftwareFallback){
     release()
     reviveVideoSurface(true)
@@ -1169,6 +1181,8 @@ class Main:Activity() {
    var ticks=0
    val check=FrameWatch(listOf(10,20,30,60)[opt("stall")],(LIVE_FREEZE_MS/LIVE_FREEZE_TICK_MS).toInt())
    val freeze=FreezeWatch()
+   val audioWatch=FreezeWatch(12000L)
+   var hadAudio=false
    while(player===p && sessionActive(session)){
     delay(LIVE_FREEZE_TICK_MS)
     if(player!==p || !sessionActive(session))break
@@ -1176,9 +1190,13 @@ class Main:Activity() {
     if(ticks%2==0)showQuality()
     val buffering=p.playbackState==Player.STATE_BUFFERING
     if(p.playbackState==Player.STATE_READY)ready=true
-    if(!ready && buffering && p.playWhenReady && !movie && archive==null && attempt==0 &&
+    if(activeReader==NEXTLIB && !movie && archive==null){
+     if(!p.isPlaying)readyAt=0L
+     else if(readyAt==0L)readyAt=SystemClock.elapsedRealtime()
+    }
+    if(!ready && buffering && p.playWhenReady && !movie && archive==null && (attempt==0 || activeReader==NEXTLIB) &&
        SystemClock.elapsedRealtime()-start>=startupMillis()){
-     if(!switchOnFailure(id))recover(p,id,archive,attempt,software,"START",decoderPass)
+     if(readerBusy() || !switchOnFailure(id))recover(p,id,archive,attempt,software,"START",decoderPass)
      break
     }
     if(ready && firstFrameTimedOut(true,p.videoFormat!=null && !listening && !enabled("mono"),firstFrameRendered,SystemClock.elapsedRealtime()-(readyForFrameAt.takeIf{it>0}?:start))){
@@ -1190,6 +1208,17 @@ class Main:Activity() {
     val video=p.videoFormat!=null && !listening && !enabled("mono")
     val active=p.playWhenReady && p.playbackSuppressionReason==Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
      (buffering || p.playbackState==Player.STATE_READY)
+    if(activeReader==NEXTLIB && !movie && archive==null){
+     val audio=p.audioDecoderCounters
+     audio?.ensureUpdated()
+     val rendered=audio?.renderedOutputBufferCount?:0
+     if(rendered>0 && p.audioFormat!=null)hadAudio=true
+     val expected=p.isPlaying && p.volume>0 && hadAudio && !listening && !p.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_AUDIO)
+     if(audioWatch.tick(SystemClock.elapsedRealtime(),expected,false,rendered.toLong())){
+      recover(p,id,null,attempt,software,"AUDIO",decoderPass)
+      break
+     }
+    }
     if(check.tick(active,buffering,video,frames)){
      recover(p,id,archive,attempt,software || !buffering,if(buffering)"BUFFER" else "VIDEO",decoderPass)
      break
@@ -1207,8 +1236,10 @@ class Main:Activity() {
   watch?.cancel()
   firstFrameJob?.cancel()
   val limit=retryCounts[opt("retries")]
-  val used=if(!movie && archive==null && activeReader==RESILIENT)retriesUsed(attempt,readyAt,SystemClock.elapsedRealtime()) else attempt
+  val used=if(!movie && archive==null && (activeReader==RESILIENT || activeReader==NEXTLIB))retriesUsed(attempt,readyAt,SystemClock.elapsedRealtime()) else attempt
   val live=!movie && archive==null
+  val engine=activeReader
+  val reset=restartDefaultDecoder(engine,live,reason)
   if(live){
    p.pause()
    liveError(id,activeReader,reason,used,limit)
@@ -1221,12 +1252,12 @@ class Main:Activity() {
   if(!live)message("↻ "+(used+1)+"/"+limit+" · "+reason)
   reconnect=scope.launch{
    delay(retryDelay(used,opt("retryWait")))
-   if(player===p && (live || p.playWhenReady)){
+   while(live && player===p && readerBusy())delay(250)
+   if(player===p && pendingId.isEmpty() && (live || p.playWhenReady)){
     val pos=if(movie || archive!=null)p.currentPosition else null
     reconnect=null
-    release()
-    reviveVideoSurface(true)
-    play(id,archive,used+1,software,pos,mark=archiveMark,decoderPass=if(software)decoderPass.coerceAtLeast(1) else decoderPass)
+    val pass=if(reset)0 else if(software)decoderPass.coerceAtLeast(1) else decoderPass
+    play(id,archive,used+1,software && !reset,pos,forcedEngine=engine,mark=archiveMark,decoderPass=pass)
    }else if(player===p)monitor(p,id,archive,used,software,decoderPass=decoderPass)
   }
  }

@@ -38,6 +38,7 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
    val container=FrameLayout(this@androidPlayback).apply{setBackgroundColor(Color.BLACK);keepScreenOn=enabled("keep")}
    val view=VideoView(this@androidPlayback)
    screen=view
+   dialog.resolution={resolutionText(view.videoWidth,view.videoHeight)}
    view.tag="native-playback"
    view.keepScreenOn=enabled("keep")
    view.setZOrderMediaOverlay(false)

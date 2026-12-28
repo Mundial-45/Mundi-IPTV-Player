@@ -228,6 +228,7 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
      else->message(w[41])
     }
    }
+   dialog.resolution={if(live())resolutionText(MPVLib.getPropertyInt("width")?:0,MPVLib.getPropertyInt("height")?:0) else ""}
    dialog.playing={playing()}
    systemPlayback.start(!isMovie,MPV)
    alternative=dialog

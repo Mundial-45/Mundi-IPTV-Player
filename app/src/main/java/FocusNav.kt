@@ -54,6 +54,7 @@ internal fun livePanelHorizontalTarget(pane:NavPane,toStart:Boolean,choosing:Boo
  history->null
  pane==NavPane.CHANNELS && toStart->NavPane.CATEGORIES
  pane==NavPane.CHANNELS && !toStart->NavPane.GUIDE
+ pane==NavPane.CATEGORIES && toStart->NavPane.SIDEBAR
  pane==NavPane.CATEGORIES && !toStart->NavPane.CHANNELS
  pane==NavPane.HEADER && toStart->NavPane.HEADER
  pane==NavPane.GUIDE && toStart->NavPane.CHANNELS

@@ -15,6 +15,7 @@ internal fun errorCode(error:PlaybackException):String{
 
 internal fun failureTitle(code:String):String=when{
  code.contains("EOF")->tr("Fin de señal|Stream ended|Fin du flux|انتهى البث")
+ code=="AUDIO"->tr("Audio detenido|Audio stalled|Audio interrompu|توقف الصوت")
  code=="STALL" || code=="VIDEO"->tr("Reproducción detenida|Playback stalled|Lecture bloquée|توقف التشغيل")
  code=="START" || code=="BUFFER" || "TIMEOUT" in code || "-110" in code->tr("Tiempo de espera agotado|Timed out|Délai dépassé|انتهت المهلة")
  "DECOD" in code || "FORMAT" in code || "-1010" in code->tr("Formato o decodificador|Format or decoder|Format ou décodeur|التنسيق أو فك الترميز")
@@ -40,7 +41,7 @@ internal fun Main.liveError(id:String,engine:Int,code:String,attempt:Int,limit:I
   video.setShowBuffering(androidx.media3.ui.PlayerView.SHOW_BUFFERING_NEVER)
  }else reader.spinner?.visibility=View.GONE
  val retry=if(attempt<limit)tr("Reintentando|Retrying|Nouvelle tentative|إعادة المحاولة")+" "+(attempt+1)+"/"+limit
- else tr("↻ Reintentar|↻ Retry|↻ Réessayer|↻ إعادة المحاولة")
+ else tr("Vuelve a elegir el canal|Select the channel again|Resélectionnez la chaîne|اختر القناة مجددًا")
  val label=failureTitle(code)
  val action={
   if(current==id){
@@ -49,16 +50,20 @@ internal fun Main.liveError(id:String,engine:Int,code:String,attempt:Int,limit:I
   }
  }
  retryChannel=action
+ if(readerBusy() || panel.isShown)return
  notice=TextView(this).apply{
   tag="live-error"
   text="$label  ·  $code\n$retry"
-  textSize=16f
+  textSize=13f
   setTextColor(Color.WHITE)
-  setBackgroundColor(0xec481d29.toInt())
+  setBackgroundColor(0x70081321.toInt())
   setPadding(dp(18),dp(10),dp(18),dp(10))
   accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE
-  setOnClickListener{action()}
+  isClickable=false
   isFocusable=false
-  parent.addView(this,FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM))
+  parent.addView(this,FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply{bottomMargin=dp(12)})
+  postDelayed({
+   if(notice===this){parent.removeView(this);notice=null}
+  },3000)
  }
 }
