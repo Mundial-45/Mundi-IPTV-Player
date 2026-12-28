@@ -425,3 +425,6 @@ Pruebas unitarias de accesibilidad y unicidad de entradas y [navegación en emul
 
 ## 0.1.64 · Ajustes
 Fuentes primero y copia en Sistema. Pruebas unitarias y compilación firmada de ambas ediciones superadas.
+
+## 0.1.65 · Ajustes
+Diez secciones con Fuentes primero. Pruebas unitarias y compilación firmada de ambas ediciones superadas.
