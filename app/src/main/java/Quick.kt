@@ -60,6 +60,7 @@ fun Main.diagnostics(){
   }
   if(lastMpvAbi.isNotBlank())add(lastMpvAbi)
   if(lastVlcAbi.isNotBlank())add(lastVlcAbi)
+  exitDetails().takeIf{it.isNotBlank()}?.let{add(it)}
  }.joinToString("\n")
  android.app.AlertDialog.Builder(this).setTitle(diagnosticsTitle).setMessage(report).setPositiveButton("OK",null)
   .setNeutralButton(android.R.string.copy){_,_->

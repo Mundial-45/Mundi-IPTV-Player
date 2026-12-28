@@ -1,0 +1,85 @@
+package com.mundi.iptvplayer
+
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Test
+import org.junit.Assert.*
+import java.net.ServerSocket
+import kotlin.concurrent.thread
+
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+class BackVideoTest {
+ @Test fun groupedHlsVideo(){
+  val inst=InstrumentationRegistry.getInstrumentation()
+  val ctx=inst.targetContext
+  ServerSocket(0,8,java.net.InetAddress.getByName("127.0.0.1")).use{server->
+   val base="http://127.0.0.1:${server.localPort}/"
+   val assets=(listOf("moving.m3u8")+(0..3).map{"moving$it.ts"}).associateWith{
+    inst.context.assets.open(it).use{input->input.readBytes()}
+   }
+   fun line(name:String,group:String,path:String)="#EXTINF:-1 group-title=\"$group\",$name\n$base$path\n"
+   val z=line("Zeta","Z","moving.m3u8")
+   val a=line("Alpha","Z","alt.m3u8")
+   val b=line("Beta","A","b.ts")
+   val failOnce=java.util.concurrent.atomic.AtomicBoolean(false)
+   val order=java.util.concurrent.atomic.AtomicReference(z+b+a+(1..42).joinToString(""){line("Channel $it","Z","moving.m3u8?item=$it")})
+   thread(isDaemon=true){
+    while(!server.isClosed){
+     val socket=try{server.accept()}catch(e:java.io.IOException){return@thread}
+     socket.use{
+      try{
+       val reader=it.getInputStream().bufferedReader()
+       val path=reader.readLine()?.substringAfter("GET /")?.substringBefore(' ')?:return@use
+       while(!reader.readLine().isNullOrEmpty())Unit
+       val bytes=if(path=="moving.m3u8" && failOnce.compareAndSet(true,false))"Invalid playlist".toByteArray() else if(path=="list")order.get().toByteArray() else assets[if(path=="alt.m3u8")"moving.m3u8" else path.substringBefore('?')]?:return@use
+       val mime=if(path.endsWith("ts"))"video/mp2t" else "application/vnd.apple.mpegurl"
+       val out=it.getOutputStream()
+       out.write("HTTP/1.1 200 OK\r\nContent-Type: $mime\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
+       out.write(bytes)
+      }catch(_:java.io.IOException){}
+     }
+    }
+   }
+   Library(ctx).use{db->
+    db.load("Grouped",base+"list","","")
+    db.exec("UPDATE media SET movie=0")
+    ActivityScenario.launch(Main::class.java).use{scenario->
+     fun await(label:String,ready:(Main)->Boolean){
+      repeat(150){
+       var ok=false
+       scenario.onActivity{ok=ready(it)}
+       if(ok)return
+       Thread.sleep(100)
+      }
+      fail(label)
+     }
+     await("groups"){it.rail.count>0}
+     scenario.onActivity{it.catalogInside=true;it.refresh()}
+     await("channels"){it.items.size>=2}
+     for(engine in listOf(2,MPV,1)+readerIds.filter{!dialogReader(it) && !externalReader(it)}){
+      for(touch in listOf(true,false)){
+       inst.setInTouchMode(touch)
+       scenario.onActivity{m->
+        val index=minOf(20,m.items.lastIndex)
+        m.list.setSelection(index)
+        m.play(m.items[index][0],forcedEngine=engine)
+       }
+       await("playing $engine touch=$touch"){a->when(engine){
+        MPV->(a.alternative as? ReaderDialog)?.let{it.spinner?.visibility==android.view.View.GONE && it.playing()}==true
+        1->a.alternative?.window?.decorView?.findViewWithTag<android.widget.VideoView>("native-playback")?.isPlaying==true
+        2->a.vlcPlayer?.let{it.isPlaying && it.time>0}==true
+        else->a.activeReader==engine && a.player?.isPlaying==true
+       }}
+       Thread.sleep(450)
+       if(touch)scenario.onActivity{m->m.alternative?.onBackPressed()?:m.onBackPressed()}
+       else inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+       await("back $engine touch=$touch"){it.panel.isShown && it.alternative==null && it.hasWindowFocus() && !it.isFinishing}
+       Thread.sleep(500)
+       scenario.onActivity{assertTrue(it.list.isShown);it.release()}
+      }
+     }
+    }
+   }
+  }
+ }
+}

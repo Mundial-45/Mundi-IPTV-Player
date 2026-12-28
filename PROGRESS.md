@@ -416,3 +416,9 @@ Se aplican los módulos antes de mostrar la barra. Se centra la selección al vo
 
 ## 0.1.62 · Atrás y ajustes
 Pruebas unitarias de accesibilidad y unicidad de entradas y [navegación en emulador API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52264897083) superadas. Pendiente reproducir el cierre en hardware físico con vídeo real.
+
+## 0.1.63 · Atrás en móvil
+El [fallo reproducido](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52266669076) pedía la fila -1 de GridView. Ahora se desplaza por píxeles en modo táctil. [Pruebas con HLS local y mando](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52267194686) superadas en emuladores Android 8 y 14 con los lectores internos. Pendiente en dispositivos ARM físicos.
+
+## 0.1.63 · Atrás en móvil
+Pruebas unitarias de accesibilidad y unicidad de entradas y [navegación en emulador API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52264897083) superadas. Pendiente reproducir el cierre en hardware físico con vídeo real.
