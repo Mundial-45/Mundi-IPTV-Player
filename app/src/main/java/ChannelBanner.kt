@@ -44,9 +44,26 @@ fun Main.channelBanner(parent:FrameLayout,id:String){
   fun event(r:Row?)=if(r==null)tr("Sin programación|No guide data|Programme indisponible|لا توجد بيانات") else stamp(r[0])+" – "+stamp(r[1])+"    "+r[2]
   val currentShow=data.second.now
   val currentText=event(currentShow)
-  if(style==3){
-   (header.getChildAt(0) as TextView).text=data.first+"   ·   "+currentText
-  }else sheet.addView(line(currentText,16,Color.WHITE).apply{if(style==2)maxLines=2})
+  val resolutionJob=launch{
+   var last:String?=null
+   while(current==id && isActive){
+    val size=videoResolution()
+    if(size!=last){
+     last=size
+     val label=android.text.SpannableStringBuilder(data.first)
+     if(size.isNotEmpty()){
+      val start=label.length
+      label.append("  ").append(size)
+      label.setSpan(android.text.style.RelativeSizeSpan(.72f),start,label.length,33)
+      label.setSpan(android.text.style.ForegroundColorSpan(0xffc7d7ec.toInt()),start,label.length,33)
+     }
+     if(style==3)label.append("   ·   ").append(currentText)
+     channelName.text=label
+    }
+    delay(500)
+   }
+  }
+  if(style!=3)sheet.addView(line(currentText,16,Color.WHITE).apply{if(style==2)maxLines=2})
   if(style==2 && !currentShow?.get(3).isNullOrBlank())sheet.addView(line(currentShow!![3],13,Color.LTGRAY).apply{maxLines=2})
   if(currentShow!=null){
    val begin=currentShow[0].toLong()
@@ -74,6 +91,7 @@ fun Main.channelBanner(parent:FrameLayout,id:String){
   })
   bannerView=sheet
   try{delay(bannerSeconds[opt("bannerTime")]*1000L)}finally{
+   resolutionJob.cancel()
    parent.removeView(sheet)
    if(style==6)parent.removeView(header)
    if(bannerView===sheet){bannerView=null;bannerHeader=null}

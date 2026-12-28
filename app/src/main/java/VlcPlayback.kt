@@ -98,6 +98,7 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
    val ua=row[1].ifBlank{prefs.getString("agent","").orEmpty().ifBlank{"Mundi/0.1"}}
    lib.setUserAgent("Mundi",ua)
    val p=VLC(lib)
+   dialog.resolution={if(liveSession())p.currentVideoTrack?.let{resolutionText(it.width,it.height)}.orEmpty() else ""}
    reader=p
    vlcPlayer=p
    val strip=box(false)

@@ -54,6 +54,7 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
    view.setOnLongClickListener{clearBanner();dialog.toggleBar();true}
    var eq:android.media.audiofx.Equalizer?=null
    var media:android.media.MediaPlayer?=null
+   dialog.resolution={media?.let{resolutionText(it.videoWidth,it.videoHeight)}.orEmpty()}
    dialog.toggleBar={
     if(controller.isShowing)controller.hide()
     else menu(quickTitle,listOf(w[6],equalizerTitle,if(dialog.live)quickTitle else w[32])){choice->

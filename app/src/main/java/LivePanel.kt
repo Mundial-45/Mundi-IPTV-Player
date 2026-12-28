@@ -47,6 +47,8 @@ fun Main.livePanel(history:Boolean=false){
  }
  sheet.addView(channels,LinearLayout.LayoutParams(-1,0,1f))
  val split=box(false)
+ val sidebar=liveSidebar{dialog.dismiss()}
+ split.addView(sidebar,LinearLayout.LayoutParams(dp(66),-1))
  split.addView(sheet,LinearLayout.LayoutParams(0,-1,if(narrow).44f else .39f))
  split.addView(guide.view,LinearLayout.LayoutParams(0,-1,if(narrow).56f else .61f))
  dialog.setContentView(split)
@@ -62,6 +64,7 @@ fun Main.livePanel(history:Boolean=false){
  var group:Shelf?=null
  var choosing=false
  fun livePane()=when{
+  sidebar.hasFocus()->NavPane.SIDEBAR
   close.hasFocus() || groups.hasFocus()->NavPane.HEADER
   channels.hasFocus()->if(choosing)NavPane.CATEGORIES else NavPane.CHANNELS
   guide.view.hasFocus() || guide.view.findFocus()!=null->NavPane.GUIDE
@@ -100,12 +103,20 @@ fun Main.livePanel(history:Boolean=false){
   }
   channels.setOnItemClickListener{_,_,i,_->action(i)}
   channels.requestFocus()
+  val bound=channels.adapter
+  channels.post{
+   if(dialog.isShowing && channels.adapter===bound && !sidebar.hasFocus() && !guide.view.hasFocus()){
+    channels.requestFocus()
+    channels.markFocusVisible()
+   }
+  }
   channels.centerSelection(selected.coerceAtLeast(0))
   channels.markFocusVisible()
  }
  fun load(next:Shelf?){
   job?.cancel()
   choosing=false
+  sidebar.visibility=View.GONE
   job=scope.launch{
    val data=withContext(Dispatchers.IO){
     if(all.isEmpty())all=db.shelves(false,limitSql(),enabled("mergeGroups"))
@@ -158,11 +169,19 @@ fun Main.livePanel(history:Boolean=false){
   else if(all.isNotEmpty()){
    job?.cancel()
    choosing=true
+   sidebar.visibility=View.VISIBLE
    title.text=w[18]
    rows(all.map{if(it.provider.isBlank())it.name else it.provider+" · "+it.name},all.indexOf(group)){load(all[it])}
   }
  }
  dialog.setOnKeyListener{_,code,event->
+  if(sidebar.hasFocus()){
+   if(code==KeyEvent.KEYCODE_BACK || code==catalogEndKey()){
+    if(event.action==KeyEvent.ACTION_UP && !event.isCanceled)restoreLiveFocus()
+    return@setOnKeyListener true
+   }
+   return@setOnKeyListener code==catalogStartKey()
+  }
   if(history && event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0 && code!=KeyEvent.KEYCODE_DPAD_DOWN && buttonIndex(code)!=9)historyDown=false
   if(history && code in listOf(KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT,KeyEvent.KEYCODE_CHANNEL_UP,KeyEvent.KEYCODE_CHANNEL_DOWN)){
    if(event.action==KeyEvent.ACTION_UP && !event.isCanceled){
@@ -201,6 +220,10 @@ fun Main.livePanel(history:Boolean=false){
    val end=code==catalogEndKey()
    if(event.repeatCount==0 && (start || end)){
     when(livePanelHorizontalTarget(pane,start,choosing,history)){
+     NavPane.SIDEBAR->{
+      (sidebar.getChildAt(0) as LinearLayout).getChildAt(0)?.requestFocus()
+      true
+     }
      NavPane.CATEGORIES->{
       if(!choosing)groups.performClick()
       true

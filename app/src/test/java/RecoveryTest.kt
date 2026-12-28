@@ -4,6 +4,36 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RecoveryTest {
+ @Test fun instantTs(){
+  assertTrue(tsStarved(true,100,1200,0))
+  assertFalse(tsStarved(true,100,900,0))
+  assertFalse(tsStarved(true,100,2500,1000))
+  assertFalse(tsStarved(false,100,2500,0))
+  assertEquals(0L,recoveryWait(NEXTLIB,true,2,0))
+  assertEquals(500L,recoveryWait(NEXTLIB,true,2,1))
+  assertEquals(4000L,recoveryWait(0,true,2,0))
+ }
+ @Test fun growingBuffer(){
+  val w=BufferProgress(10000L)
+  assertFalse(w.expired(0,true,0))
+  assertFalse(w.expired(9000,true,500))
+  assertFalse(w.expired(11000,true,500))
+  assertTrue(w.expired(19000,true,500))
+  assertFalse(w.expired(20000,false,0))
+  assertFalse(w.expired(21000,true,0))
+  assertFalse(w.expired(30000,true,500))
+  assertFalse(w.expired(39000,true,900))
+  assertTrue(w.expired(41000,true,1250))
+ }
+ @Test fun nextLibRecovery(){
+  for(code in listOf("VIDEO","AUDIO","BUFFER","LIVE · EOF"))assertTrue(restartDefaultDecoder(NEXTLIB,true,code))
+  assertFalse(restartDefaultDecoder(NEXTLIB,true,"DECODING_FAILED"))
+  assertFalse(restartDefaultDecoder(NEXTLIB,false,"AUDIO"))
+  assertFalse(restartDefaultDecoder(0,true,"VIDEO"))
+  assertEquals("1920×1080",resolutionText(1920,1080))
+  assertEquals("",resolutionText(0,720))
+  assertEquals(NavPane.SIDEBAR,livePanelHorizontalTarget(NavPane.CATEGORIES,true,true,false))
+ }
  @Test fun startupLimit(){
   val w=PositionWatch(200,5000,10000)
   assertFalse(w.expired(5199,false,false,0))

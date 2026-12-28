@@ -6,6 +6,9 @@ import kotlinx.coroutines.*
 internal fun retryDelay(attempt:Int,option:Int)=
  listOf(1000L shl attempt.coerceIn(0,4),500L,1000L,2000L,5000L)[option]
 
+internal fun recoveryWait(engine:Int,live:Boolean,used:Int,option:Int):Long=
+ if(live && engine==NEXTLIB && option==0)0L else retryDelay(used,option)
+
 internal class PositionWatch(start:Long,private val startup:Long,private val stall:Long){
  private var changed=start
  private var last:Long?=null
@@ -64,6 +67,7 @@ internal class LiveRecovery(
   }
   host.reconnect=host.scope.launch{
    delay(retryDelay(attempt,host.opt("retryWait")))
+   while(ownsStream() && host.readerBusy())delay(250)
    if(ownsStream()){
     host.reconnect=null
     host.play(id,attempt=attempt+1,forcedEngine=owner.engine)
@@ -76,3 +80,16 @@ internal fun Main.markBroken(id:String){
  val minutes=listOf(0,5,15,30,60)[opt("skipBroken")]
  if(minutes>0)brokenUntil[id]=SystemClock.elapsedRealtime()+minutes*60000L
 }
+
+// A retry must not take focus from a list, player controls or a nested settings dialog.
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+internal fun Main.readerBusy():Boolean{
+ val dialog=alternative as? ReaderDialog
+ return liveWindow?.isShowing==true || playerBarVisible || dialog?.toolbarVisible?.invoke()==true ||
+  !(dialog?.window?.decorView?.hasWindowFocus()?:hasWindowFocus())
+}
+
+internal fun restartDefaultDecoder(engine:Int,live:Boolean,reason:String)=
+ engine==NEXTLIB && live && !decoderFailureReason(reason)
+
+private fun decoderFailureReason(reason:String)=reason.contains("DECOD") || reason.contains("AUDIO_TRACK")

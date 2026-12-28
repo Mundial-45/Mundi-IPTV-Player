@@ -267,6 +267,7 @@ class ReaderDialog(private val host:Main,val engine:Int):
   else super.onBackPressed()
  }
  var toggleBar:()->Unit={}
+ var resolution:()->String={""}
  var toolbarStrip:ViewGroup?=null
  var toolbarVisible:()->Boolean={false}
  var readerAction:(Int)->Unit={}

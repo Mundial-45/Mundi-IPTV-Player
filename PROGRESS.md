@@ -437,3 +437,6 @@ Pruebas unitarias, compilación firmada y pruebas de barra y retorno de HLS supe
 
 ## 0.1.68 · Mando
 Pruebas de barra horizontal con HLS en emuladores Android 8 y 14. Se comprobó el foco a derecha e izquierda y la solicitud de cambio tras cerrar. Pendiente en TV física.
+
+## 0.1.69 · NextLib y Directo
+[Pruebas con servidor local](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52314719586) en Android 8 y 14. Tras bloquear el TS, desde BUFFERING hasta una nueva conexión con audio y vídeo decodificados y posición superior a 500 ms se midieron 1430 y 1069 ms respectivamente. Se probaron HLS, foco lateral y aplazamiento mientras la lista está abierta. Pendiente en TV física y con el proveedor real.
