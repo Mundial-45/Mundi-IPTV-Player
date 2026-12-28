@@ -25,7 +25,7 @@ internal fun Main.previewOnFocus(index:Int){
  previewJob?.cancel()
  if(!enabled("focusPreview") || !enabled("preview") || !panel.isShown || mode!=0 || !list.hasFocus())return
  val id=items.getOrNull(index)?.get(0)?:return
- if(id==current && player!=null)return
+ if(id==current)return
  previewJob=scope.launch{
   delay(850)
   if(panel.isShown && hasWindowFocus() && list.hasFocus() && mode==0 && items.getOrNull(list.selectedItemPosition)?.get(0)==id){

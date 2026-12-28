@@ -166,8 +166,15 @@ class BackVideoTest {
        if(touch)scenario.onActivity{m->m.alternative?.onBackPressed()?:m.onBackPressed()}
        else inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
        await("back $engine touch=$touch"){it.panel.isShown && it.alternative==null && it.hasWindowFocus() && !it.isFinishing}
-       Thread.sleep(500)
-       scenario.onActivity{assertTrue(it.list.isShown);it.release()}
+       Thread.sleep(1000)
+       scenario.onActivity{m->
+        assertTrue(m.list.isShown)
+        assertNull("Still playing after Back $engine",m.player)
+        assertNull(m.video.player)
+        assertNull(m.vlcPlayer)
+        assertFalse(m.reconnect?.isActive==true)
+        assertFalse(m.pendingZap?.isActive==true)
+       }
       }
      }
      val direct=db.rows("SELECT id FROM media WHERE title='Beta'").single().first()

@@ -1425,19 +1425,22 @@ class Main:Activity() {
    val reader=alternative as? ReaderDialog
    if(reader!=null)reader.onBackPressed()
    else{
-    playbackJob?.cancel()
-    browse()
+    stopToCatalog()
    }
    return
   }
   if(backToGroups())return
   if(panel.visibility==View.GONE){
-    when(opt("backMode")){
-     1->{release();current="";browse()}
+    val back=opt("backMode")
+    if(stopOnBack(back,isLive(),enabled("preview"))){
+     stopToCatalog()
+     return
+    }
+    when(back){
      2->if(packageManager.hasSystemFeature("android.software.picture_in_picture") && !isInPictureInPictureMode){
       playerAction(17)
-      if(!isInPictureInPictureMode)browse()
-     }else browse()
+      if(!isInPictureInPictureMode){if(isLive())stopToCatalog() else browse()}
+     }else if(isLive())stopToCatalog() else browse()
      else->browse()
     }
    } else if(catalogGuide.listHasFocus()){

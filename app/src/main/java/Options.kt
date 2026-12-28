@@ -182,7 +182,7 @@ private val optionsCache=LangCache{buildList {
  addOption(2,"vodBuffer","Búfer VOD|VOD buffer|Tampon VOD|مخزن الفيديو",listOf(auto)+bufferSeconds.drop(1).map{"$it s"})
  addOption(2,"previewSound","Audio en vista previa|Preview audio|Son aperçu|صوت المعاينة",toggle,1)
  addOption(2,"volumeStep","Paso de volumen|Volume increment|Pas du volume|خطوة الصوت",volumeSteps.map{"$it%"},2)
- addOption(2,"backMode","Atrás en vídeo|Back in video|Retour vidéo|الرجوع",listOf(words[0],"■","PiP"))
+ addOption(2,"backMode","Atrás en vídeo|Back in video|Retour vidéo|الرجوع",listOf(tr("Detener directo y volver a la lista|Stop live TV and return to list|Arrêter le direct et revenir à la liste|إيقاف البث والعودة للقائمة"),tr("Detener siempre|Always stop|Toujours arrêter|إيقاف دائمًا"),"PiP",tr("Continuar en vista previa|Continue in preview|Continuer en aperçu|متابعة في المعاينة")))
  addOption(0,"zapDelay","Espera al cambiar canal|Zapping delay|Délai de zapping|مهلة التبديل",zapDelays.map{"$it ms"})
  addOption(3,"window","Horas visibles|Visible hours|Heures affichées|الساعات الظاهرة",guideHours.map{"$it h"},1)
  addOption(3,"shift","Corrección horaria|Time shift|Décalage|تصحيح الوقت",corrections.map{"$it min"},24)

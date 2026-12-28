@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.75 · Atrás detiene el directo por defecto y devuelve el foco al canal. Se cancelan las selecciones y reconexiones pendientes.
 - 0.1.74 · Aviso breve y opcional del nivelador arriba a la izquierda durante el directo.
 - 0.1.73 · Reloj en vídeo sin fondo, con números en negrita y sombra suave.
 - 0.1.72 · Nivelador de volumen opcional en directo PCM y ajuste por canal de −12 a +12 dB con OK largo. Limpieza del instalador tras actualizar.
