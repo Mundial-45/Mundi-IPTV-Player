@@ -21,22 +21,24 @@ class BackVideoTest {
    val z=line("Zeta","Z","moving.m3u8")
    val a=line("Alpha","Z","alt.m3u8")
    val b=line("Beta","A","b.ts")
+   val blockSegment=java.util.concurrent.atomic.AtomicBoolean(false)
    val failOnce=java.util.concurrent.atomic.AtomicBoolean(false)
    val order=java.util.concurrent.atomic.AtomicReference(z+b+a+(1..42).joinToString(""){line("Channel $it","Z","moving.m3u8?item=$it")})
    thread(isDaemon=true){
     while(!server.isClosed){
      val socket=try{server.accept()}catch(e:java.io.IOException){return@thread}
-     socket.use{
+     thread(isDaemon=true){socket.use{
       try{
        val reader=it.getInputStream().bufferedReader()
        val path=reader.readLine()?.substringAfter("GET /")?.substringBefore(' ')?:return@use
        while(!reader.readLine().isNullOrEmpty())Unit
+       if(path=="moving2.ts" && blockSegment.compareAndSet(true,false))Thread.sleep(25000)
        val bytes=if(path=="moving.m3u8" && failOnce.compareAndSet(true,false))"Invalid playlist".toByteArray() else if(path=="list")order.get().toByteArray() else assets[if(path=="alt.m3u8")"moving.m3u8" else path.substringBefore('?')]?:return@use
        val mime=if(path.endsWith("ts"))"video/mp2t" else "application/vnd.apple.mpegurl"
        val out=it.getOutputStream()
        out.write("HTTP/1.1 200 OK\r\nContent-Type: $mime\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
        out.write(bytes)
-      }catch(_:java.io.IOException){}
+      }catch(_:java.io.IOException){} }
      }
     }
    }
@@ -45,7 +47,7 @@ class BackVideoTest {
     db.exec("UPDATE media SET movie=0")
     ActivityScenario.launch(Main::class.java).use{scenario->
      fun await(label:String,ready:(Main)->Boolean){
-      repeat(150){
+      repeat(240){
        var ok=false
        scenario.onActivity{ok=ready(it)}
        if(ok)return
@@ -62,6 +64,10 @@ class BackVideoTest {
        scenario.onActivity{m->
         val index=minOf(20,m.items.lastIndex)
         m.list.setSelection(index)
+        if(engine==NEXTLIB && !touch){
+         m.prefs.edit().putInt("opt.stall",0).apply()
+         blockSegment.set(true)
+        }
         m.play(m.items[index][0],forcedEngine=engine)
        }
        await("playing $engine touch=$touch"){a->when(engine){
@@ -116,7 +122,8 @@ class BackVideoTest {
         await("categories"){tagged(it,"live-sidebar")?.isShown==true}
         inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_DPAD_LEFT)
         await("sidebar"){tagged(it,"live-sidebar")?.hasFocus()==true}
-        await("live EOF"){it.retryChannel!=null}
+        await("live buffering"){it.player?.playbackState==androidx.media3.common.Player.STATE_BUFFERING}
+        await("live timeout"){it.retryChannel!=null}
         Thread.sleep(1500)
         scenario.onActivity{a->
          assertSame(old,a.player)

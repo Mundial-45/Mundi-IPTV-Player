@@ -216,3 +216,22 @@ fun tsExtractorFlags()=
   androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_ENABLE_HDMV_DTS_AUDIO_STREAMS
 
 fun tsTimestampSearchBytes()=188*8000
+
+// A growing buffer is progress, but a trickle must not postpone recovery forever.
+internal class BufferProgress(private val timeout:Long){
+ private var started=-1L
+ private var changed=0L
+ private var high=0L
+ fun expired(now:Long,waiting:Boolean,bufferMs:Long):Boolean{
+  if(!waiting){started=-1L;return false}
+  if(started<0){
+   started=now
+   changed=now
+   high=bufferMs
+  }else if(bufferMs-high>=250){
+   changed=now
+   high=bufferMs
+  }
+  return now-changed>=timeout || now-started>=timeout*2
+ }
+}

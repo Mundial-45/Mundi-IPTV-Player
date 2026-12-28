@@ -1182,6 +1182,8 @@ class Main:Activity() {
    val check=FrameWatch(listOf(10,20,30,60)[opt("stall")],(LIVE_FREEZE_MS/LIVE_FREEZE_TICK_MS).toInt())
    val freeze=FreezeWatch()
    val audioWatch=FreezeWatch(12000L)
+   val loading=BufferProgress(listOf(10L,20L,30L,60L)[opt("stall")]*1000L)
+   val nextLive=activeReader==NEXTLIB && !movie && archive==null
    var hadAudio=false
    while(player===p && sessionActive(session)){
     delay(LIVE_FREEZE_TICK_MS)
@@ -1190,11 +1192,13 @@ class Main:Activity() {
     if(ticks%2==0)showQuality()
     val buffering=p.playbackState==Player.STATE_BUFFERING
     if(p.playbackState==Player.STATE_READY)ready=true
-    if(activeReader==NEXTLIB && !movie && archive==null){
-     if(!p.isPlaying)readyAt=0L
-     else if(readyAt==0L)readyAt=SystemClock.elapsedRealtime()
+    if(nextLive){
+     val now=SystemClock.elapsedRealtime()
+     // Preserve an earned reset when a stable channel enters buffering.
+     if(!p.isPlaying && retriesUsed(1,readyAt,now)!=0)readyAt=0L
+     else if(p.isPlaying && readyAt==0L)readyAt=now
     }
-    if(!ready && buffering && p.playWhenReady && !movie && archive==null && (attempt==0 || activeReader==NEXTLIB) &&
+    if(!ready && buffering && p.playWhenReady && !movie && archive==null && attempt==0 &&
        SystemClock.elapsedRealtime()-start>=startupMillis()){
      if(readerBusy() || !switchOnFailure(id))recover(p,id,archive,attempt,software,"START",decoderPass)
      break
@@ -1208,7 +1212,11 @@ class Main:Activity() {
     val video=p.videoFormat!=null && !listening && !enabled("mono")
     val active=p.playWhenReady && p.playbackSuppressionReason==Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
      (buffering || p.playbackState==Player.STATE_READY)
-    if(activeReader==NEXTLIB && !movie && archive==null){
+    if(nextLive){
+     if(loading.expired(SystemClock.elapsedRealtime(),active && buffering,p.totalBufferedDuration)){
+      recover(p,id,null,attempt,software,"BUFFER",decoderPass)
+      break
+     }
      val audio=p.audioDecoderCounters
      audio?.ensureUpdated()
      val rendered=audio?.renderedOutputBufferCount?:0
@@ -1219,12 +1227,12 @@ class Main:Activity() {
       break
      }
     }
-    if(check.tick(active,buffering,video,frames)){
+    if(check.tick(active && !(nextLive && buffering),buffering,video,frames)){
      recover(p,id,archive,attempt,software || !buffering,if(buffering)"BUFFER" else "VIDEO",decoderPass)
      break
     }
-    if(!movie && archive==null && ready && !buffering && video &&
-       freeze.tick(SystemClock.elapsedRealtime(),active,false,freezeProgressToken(frames.toLong(),p.currentPosition))){
+    if(!movie && archive==null &&
+       freeze.tick(SystemClock.elapsedRealtime(),active && ready && !buffering && video,false,freezeProgressToken(frames.toLong(),p.currentPosition))){
      recover(p,id,archive,attempt,software,"VIDEO",decoderPass)
      break
     }

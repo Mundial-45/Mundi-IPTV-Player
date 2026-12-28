@@ -4,6 +4,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RecoveryTest {
+ @Test fun growingBuffer(){
+  val w=BufferProgress(10000L)
+  assertFalse(w.expired(0,true,0))
+  assertFalse(w.expired(9000,true,500))
+  assertFalse(w.expired(11000,true,500))
+  assertTrue(w.expired(19000,true,500))
+  assertFalse(w.expired(20000,false,0))
+  assertFalse(w.expired(21000,true,0))
+  assertFalse(w.expired(30000,true,500))
+  assertFalse(w.expired(39000,true,900))
+  assertTrue(w.expired(41000,true,1250))
+ }
  @Test fun nextLibRecovery(){
   for(code in listOf("VIDEO","AUDIO","BUFFER","LIVE · EOF"))assertTrue(restartDefaultDecoder(NEXTLIB,true,code))
   assertFalse(restartDefaultDecoder(NEXTLIB,true,"DECODING_FAILED"))

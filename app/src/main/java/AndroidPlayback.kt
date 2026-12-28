@@ -38,7 +38,6 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
    val container=FrameLayout(this@androidPlayback).apply{setBackgroundColor(Color.BLACK);keepScreenOn=enabled("keep")}
    val view=VideoView(this@androidPlayback)
    screen=view
-   dialog.resolution={resolutionText(view.videoWidth,view.videoHeight)}
    view.tag="native-playback"
    view.keepScreenOn=enabled("keep")
    view.setZOrderMediaOverlay(false)
@@ -55,6 +54,7 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
    view.setOnLongClickListener{clearBanner();dialog.toggleBar();true}
    var eq:android.media.audiofx.Equalizer?=null
    var media:android.media.MediaPlayer?=null
+   dialog.resolution={media?.let{resolutionText(it.videoWidth,it.videoHeight)}.orEmpty()}
    dialog.toggleBar={
     if(controller.isShowing)controller.hide()
     else menu(quickTitle,listOf(w[6],equalizerTitle,if(dialog.live)quickTitle else w[32])){choice->
