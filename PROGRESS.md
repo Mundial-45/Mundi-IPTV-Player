@@ -431,3 +431,6 @@ Diez secciones con Fuentes primero. Pruebas unitarias y compilación firmada de 
 
 ## 0.1.66 · Ajustes
 Actualizar una lista desde Fuentes. Pruebas unitarias y compilación firmada de ambas ediciones superadas.
+
+## 0.1.67 · Historial y audio
+Pruebas unitarias, compilación firmada y pruebas de barra y retorno de HLS superadas en emuladores Android 8 y 14. Pendiente comprobar las pistas y efectos de audio en dispositivos físicos.

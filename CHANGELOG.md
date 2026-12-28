@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.67 · Historial en la barra y Ajustes al final. Audio y Ecualizador separados en el menú de pulsación larga de OK.
 - 0.1.66 · Actualizar debajo de Eliminar en el menú de cada lista.
 - 0.1.65 · Diez secciones en Ajustes. Se conservan las preferencias y las acciones existentes.
 - 0.1.64 · Fuentes sigue en primer lugar. Sistema pasa al menú principal de Ajustes y contiene Copia de seguridad.

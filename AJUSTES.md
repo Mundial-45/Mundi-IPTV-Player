@@ -1,5 +1,11 @@
 # Guía de ajustes de Mundi IPTV Player
 
+## Barra y sonido en 0.1.67
+
+La barra termina en Ajustes. Historial se puede mostrar u ocultar en **Ajustes → Apariencia → Pantalla de inicio → Módulos habilitados**. Se conserva la preferencia anterior de Recientes.
+
+Durante la reproducción, mantén pulsado OK con la asignación predeterminada. **Audio** selecciona la pista del vídeo. **Ecualizador** modifica el sonido. En VLC, MPV y Android Player los perfiles aplican las bandas de frecuencia para la reproducción actual. Normal desactiva el ajuste. Personalizado usa las bandas configuradas en Ajustes → Reproductor → Audio. Android Player requiere un ecualizador disponible en el dispositivo. El balance y la compresión dependen del procesamiento PCM de Media3.
+
 En **Ajustes → Fuentes**, elige una lista y pulsa **Actualizar** debajo de **Eliminar**. Se muestra el progreso y el resultado de esa lista. Los enlaces directos a un único vídeo o canal no tienen una lista que actualizar.
 
 ## Menú de la versión 0.1.65
@@ -280,7 +286,7 @@ Elige un lector en **Ajustes → Reproductor → Lector interno**. Con **Prioriz
 
 ### Navegación y selección de canal · fase 3
 
-Barra automática, lateral o inferior con 3–8 columnas, acceso a otra aplicación, ayudas, zoom, foco y fondo HTTPS opcional. Al confirmar otro canal se retira la imagen anterior antes de consultar la fuente. Falta validar la transición en un TCL físico.
+Barra automática, lateral o inferior con 3–8 columnas, ayudas, zoom, foco y fondo HTTPS opcional. Al confirmar otro canal se retira la imagen anterior antes de consultar la fuente. Falta validar la transición en un TCL físico.
 
 ### Canales y guía de Directo
 
@@ -345,7 +351,7 @@ En **Ajustes → Guía → Fuentes EPG**, elige el proveedor. También puedes ab
 
 ## Iconos de inicio en 0.1.32
 
-La barra izquierda y la cuadrícula compacta muestran el nombre bajo el icono al mover el foco con el mando. Para recuperar el acceso directo a **Fuentes**, desactivado por defecto, abre **Ajustes → Apariencia → Pantalla de inicio → Módulos habilitados → Fuentes en inicio**. También puedes gestionar tus listas desde **Ajustes → Fuentes**.
+La barra izquierda y la cuadrícula compacta muestran el nombre bajo el icono al mover el foco con el mando. Historial se muestra por defecto, salvo que se haya desactivado en Módulos habilitados. Gestiona las listas desde **Ajustes → Fuentes**.
 
 Se admiten logotipos HTTP y HTTPS sin credenciales en la autoridad de la URL. Utiliza HTTPS cuando esté disponible. HTTP expone la ruta de la imagen a la red y permite alterar la respuesta.
 
