@@ -103,6 +103,13 @@ fun Main.livePanel(history:Boolean=false){
   }
   channels.setOnItemClickListener{_,_,i,_->action(i)}
   channels.requestFocus()
+  val bound=channels.adapter
+  channels.post{
+   if(dialog.isShowing && channels.adapter===bound && !sidebar.hasFocus() && !guide.view.hasFocus()){
+    channels.requestFocus()
+    channels.markFocusVisible()
+   }
+  }
   channels.centerSelection(selected.coerceAtLeast(0))
   channels.markFocusVisible()
  }

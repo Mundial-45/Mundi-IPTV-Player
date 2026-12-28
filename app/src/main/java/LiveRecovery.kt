@@ -6,6 +6,9 @@ import kotlinx.coroutines.*
 internal fun retryDelay(attempt:Int,option:Int)=
  listOf(1000L shl attempt.coerceIn(0,4),500L,1000L,2000L,5000L)[option]
 
+internal fun recoveryWait(engine:Int,live:Boolean,used:Int,option:Int):Long=
+ if(live && engine==NEXTLIB && option==0)0L else retryDelay(used,option)
+
 internal class PositionWatch(start:Long,private val startup:Long,private val stall:Long){
  private var changed=start
  private var last:Long?=null

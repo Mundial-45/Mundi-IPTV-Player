@@ -761,8 +761,9 @@ class Main:Activity() {
     .build()
   )
  }.build()
- private fun mediaSourceFor(link:String,http:HttpDataSource.Factory,extractors:DefaultExtractorsFactory):MediaSource{
+ private fun mediaSourceFor(link:String,http:HttpDataSource.Factory,extractors:DefaultExtractorsFactory,delivery:TsDelivery?):MediaSource{
   val data=DefaultDataSource.Factory(this,http)
+  if(delivery!=null)data.setTransferListener(delivery)
   val item=liveItem(link)
   return if(hlsHint(link)) HlsMediaSource.Factory(data).setAllowChunklessPreparation(true).createMediaSource(item)
   else DefaultMediaSourceFactory(data,extractors).createMediaSource(item)
@@ -1015,6 +1016,7 @@ class Main:Activity() {
     }
     if(wasBrowsing)browse() else full()
     val fallbackAllowed=attempt==0 && !movie && archive==null && profileFallback(engine)!=null
+    val delivery=if(engine==NEXTLIB && liveItem && !hlsHint(link) && link.startsWith("http",true))TsDelivery() else null
     val listener=object:Player.Listener{
      val edge=LiveEdge()
      override fun onIsPlayingChanged(isPlaying:Boolean){
@@ -1094,6 +1096,14 @@ class Main:Activity() {
      }
      override fun onPlaybackStateChanged(state:Int){
       if(player!==p || !sessionActive(session))return
+      if(state==Player.STATE_BUFFERING && started && delivery!=null && p.playWhenReady &&
+         opt("retries")>0 && opt("retryWait")==0 && !triedHls && delivery.starved(p.totalBufferedDuration)){
+       scope.launch{
+        if(player===p && sessionActive(session) && p.playWhenReady && p.playbackState==Player.STATE_BUFFERING &&
+           p.playbackSuppressionReason==Player.PLAYBACK_SUPPRESSION_REASON_NONE && delivery.starved(p.totalBufferedDuration))
+         recover(p,id,null,attempt,preferSoftware,"BUFFER",decoderPass)
+       }
+      }
       if(state==Player.STATE_ENDED && !movie && archive==null && p.playWhenReady){
        recover(p,id,null,attempt,preferSoftware,"LIVE · EOF",decoderPass)
       }
@@ -1118,9 +1128,9 @@ class Main:Activity() {
     p.addListener(listener)
     if(reuse){
      p.stop()
-     p.setMediaSource(mediaSourceFor(link,http,extractors),true)
+     p.setMediaSource(mediaSourceFor(link,http,extractors,delivery),true)
     }else{
-     p.setMediaSource(mediaSourceFor(link,http,extractors))
+     p.setMediaSource(mediaSourceFor(link,http,extractors,delivery))
      if(resume>0)p.seekTo(resume)
     }
     if(!sessionActive(session)){
@@ -1267,7 +1277,7 @@ class Main:Activity() {
   }
   if(!live)message("↻ "+(used+1)+"/"+limit+" · "+reason)
   reconnect=scope.launch{
-   delay(retryDelay(used,opt("retryWait")))
+   delay(recoveryWait(engine,live,used,opt("retryWait")))
    while(live && player===p && readerBusy())delay(250)
    if(player===p && pendingId.isEmpty() && (live || p.playWhenReady)){
     val pos=if(movie || archive!=null)p.currentPosition else null

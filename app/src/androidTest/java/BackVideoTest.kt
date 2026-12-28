@@ -137,7 +137,7 @@ class BackVideoTest {
          if(!touch)a.livePanel()
         }
         if(touch){
-         await("automatic BUFFER retry"){it.notice?.text?.contains("BUFFER")==true}
+         await("automatic BUFFER retry"){it.player!==old}
         }else{
          fun tagged(a:Main,tag:String)=a.liveWindow?.window?.decorView?.findViewWithTag<android.view.View>(tag)
          await("channels focus"){tagged(it,"live-list")?.hasFocus()==true}
@@ -185,9 +185,20 @@ class BackVideoTest {
      }
      await("raw TS initial A/V"){output(it)}
      var initial:Any?=null
-     scenario.onActivity{initial=it.player}
-     await("raw TS blocked"){it.player?.playbackState==androidx.media3.common.Player.STATE_BUFFERING}
+     val stalled=java.util.concurrent.atomic.AtomicLong()
+     scenario.onActivity{
+      initial=it.player
+      it.player!!.addListener(object:androidx.media3.common.Player.Listener{
+       override fun onPlaybackStateChanged(state:Int){
+        if(state==androidx.media3.common.Player.STATE_BUFFERING)stalled.compareAndSet(0L,android.os.SystemClock.elapsedRealtime())
+       }
+      })
+     }
+     await("raw TS blocked"){stalled.get()>0}
      await("raw TS fresh connection and A/V"){it.player!==initial && directReads.get()>=2 && output(it)}
+     val elapsed=android.os.SystemClock.elapsedRealtime()-stalled.get()
+     android.util.Log.i("MundiTest","Direct TS resumed with decoded A/V and position >500ms after ${elapsed}ms")
+     assertTrue("slow TS recovery: $elapsed ms",elapsed<8000)
      scenario.onActivity{it.release()}
     }
    }

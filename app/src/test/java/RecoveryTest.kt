@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RecoveryTest {
+ @Test fun instantTs(){
+  assertTrue(tsStarved(true,100,1200,0))
+  assertFalse(tsStarved(true,100,900,0))
+  assertFalse(tsStarved(true,100,2500,1000))
+  assertFalse(tsStarved(false,100,2500,0))
+  assertEquals(0L,recoveryWait(NEXTLIB,true,2,0))
+  assertEquals(500L,recoveryWait(NEXTLIB,true,2,1))
+  assertEquals(4000L,recoveryWait(0,true,2,0))
+ }
  @Test fun growingBuffer(){
   val w=BufferProgress(10000L)
   assertFalse(w.expired(0,true,0))
