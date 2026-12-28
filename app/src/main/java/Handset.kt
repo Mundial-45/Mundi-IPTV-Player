@@ -47,6 +47,27 @@ class Handset(private val main:Main,private val dialog:ReaderDialog?=null){
   if(down!=null)timer.removeCallbacks(hold)
   down=null
  }
+ // The OK press that opened the toolbar belongs to playback until its key-up.
+ fun toolbarKey(event:KeyEvent,strip:ViewGroup?,dispatch:(KeyEvent)->Boolean):Boolean{
+  val button=buttonIndex(event.keyCode)
+  if(button !in 9..13)return false
+  if(down?.let{buttonIndex(it.keyCode)}==button && fired){
+   if(event.action==ACTION_UP)cancel()
+   return true
+  }
+  cancel()
+  if(strip!=null && button in 10..11){
+   if(event.action==ACTION_DOWN && strip.childCount>0){
+    val index=strip.indexOfChild(strip.focusedChild)
+    val right=event.keyCode==KEYCODE_DPAD_RIGHT
+    val rtl=strip.layoutDirection==View.LAYOUT_DIRECTION_RTL
+    val step=if(right!=rtl)1 else -1
+    val next=if(index<0)0 else (index+step).coerceIn(0,strip.childCount-1)
+    strip.getChildAt(next).requestFocus()
+   }
+  }else dispatch(event)
+  return true
+ }
  fun handle(e:KeyEvent,pass:(KeyEvent)->Boolean):Boolean{
   val i=buttonIndex(e.keyCode)
   if(!active())return false
@@ -246,6 +267,7 @@ class ReaderDialog(private val host:Main,val engine:Int):
   else super.onBackPressed()
  }
  var toggleBar:()->Unit={}
+ var toolbarStrip:ViewGroup?=null
  var toolbarVisible:()->Boolean={false}
  var readerAction:(Int)->Unit={}
  override fun onWindowFocusChanged(focused:Boolean){
@@ -263,7 +285,7 @@ class ReaderDialog(private val host:Main,val engine:Int):
    return true
   }
   if(code==KEYCODE_INFO){if(event.action==ACTION_UP)perform(24);return true}
-  if(toolbarVisible() && buttonIndex(code) in 9..13)return super.dispatchKeyEvent(event)
+  if(toolbarVisible() && keys.toolbarKey(event,toolbarStrip){super.dispatchKeyEvent(it)})return true
   if(code in KEYCODE_0..KEYCODE_9 && !host.enabled("systemDigits")){
    if(event.action==ACTION_DOWN)host.dispatchKeyEvent(event)
    return true

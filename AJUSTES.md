@@ -1,5 +1,9 @@
 # Guía de ajustes de Mundi IPTV Player
 
+## Mando en la versión 0.1.68
+
+Mantén OK para abrir la barra horizontal. Izquierda y derecha mueven el foco entre sus botones y se detienen en los extremos. OK activa la selección. Atrás cierra la barra y recupera las asignaciones del mando. Android Player conserva su menú vertical con arriba y abajo.
+
 ## Barra y sonido en 0.1.67
 
 La barra termina en Ajustes. Historial se puede mostrar u ocultar en **Ajustes → Apariencia → Pantalla de inicio → Módulos habilitados**. Se conserva la preferencia anterior de Recientes.
