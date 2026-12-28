@@ -45,6 +45,7 @@ class Main:Activity() {
  var pendingZap:Job?=null
  var pendingId=""
  lateinit var video:PlayerView
+ private lateinit var channelCurtain:View
  lateinit var panel:LinearLayout
  var wallpaperImage:android.graphics.Bitmap?=null
  lateinit var tabs:ViewGroup
@@ -238,6 +239,15 @@ class Main:Activity() {
   video=layoutInflater.inflate(R.layout.live_player,null) as PlayerView
   video.setKeepContentOnPlayerReset(false)
   video.setShutterBackgroundColor(Color.BLACK)
+  // Cover the SurfaceView before the channel list closes, even during the DB lookup.
+  channelCurtain=View(this).apply{
+   setBackgroundColor(Color.BLACK)
+   visibility=View.GONE
+   importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+  }
+  val output=requireNotNull(video.videoSurfaceView)
+  val content=output.parent as ViewGroup
+  content.addView(channelCurtain,content.indexOfChild(output)+1,ViewGroup.LayoutParams(-1,-1))
   video.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
   video.videoSurfaceView?.addOnLayoutChangeListener{_,_,_,_,_,_,_,_,_->pictureEffects()}
   video.useController=false
@@ -833,6 +843,7 @@ class Main:Activity() {
   }
   clearNotice()
   if(id!=current && !previewOnly){
+   channelCurtain.visibility=View.VISIBLE
    clearBanner()
    alternative?.window?.apply{
     setWindowAnimations(0)
@@ -892,6 +903,7 @@ class Main:Activity() {
       return@launch
     }
     if(engine==activeReader && attempt==0 && id==current && player!=null && video.player===player && !inArchive && archive==null && player?.playerError==null && player?.playbackState==Player.STATE_READY){
+     channelCurtain.visibility=View.GONE
      full()
      if(!movie)channelBanner(video.parent as FrameLayout,id)
      player?.play()
@@ -1033,6 +1045,7 @@ class Main:Activity() {
      }
      override fun onRenderedFirstFrame(){
       if(player!==p || !sessionActive(session))return
+      channelCurtain.visibility=View.GONE
       firstFrameRendered=true
       firstFrameJob?.cancel()
       firstFrameJob=null
