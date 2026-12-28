@@ -32,15 +32,14 @@ private val pagesCache=LangCache{buildMap<String,Page>{
  page("provider","Ajustes de proveedor|Provider settings|Réglages du fournisseur|إعدادات المزود","hideSD preferHD hideDelayed hideEvents !removeAffix !renameAffix fileLimit syncChannels !refresh")
  page("backup","Copia de seguridad|Backup and restore|Sauvegarde et restauration|النسخ والاستعادة","#46 #47")
  page("system","Sistema|System|Système|النظام","@backup @remote !language navBar confirm !update #52 !info !resetAll")
- page("home","Pantalla de inicio|Home screen|Écran d’accueil|الشاشة الرئيسية","navPosition columnsHome hints !shortcut @modules start #33 showIp portrait")
- page("modules","Módulos habilitados|Enabled modules|Modules actifs|الوحدات النشطة","moduleLive moduleGuide moduleVod moduleFav moduleRecent moduleResume moduleSources")
+ page("home","Pantalla de inicio|Home screen|Écran d’accueil|الشاشة الرئيسية","navPosition columnsHome hints @modules start #33 showIp portrait")
+ page("modules","Módulos habilitados|Enabled modules|Modules actifs|الوحدات النشطة","moduleLive moduleGuide moduleVod moduleFav moduleRecent moduleResume")
  page("privacy","Perfiles y privacidad|Profiles and privacy|Profils et confidentialité|الملفات والخصوصية","#48 !parent adult history !recent !resume")
 }}
 val pages get()=pagesCache.get()
 private val actionsCache=LangCache{mapOf(
  "resetAll" to tr("Restablecer ajustes del perfil|Reset profile settings|Réinitialiser les paramètres du profil|إعادة ضبط إعدادات الملف"),
  "folder" to tr("Elegir carpeta de logotipos|Choose logo folder|Choisir le dossier de logos|اختيار مجلد الشعارات"),
- "shortcut" to tr("Acceso a otra aplicación|App shortcut|Raccourci application|اختصار تطبيق"),
  "language" to tr("Idioma de la aplicación|App language|Langue de l’application|لغة التطبيق"),
  "resetRemote" to tr("Restablecer mando|Reset remote|Réinitialiser la télécommande|إعادة ضبط التحكم"),
  "wallpaper" to tr("Imagen de fondo|Wallpaper|Image de fond|صورة الخلفية"),
@@ -110,7 +109,6 @@ private fun Main.action(key:String,back:()->Unit){
    }.setNegativeButton(android.R.string.cancel,null).setOnDismissListener{back()}.show()
   "resetAll"->resetPreferences(back)
   "folder"->pickLogoTree()
-  "shortcut"->selectShortcut(back)
   "language"->chooseLanguage(back)
   "wallpaper"->chooseBackground(back)
   "removeAffix","renameAffix","agent"->editValue(key,back)

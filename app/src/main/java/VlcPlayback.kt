@@ -127,6 +127,16 @@ fun Main.vlcPlayback(id:String,attempt:Int=0){
     val scales=VLC.ScaleType.values()
     menu(w[36],scales.map{it.name.removePrefix("SURFACE_")}){if(!closed)p.videoScale=scales[it]}
    })
+   strip.addView(tab(equalizerTitle){
+    readerEq(dialog){tone->
+     check(liveSession())
+     val eq=if(tone==presets.first())null else VLC.Equalizer.create().apply{
+      check(setPreAmp(tone.headroom().toFloat()))
+      for(i in 0 until VLC.Equalizer.getBandCount())check(setAmp(i,tone.gainAt(VLC.Equalizer.getBandFrequency(i)).toFloat()))
+     }
+     check(p.setEqualizer(eq))
+    }
+   })
    strip.addView(tab(engineTitle){chooseEngine(id)})
    strip.addView(tab("×"){dialog.dismiss()})
    fun toolbar(){

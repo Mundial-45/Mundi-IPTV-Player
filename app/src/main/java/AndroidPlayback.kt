@@ -50,9 +50,42 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
    val controller=MediaController(this@androidPlayback)
    controller.setAnchorView(view)
    controller.setMediaPlayer(view)
-   view.setOnClickListener{if(details[3]=="1")dialog.toggleBar() else livePanel()}
+   view.setOnClickListener{if(details[3]=="1"){if(controller.isShowing)controller.hide() else controller.show()} else livePanel()}
    view.setOnLongClickListener{clearBanner();dialog.toggleBar();true}
-   dialog.toggleBar={if(dialog.live)dialog.perform(35) else if(controller.isShowing)controller.hide() else controller.show()}
+   var eq:android.media.audiofx.Equalizer?=null
+   var media:android.media.MediaPlayer?=null
+   dialog.toggleBar={
+    if(controller.isShowing)controller.hide()
+    else menu(quickTitle,listOf(w[6],equalizerTitle,if(dialog.live)quickTitle else w[32])){choice->
+     if(liveSession() && alternative===dialog && dialog.isShowing){
+      if(choice==0){
+       val p=media
+       val tracks=runCatching{p?.trackInfo?.withIndex()?.filter{it.value.trackType==android.media.MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_AUDIO}}.getOrNull()
+       if(p==null || tracks.isNullOrEmpty())message(w[41])
+       else menu(w[6],tracks.mapIndexed{i,t->"${i+1} · ${t.value.language}"}){i->
+        if(liveSession() && alternative===dialog)runCatching{p.selectTrack(tracks[i].index)}.onFailure{message(w[22])}
+       }
+      }else if(choice==1)readerEq(dialog){tone->
+       check(liveSession())
+       if(tone==presets.first()){
+        eq?.release()
+        eq=null
+       }else{
+        val sessionId=requireNotNull(media).audioSessionId
+        check(sessionId>0)
+        val effect=eq?:android.media.audiofx.Equalizer(0,sessionId).also{eq=it}
+        val range=effect.bandLevelRange
+        for(i in 0 until effect.numberOfBands.toInt()){
+         val band=i.toShort()
+         val gain=tone.gainAt(effect.getCenterFreq(band)/1000f)
+         effect.setBandLevel(band,(gain*100).coerceIn(range[0].toInt(),range[1].toInt()).toShort())
+        }
+        check(effect.setEnabled(true)==0)
+       }
+      }else if(dialog.live)dialog.perform(35) else controller.show()
+     }
+    }
+   }
    dialog.toolbarVisible={controller.isShowing}
    dialog.readerAction={action->
     if(liveSession()) when(action){
@@ -74,6 +107,9 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
    fun closeNative(){
     if(closed)return
     closed=true
+    runCatching{eq?.release()}
+    eq=null
+    media=null
     controller.hide()
     runCatching{view.stopPlayback()}
     view.visibility=View.GONE
@@ -88,6 +124,7 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
    }
    view.setOnPreparedListener{
     if(!liveSession() || alternative!==dialog || !dialog.isShowing)return@setOnPreparedListener
+    media=it
     recovery?.ready()
     if(live)channelBanner(container,id)
     spinner.visibility=View.GONE

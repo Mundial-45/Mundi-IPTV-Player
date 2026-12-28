@@ -282,21 +282,14 @@ class Main:Activity() {
    override fun onItemSelected(parent:AdapterView<*>?,v:View?,position:Int,id:Long){updateGuide(position);previewOnFocus(position)}
    override fun onNothingSelected(parent:AdapterView<*>?)=Unit
   }
-  val extra=listOf(5,3,42,6,32,17,33,44,46,47,48,50,52)
-  tabs.addView(tab("☰"){
-   menu("Mundi",listOf(settingsTitle,parentTitle)+extra.map{w[it]}){n->
-    when(n){0->settings();1->parental();else->navigate(extra[n-2])}
-   }
-  })
   tabs.addView(tab(w[0]){select(0)})
   tabs.addView(tab("★ "+w[2]){select(2)})
   tabs.addView(tab("▦ "+w[7]){timetable()})
   tabs.addView(tab(w[1]){select(1)})
   tabs.addView(tab(w[4]){navigate(4)})
-  tabs.addView(tab(w[5]){navigate(5)})
-  tabs.addView(tab("⚙ "+settingsTitle){settings()})
   tabs.addView(tab(w[3]){select(3)})
   tabs.addView(tab(w[42]){select(42)})
+  tabs.addView(tab("⚙ "+settingsTitle){settings()})
   if(wide){
    for(i in 0 until tabs.childCount){
     val cell=tabs.getChildAt(i) as TextView
