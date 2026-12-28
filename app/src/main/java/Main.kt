@@ -974,7 +974,7 @@ class Main:Activity() {
       })
      }
      val step=seekSteps[opt("step")]*1000L
-     val plan=loadPlan(liveItem,fast,engine,buffer,low)
+     val plan=loadPlan(liveItem,fast,engine,buffer,low,quickTune=delivery!=null && attempt==0 && decoderPass==0 && !retryingChannel)
      val load=DefaultLoadControl.Builder()
       .setBufferDurationsMs(plan.minBufferMs,plan.maxBufferMs,plan.bufferForPlaybackMs,plan.bufferForPlaybackAfterRebufferMs)
       .setTargetBufferBytes(plan.targetBufferBytes)
