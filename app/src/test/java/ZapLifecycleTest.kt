@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ZapLifecycleTest {
+ @Test fun onlyHealthyNextLibZapsKeepTheOutput(){
+  assertTrue(keepNextLibOutput(NEXTLIB,NEXTLIB,true,true,true,0,0,true))
+  assertFalse(keepNextLibOutput(FAST,NEXTLIB,true,true,true,0,0,true))
+  assertFalse(keepNextLibOutput(NEXTLIB,NEXTLIB,true,true,true,1,0,true))
+  assertFalse(keepNextLibOutput(NEXTLIB,NEXTLIB,true,true,true,0,1,true))
+  assertFalse(keepNextLibOutput(NEXTLIB,NEXTLIB,true,true,true,0,0,false))
+  assertFalse(keepNextLibOutput(NEXTLIB,NEXTLIB,true,false,true,0,0,true))
+  assertFalse(keepNextLibOutput(NEXTLIB,NEXTLIB,true,true,false,0,0,true))
+ }
  @Test fun liveZapNeverReusesPreviousPlayer(){
   val key=PlayerReuseKey(FAST,false,false,false,false,true,0,0,1,false,false,true,false)
   assertFalse(canReuseLivePlayer(key,key,0,true,false))

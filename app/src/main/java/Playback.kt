@@ -236,3 +236,9 @@ internal class BufferProgress(private val timeout:Long){
   return now-changed>=timeout || now-started>=timeout*2
  }
 }
+
+// Retain only the TV output. Each channel still gets a fresh decoder and HTTP call.
+internal fun keepNextLibOutput(previous:Int,next:Int,changed:Boolean,live:Boolean,
+ playingVideo:Boolean,attempt:Int,decoderPass:Int,validSurface:Boolean)=
+ previous==NEXTLIB && next==NEXTLIB && changed && live && playingVideo &&
+ attempt==0 && decoderPass==0 && validSurface
