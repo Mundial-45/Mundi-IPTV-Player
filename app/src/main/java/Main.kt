@@ -1332,6 +1332,15 @@ class Main:Activity() {
  }
  override fun onBackPressed(){
   if(playerBarVisible){hidePlayerBar();return}
+  if(panel.visibility==View.INVISIBLE){
+   val reader=alternative as? ReaderDialog
+   if(reader!=null)reader.onBackPressed()
+   else{
+    playbackJob?.cancel()
+    browse()
+   }
+   return
+  }
   if(backToGroups())return
   if(panel.visibility==View.GONE){
     when(opt("backMode")){
@@ -1360,7 +1369,7 @@ class Main:Activity() {
    if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0){
     consumingBack=false
     if(panel.visibility==View.GONE && !playerBarVisible && handset.handle(event){super.dispatchKeyEvent(it)})return true
-    if(panel.visibility==View.GONE || playerBarVisible){
+    if(panel.visibility!=View.VISIBLE || playerBarVisible){
      consumingBack=true
      onBackPressed()
     }else consumingBack=backToGroups()

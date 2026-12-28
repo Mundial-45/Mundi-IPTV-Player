@@ -87,6 +87,27 @@ class SidebarTest {
      settle()
      scenario.onActivity{centered(it.list);assertTrue(it.catalogInside)}
     }
+    for(engine in listOf(2,MPV)){
+     scenario.onActivity{m->
+      m.switchingReader()
+      val dialog=ReaderDialog(m,engine)
+      m.alternative=dialog
+      var detached=false
+      dialog.beforeSwitch={
+       assertTrue(dialog.isShowing)
+       detached=true
+       dialog.dismiss()
+       m.alternative=null
+       m.browse()
+      }
+      dialog.show()
+      dialog.onBackPressed()
+      assertTrue(detached)
+      assertTrue(m.panel.isShown)
+      assertFalse(m.isFinishing)
+     }
+     settle()
+    }
     scenario.recreate()
     checkTabs()
    }
