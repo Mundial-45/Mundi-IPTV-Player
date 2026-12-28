@@ -1,5 +1,14 @@
 # Guía de ajustes de Mundi IPTV Player
 
+## Navegación y ajustes en 0.1.62
+
+Con el comportamiento predeterminado, Atrás cierra primero los controles si están abiertos. Desde el vídeo vuelve a la lista y desde los canales agrupados vuelve a categorías.
+
+- **Ajustes de listas** contiene los tamaños de canal y categoría y la anchura de tarjetas. En **Descripción del elemento** se elige si mostrar el programa actual y el siguiente.
+- **Reproductor** permite elegir el lector. En **Red** están los búferes de directo y VOD.
+- **Interfaz del reproductor → Reloj durante el vídeo** agrupa el formato, la posición y el tamaño del reloj.
+- **Ajustes avanzados → Pantalla principal → Módulos habilitados** permite ocultar accesos del inicio.
+
 ## Logotipos en 0.1.58
 
 En **Ajustes → Ajustes de listas → Canales → Logos de GitHub · Mundi** selecciona **Prioritario** para ver primero los retratos y las imágenes de Mundi. **Solo si falta el logo** mantiene las fuentes anteriores en primer lugar. **Desactivado** excluye GitHub. Las opciones de logotipos desactivados y solo carpeta se respetan.
