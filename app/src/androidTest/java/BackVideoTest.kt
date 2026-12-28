@@ -21,6 +21,7 @@ class BackVideoTest {
    val z=line("Zeta","Z","moving.m3u8")
    val a=line("Alpha","Z","alt.m3u8")
    val b=line("Beta","A","b.ts")
+   val directReads=java.util.concurrent.atomic.AtomicInteger()
    val playlistReads=java.util.concurrent.atomic.AtomicInteger()
    val blockSegment=java.util.concurrent.atomic.AtomicBoolean(false)
    val failOnce=java.util.concurrent.atomic.AtomicBoolean(false)
@@ -33,6 +34,20 @@ class BackVideoTest {
        val reader=it.getInputStream().bufferedReader()
        val path=reader.readLine()?.substringAfter("GET /")?.substringBefore(' ')?:return@use
        while(!reader.readLine().isNullOrEmpty())Unit
+       if(path=="b.ts"){
+        // Raw MPEG-TS, no playlist or content length. Keep the failed socket
+        // open past the client timeout, serving the same URL on a new socket.
+        val first=directReads.incrementAndGet()==1
+        val stream=it.getOutputStream()
+        stream.write("HTTP/1.1 200 OK\r\nContent-Type: video/mp2t\r\nConnection: close\r\n\r\n".toByteArray())
+        for(n in 0..3){
+         stream.write(assets.getValue("moving$n.ts"))
+         stream.flush()
+         if(first && n==1)Thread.sleep(30000)
+        }
+        Thread.sleep(8000)
+        return@use
+       }
        if(path.substringBefore('?').endsWith(".m3u8"))playlistReads.incrementAndGet()
        if(path=="moving2.ts" && blockSegment.compareAndSet(true,false))Thread.sleep(25000)
        val bytes=if(path=="moving.m3u8" && failOnce.compareAndSet(true,false))"Invalid playlist".toByteArray() else if(path=="list")order.get().toByteArray() else assets[if(path=="alt.m3u8")"moving.m3u8" else path.substringBefore('?')]?:return@use
@@ -155,6 +170,25 @@ class BackVideoTest {
        scenario.onActivity{assertTrue(it.list.isShown);it.release()}
       }
      }
+     val direct=db.rows("SELECT id FROM media WHERE title='Beta'").single().first()
+     scenario.onActivity{m->
+      m.prefs.edit().putInt("opt.stall",0).putInt("opt.retries",2).apply()
+      m.play(direct,forcedEngine=NEXTLIB)
+     }
+     fun output(m:Main):Boolean{
+      val p=m.player?:return false
+      p.videoDecoderCounters?.ensureUpdated()
+      p.audioDecoderCounters?.ensureUpdated()
+      return m.current==direct && m.activeReader==NEXTLIB && p.isPlaying && p.currentPosition>500 &&
+       (p.videoDecoderCounters?.renderedOutputBufferCount?:0)>5 &&
+       (p.audioDecoderCounters?.renderedOutputBufferCount?:0)>5
+     }
+     await("raw TS initial A/V"){output(it)}
+     var initial:Any?=null
+     scenario.onActivity{initial=it.player}
+     await("raw TS blocked"){it.player?.playbackState==androidx.media3.common.Player.STATE_BUFFERING}
+     await("raw TS fresh connection and A/V"){it.player!==initial && directReads.get()>=2 && output(it)}
+     scenario.onActivity{it.release()}
     }
    }
   }
