@@ -208,7 +208,6 @@ private val optionsCache=LangCache{buildList {
  addOption(0,"noCountry","Quitar prefijo de país|Remove country prefix|Retirer le préfixe du pays|إزالة بادئة البلد",toggle,0)
  addOption(0,"description","Mostrar descripción|Show description|Afficher la description|عرض الوصف",toggle,1)
  addOption(0,"upcoming","Próximos programas|Upcoming shows|Programmes suivants|البرامج التالية",listOf("1","2","3","4"),0)
- addOption(0,"larger","Tamaño del nombre del canal|Channel name size|Taille du nom de chaîne|حجم اسم القناة",listOf(off,auto,"L"),1)
  addOption(0,"cyclic","Categorías cíclicas|Cyclic categories|Catégories en boucle|التنقل الدائري",toggle,0)
  addOption(0,"pageKeys","Izquierda y derecha por páginas|Left and right page scrolling|Gauche et droite par page|تصفح الصفحات",toggle,0)
  addOption(0,"preview","Vista previa de vídeo|Video preview|Aperçu vidéo|معاينة الفيديو",toggle,1)
