@@ -40,6 +40,7 @@ class Main:Activity() {
  var previewJob:Job?=null
  var listening=false
  lateinit var clockView:TextClock
+ internal lateinit var levelNotice:LevelNotice
  var volumePercent=100
  var muted=false
  var pendingZap:Job?=null
@@ -277,6 +278,7 @@ class Main:Activity() {
   }
   root.addView(qualityView,FrameLayout.LayoutParams(-2,-2))
   root.addView(clockView,FrameLayout.LayoutParams(-2,-2))
+  levelNotice=LevelNotice(this,root)
   status=TextView(this).apply{textSize=18f;setTextColor(mint);text="◉   Mundi IPTV Player"}
   panel.addView(status)
   val wide=leftBar()
@@ -1226,6 +1228,7 @@ class Main:Activity() {
    val check=FrameWatch(listOf(10,20,30,60)[opt("stall")],(LIVE_FREEZE_MS/LIVE_FREEZE_TICK_MS).toInt())
    val freeze=FreezeWatch()
    val audioWatch=FreezeWatch(12000L)
+   val gainGate=GainNoticeGate()
    val loading=BufferProgress(listOf(10L,20L,30L,60L)[opt("stall")]*1000L)
    val nextLive=activeReader==NEXTLIB && !movie && archive==null
    var hadAudio=false
@@ -1234,6 +1237,9 @@ class Main:Activity() {
     if(player!==p || !sessionActive(session))break
     ticks++
     if(ticks%2==0)showQuality()
+    val gain=activeDsp?.reportedGain?:0.0
+    val visible=panel.visibility==View.GONE && gain>0 && p.isPlaying && p.volume>0f && !readerBusy() && enabled("levelNotice")
+    gainGate.read(if(visible)gain else 0.0,SystemClock.elapsedRealtime())?.let{levelNotice.show(it)}
     val buffering=p.playbackState==Player.STATE_BUFFERING
     if(p.playbackState==Player.STATE_READY)ready=true
     if(nextLive){
@@ -1332,6 +1338,7 @@ class Main:Activity() {
  }
  @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
  fun release(keepOutput:Boolean=false){
+  levelNotice.clear()
   barJob?.cancel()
   barZoom=1f
   systemPlayback.close()

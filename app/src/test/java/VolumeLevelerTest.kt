@@ -5,6 +5,17 @@ import org.junit.Test
 import kotlin.math.abs
 
 class VolumeLevelerTest {
+ @Test fun noticeConfirmsAndThrottles(){
+  val gate=GainNoticeGate()
+  assertNull(gate.read(2.0,1000))
+  assertEquals(6,gate.read(2.0,2000))
+  assertNull(gate.read(2.0,3000))
+  assertNull(gate.read(.5,4000))
+  assertNull(gate.read(.5,5000))
+  assertEquals(-6,gate.read(.5,10000))
+  assertNull(gate.read(0.0,11000))
+  assertNull(gate.read(1.0,12000))
+ }
  @Test fun convergesAndLimits(){
   for(rate in listOf(44100,48000)){
    val level=VolumeLeveler(rate)

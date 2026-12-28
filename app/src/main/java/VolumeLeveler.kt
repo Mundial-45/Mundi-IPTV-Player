@@ -6,6 +6,8 @@ import kotlin.math.*
 internal class VolumeLeveler(rate:Int){
  private val block=max(1,rate/50)
  private val recovery=1-exp(-1.0/(max(1,rate)*.12))
+ @Volatile var reportedGain=0.0
+  private set
  private var energy=0.0
  private var count=0
  private var current=1.0
@@ -22,6 +24,7 @@ internal class VolumeLeveler(rate:Int){
   current+=step
   if(++count==block){
    val rms=sqrt(energy/block)
+   reportedGain=if(automatic && rms>=165)current else 0.0
    // Below -46 dBFS, decay toward unity rather than raising background noise.
    val desired=if(!automatic || rms<165)1.0 else (4100.0/rms).coerceIn(.20,3.98)
    val speed=when{

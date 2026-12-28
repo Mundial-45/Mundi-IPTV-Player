@@ -54,7 +54,8 @@ class Dsp(val live:Boolean=false):BaseAudioProcessor() {
  @Volatile var automatic=false
  @Volatile var trimDb=0
  @Volatile var pcmAvailable=false
- private var level:VolumeLeveler?=null
+ @Volatile private var level:VolumeLeveler?=null
+ val reportedGain get()=if(automatic)level?.reportedGain?:0.0 else 0.0
  @Volatile var tone=presets.first()
  private var voice:Voice?=null
  override fun onConfigure(input:AudioFormat):AudioFormat {

@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.74 · Aviso breve y opcional del nivelador arriba a la izquierda durante el directo.
 - 0.1.73 · Reloj en vídeo sin fondo, con números en negrita y sombra suave.
 - 0.1.72 · Nivelador de volumen opcional en directo PCM y ajuste por canal de −12 a +12 dB con OK largo. Limpieza del instalador tras actualizar.
 - 0.1.71 · NextLib conserva la superficie de vídeo y evita restablecer la frecuencia de pantalla entre canales en reproducción normal. Mantiene el reinicio completo en caso de error. Al elegir otro canal se oculta la imagen anterior desde la selección hasta el primer fotograma nuevo.
