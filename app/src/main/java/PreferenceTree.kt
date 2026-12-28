@@ -6,7 +6,7 @@ import kotlinx.coroutines.*
 data class Page(val title:String,val rows:List<String>)
 private val pagesCache=LangCache{buildMap<String,Page>{
  fun page(id:String,title:String,rows:String){put(id,Page(tr(title),rows.split(" ")))}
- page("root",settingsTitle,"#5 @style @lists @interface @player @media @guide @advanced !info")
+ page("root",settingsTitle,"#5 @style @lists @interface @player @media @guide @advanced @system !info")
  page("style","Estilo visual|Visual style|Style visuel|النمط المرئي","!language !wallpaper theme #44 shadow focusLight catalogZoom bold textColor accent animation opacity inset density")
  page("lists","Ajustes de listas|List settings|Réglages des listes|إعدادات القوائم","preview focusPreview previewReader channelText categoryText cardWidth @description adult @categories @layout @sort @channels pageKeys")
  page("description","Descripción del elemento|Item description|Description de l’élément|وصف العنصر","description upcoming now next groups sources")
@@ -26,11 +26,11 @@ private val pagesCache=LangCache{buildMap<String,Page>{
  page("scale","Escala de vídeo|Video scale|Échelle vidéo|حجم الفيديو","aspect scale forceWide autoCrop cropLines grain !phone")
  page("media","Mediateca|Media library|Médiathèque|مكتبة الوسائط","syncLibrary resume askResume speed step previewSound")
  page("guide",words[7],"!epgSources #50 syncGuide !reload !last missing retention days pastGuide nextGuide timeSlots guidePreview guideOpacity shift window !clear")
- page("advanced","Ajustes avanzados|Extended settings|Réglages avancés|إعدادات متقدمة","#48 @manage @provider #33 !parent @backup pipHome @system @home @privacy !update #52")
+ page("advanced","Ajustes avanzados|Extended settings|Réglages avancés|إعدادات متقدمة","#48 @manage @provider #33 !parent pipHome @home @privacy !update #52")
  page("manage","Gestionar canales|Manage channels|Gérer les chaînes|إدارة القنوات","#17 !unused")
  page("provider","Ajustes de proveedor|Provider settings|Réglages du fournisseur|إعدادات المزود","hideSD preferHD hideDelayed hideEvents !removeAffix !renameAffix fileLimit syncChannels !refresh")
- page("backup","Copia y restauración|Backup and restore|Sauvegarde et restauration|النسخ والاستعادة","#46 #47")
- page("system","Sistema|System|Système|النظام","navBar !agent !resetAll")
+ page("backup","Copia de seguridad|Backup and restore|Sauvegarde et restauration|النسخ والاستعادة","#46 #47")
+ page("system","Sistema|System|Système|النظام","@backup navBar !agent !resetAll")
  page("home","Pantalla principal|Main screen|Écran principal|الرئيسية","navPosition columnsHome hints !shortcut @modules start showIp portrait")
  page("modules","Módulos habilitados|Enabled modules|Modules actifs|الوحدات النشطة","moduleLive moduleGuide moduleVod moduleFav moduleRecent moduleResume moduleSources")
  page("privacy",sections[5],"history confirm !recent !resume")

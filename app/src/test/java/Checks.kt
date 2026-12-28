@@ -186,6 +186,13 @@ class PreferenceChecks{
   playlist("#EXTM3U\n#EXTINF:-1,Demo\n$link".reader(),"https://example.invalid/list"){entries.add(it)}
   assertEquals(link,entries.single().url)
  }
+ @Test fun sourcesFirstAndBackupInSystem(){
+  val root=pages.getValue("root").rows
+  assertEquals("#5",root.first())
+  assertTrue("@system" in root)
+  assertTrue("@backup" in pages.getValue("system").rows)
+  assertEquals(listOf("#46","#47"),pages.getValue("backup").rows)
+ }
  @Test fun allSettingsReachable(){
   val rows=mutableSetOf<String>()
   val reached=mutableSetOf<String>()
