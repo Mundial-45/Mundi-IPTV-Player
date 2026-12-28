@@ -410,3 +410,6 @@ El marco de logotipo pasa a un rectángulo `#AEB8C4` de 56×30 dp, radio 6 dp, b
 - Exportación y restauración implementadas. Los datos de proveedores se vuelven a cifrar al importarlos. No se exportan el PIN ni las claves de Android Keystore.
 - [Prueba en emulador Android 8, API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52178709373) superada. Se recuperaron ajustes, listado almacenado, favoritos, guía, posición, fondo y bloqueos. Una copia truncada no sustituyó los datos actuales.
 - Validación pendiente en TCL físico y con distintos selectores de archivos. Los permisos locales deben otorgarse en el dispositivo de destino.
+
+## 0.1.61 · Navegación
+Se aplican los módulos antes de mostrar la barra. Se centra la selección al volver a la lista si hay espacio suficiente. [Prueba de navegación en emulador API 26](https://github.com/Mundial-45/Mundi-IPTV-Player/actions/runs/52262645802) superada. Pendiente en TCL físico.

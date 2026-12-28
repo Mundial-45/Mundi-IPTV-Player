@@ -53,6 +53,9 @@ class Main:Activity() {
  internal lateinit var catalogGuide:LiveGuide
  private var returningToGroup=false
  internal var catalogInside=false
+ internal var rememberedChannel:String?=null
+ internal var rememberedGroup:Shelf?=null
+ internal var rememberedPage=0
  internal var playerBar:View?=null
  internal var playerBarVisible=false
  internal var autoTuneJob:Job?=null
@@ -82,7 +85,7 @@ class Main:Activity() {
  internal fun focusGroup(){
   val index=(0 until rail.count).firstOrNull{rail.getItemAtPosition(it)==selectedShelf}?:0
   rail.requestFocus()
-  rail.setSelection(index)
+  rail.centerSelection(index)
   rail.markFocusVisible()
  }
  lateinit var rail:ListView
@@ -302,6 +305,7 @@ class Main:Activity() {
    }
   }
   finishTabs()
+  updateModules()
   list.setOnItemClickListener{_,_,i,_->if(i<items.size) play(items[i][0]) else turn(i)}
   list.setOnItemLongClickListener{_,_,i,_->if(i<items.size) context(items[i]);true}
   setContentView(root)
@@ -371,6 +375,7 @@ class Main:Activity() {
  fun select(m:Int){if(mode!=m)selectedShelf=null;catalogInside=false;mode=m;page=0;refresh()}
  fun turn(i:Int){page+=if(i==items.size && page>0)-1 else 1;refresh()}
  fun refresh(){
+  updateModules()
   logos.noteGuideStamp(prefs.getLong("xmlStamp",0L))
   fetching?.cancel()
   val pane=if(panel.isShown)catalogPane() else NavPane.CHANNELS
@@ -381,6 +386,11 @@ class Main:Activity() {
    showShelves(shelves)
    val grouped=groupedCatalog(mode,flat,shelves.size)
    if(categoriesOnly(grouped,catalogInside)){
+    if(list.visibility==View.VISIBLE && items.isNotEmpty() && pane==NavPane.CHANNELS){
+     rememberedChannel=items.getOrNull(list.selectedItemPosition)?.firstOrNull()
+     rememberedGroup=selectedShelf
+     rememberedPage=page
+    }
     items=emptyList()
     list.adapter=null
     list.visibility=View.GONE
@@ -418,7 +428,6 @@ class Main:Activity() {
    val spaced=enabled("gap")
    rail.dividerHeight=dp(if(spaced)5 else 3)
    list.horizontalSpacing=if(spaced)dp(6) else 0
-   updateModules()
    val size=shelfSizes[opt("page")]
    val now=guideTime()
    val order=if(mode==3 || mode==42)"seen DESC" else (if(enabled("favFirst"))"fav DESC," else "")+"CASE WHEN s.alphabetic=1 THEN m.title END COLLATE NOCASE,"+sortOrder(opt("sort"))
@@ -459,7 +468,7 @@ class Main:Activity() {
    status.setPadding(0,0,0,dp(8))
    status.text="◉  Mundi  $localIp /   "+w[mode]+"   ·   "+if(labels.isEmpty())w[41] else
     (shelf?.name?.plus("   ") ?: "")+if(page>0 || data.size>size)"  "+(page+1) else ""
-   val focusId=itemsBefore.getOrNull(list.selectedItemPosition)?.firstOrNull()?:current
+   val focusId=itemsBefore.getOrNull(list.selectedItemPosition)?.firstOrNull()?:rememberedChannel?.takeIf{catalogInside && shelf==rememberedGroup}?:current
    list.verticalSpacing=dp(if(spaced && !compact)5 else 3)
    list.adapter=object:ArrayAdapter<String>(this@Main,android.R.layout.simple_list_item_1,labels){
     override fun getView(i:Int,v:View?,parent:ViewGroup):View{
@@ -481,7 +490,7 @@ class Main:Activity() {
    applyCatalogCardWidths()
    if(items.isNotEmpty() && panel.isShown){
     val restored=items.indexOfFirst{it[0]==focusId}
-    if(restored>=0)list.setSelection(restored)
+    if(restored>=0)list.centerSelection(restored)
     val paneNow=catalogPane()
     val restore=when{
      catalogInside && pane==NavPane.CATEGORIES->NavPane.CHANNELS
@@ -693,6 +702,7 @@ class Main:Activity() {
   overlay()
   video.blockDpadFocus()
   restoreCatalogFocus(if(!catalogInside && rail.isShown)NavPane.CATEGORIES else NavPane.CHANNELS)
+  if(list.isShown)list.centerSelection(items.indexOfFirst{it[0]==current})
  }
  var playbackJob:Job?=null
  var playSession=0L

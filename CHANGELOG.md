@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.61 · Respeta los botones ocultos desde el arranque y centra el grupo o canal al volver a la lista.
 - 0.1.60 · Copia sin contraseña de todos los perfiles, ajustes, listas y guía. Se verifica el archivo después de escribirlo y se mantiene la lectura de copias cifradas anteriores.
 - 0.1.58 · Retratos de recitadores, logotipos internacionales y ajuste proporcional sin placa gris ni márgenes transparentes.
 - 0.1.57 · Las filas con ### se conservan en la lista sin logotipo. Si 0.1.56 ya las descartó al importar, actualiza la fuente.

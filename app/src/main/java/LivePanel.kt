@@ -100,7 +100,7 @@ fun Main.livePanel(history:Boolean=false){
   }
   channels.setOnItemClickListener{_,_,i,_->action(i)}
   channels.requestFocus()
-  channels.setSelection(selected.coerceAtLeast(0))
+  channels.centerSelection(selected.coerceAtLeast(0))
   channels.markFocusVisible()
  }
  fun load(next:Shelf?){

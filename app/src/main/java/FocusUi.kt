@@ -91,3 +91,25 @@ internal fun Main.restoreCatalogFocus(pane:NavPane=catalogPane(),tabIndex:Int=ta
 internal fun Main.sidebarTowardStart()=resources.configuration.layoutDirection!=View.LAYOUT_DIRECTION_RTL
 internal fun Main.catalogStartKey()=if(sidebarTowardStart())android.view.KeyEvent.KEYCODE_DPAD_LEFT else android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 internal fun Main.catalogEndKey()=if(sidebarTowardStart())android.view.KeyEvent.KEYCODE_DPAD_RIGHT else android.view.KeyEvent.KEYCODE_DPAD_LEFT
+
+// Restore after layout so font size, grid columns and the guide's width are final.
+internal fun AbsListView.centerSelection(position:Int){
+ if(position !in 0 until count)return
+ val original=adapter
+ setSelection(position)
+ val observer=viewTreeObserver
+ observer.addOnPreDrawListener(object:android.view.ViewTreeObserver.OnPreDrawListener{
+  override fun onPreDraw():Boolean{
+   if(observer.isAlive)observer.removeOnPreDrawListener(this)
+   else viewTreeObserver.removeOnPreDrawListener(this)
+   if(!isShown || adapter!==original || position !in 0 until count)return true
+   val row=getChildAt(position-firstVisiblePosition)
+   val top=(height-paddingTop-paddingBottom-(row?.height?:getChildAt(0)?.height?:0)).coerceAtLeast(0)/2
+   if(row==null || kotlin.math.abs(row.top-paddingTop-top)>1){
+    setSelectionFromTop(position,top)
+    return false
+   }
+   return true
+  }
+ })
+}
