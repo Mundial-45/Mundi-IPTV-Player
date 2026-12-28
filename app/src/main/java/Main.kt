@@ -241,6 +241,7 @@ class Main:Activity() {
   video.setShutterBackgroundColor(Color.BLACK)
   // Cover the SurfaceView before the channel list closes, even during the DB lookup.
   channelCurtain=View(this).apply{
+   tag="channel-curtain"
    setBackgroundColor(Color.BLACK)
    visibility=View.GONE
    importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO

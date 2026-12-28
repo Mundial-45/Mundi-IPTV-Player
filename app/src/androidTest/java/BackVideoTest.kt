@@ -199,6 +199,22 @@ class BackVideoTest {
      val elapsed=android.os.SystemClock.elapsedRealtime()-stalled.get()
      android.util.Log.i("MundiTest","Direct TS resumed with decoded A/V and position >500ms after ${elapsed}ms")
      assertTrue("slow TS recovery: $elapsed ms",elapsed<8000)
+     val target=db.rows("SELECT id FROM media WHERE title='Alpha'").single().first()
+     for(next in listOf(target,direct)){
+      val start=android.os.SystemClock.elapsedRealtime()
+      scenario.onActivity{m->
+       val cover=m.video.findViewWithTag<android.view.View>("channel-curtain")
+       assertFalse(cover.isShown)
+       m.play(next,forcedEngine=NEXTLIB)
+       assertTrue("Previous frame exposed during lookup",cover.isShown)
+      }
+      await("first visible frame after channel change"){m->
+       m.current==next && m.player?.isPlaying==true &&
+        !m.video.findViewWithTag<android.view.View>("channel-curtain").isShown &&
+        (m.player?.videoDecoderCounters?.renderedOutputBufferCount?:0)>0
+      }
+      android.util.Log.i("MundiTest","NextLib visible after ${android.os.SystemClock.elapsedRealtime()-start}ms")
+     }
      scenario.onActivity{it.release()}
     }
    }
