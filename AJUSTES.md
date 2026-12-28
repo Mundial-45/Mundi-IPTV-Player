@@ -367,3 +367,6 @@ En **Solo lista IPTV**, si el canal no trae logotipo o la imagen falla, se prueb
 ## Marco de logotipos en 0.1.36
 
 Cada logotipo se muestra sobre un rectángulo claro `#AEB8C4` de 56×30 dp, esquinas de 6 dp, borde `#CBD4DF` y un margen interior de 2 dp. La imagen se ajusta al marco conservando su proporción, de modo que los logos anchos no se aplastan. Si el canal no tiene imagen, no aparece un recuadro vacío.
+
+## Diagnóstico en 0.1.63
+Ajustes → Diagnóstico muestra el último fallo Java registrado localmente, sin el mensaje de la excepción, y en Android 11 o posterior consulta también el tipo de cierre registrado por Android. El archivo privado se reemplaza con el siguiente fallo y no se envía automáticamente.

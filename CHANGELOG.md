@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.63 · Evita el cierre al volver del vídeo en modo táctil al centrar la lista de canales.
 - 0.1.62 · Atrás vuelve del vídeo a la lista. VLC y MPV desconectan la salida antes de cerrar su ventana. Se eliminan entradas duplicadas de Ajustes.
 - 0.1.61 · Respeta los botones ocultos desde el arranque y centra el grupo o canal al volver a la lista.
 - 0.1.60 · Copia sin contraseña de todos los perfiles, ajustes, listas y guía. Se verifica el archivo después de escribirlo y se mantiene la lectura de copias cifradas anteriores.
