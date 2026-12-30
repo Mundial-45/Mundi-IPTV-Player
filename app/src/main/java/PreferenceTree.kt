@@ -31,7 +31,7 @@ private val pagesCache=LangCache{buildMap<String,Page>{
  page("manage","Gestionar canales|Manage channels|Gérer les chaînes|إدارة القنوات","#17 !unused")
  page("provider","Ajustes de proveedor|Provider settings|Réglages du fournisseur|إعدادات المزود","hideSD preferHD hideDelayed hideEvents !removeAffix !renameAffix fileLimit syncChannels !refresh")
  page("backup","Copia de seguridad|Backup and restore|Sauvegarde et restauration|النسخ والاستعادة","#46 #47")
- page("system","Sistema|System|Système|النظام","@backup @remote !language navBar confirm !update #52 !info !resetAll")
+ page("system","Sistema|System|Système|النظام","@backup @remote !freebox !language navBar confirm !update #52 !info !resetAll")
  page("home","Pantalla de inicio|Home screen|Écran d’accueil|الشاشة الرئيسية","navPosition columnsHome hints @modules start #33 showIp portrait")
  page("modules","Módulos habilitados|Enabled modules|Modules actifs|الوحدات النشطة","moduleLive moduleGuide moduleVod moduleFav moduleRecent moduleResume")
  page("privacy","Perfiles y privacidad|Profiles and privacy|Profils et confidentialité|الملفات والخصوصية","#48 !parent adult history !recent !resume")
@@ -55,6 +55,7 @@ private val actionsCache=LangCache{mapOf(
  "refresh" to (words[12]+" · "+words[5]),
  "unused" to tr("Limpiar datos huérfanos|Clean orphaned data|Nettoyer les données orphelines|مسح البيانات اليتيمة"),
  "recent" to (words[14]+" · "+words[3]),"resume" to (words[14]+" · "+words[42]),
+ "freebox" to "Mi Freebox",
  "update" to updateActionLabel())}
 val actions get()=actionsCache.get()
 fun Main.settings(selected:Int=0){
@@ -114,6 +115,7 @@ private fun Main.action(key:String,back:()->Unit){
   "removeAffix","renameAffix","agent"->editValue(key,back)
   "info"->diagnostics()
   "update"->checkAppUpdate(back)
+  "freebox"->startActivity(Intent(this,FreeboxActivity::class.java))
   "parent"->parental()
   "restoreOrder","phone"->{
    val edit=prefs.edit()

@@ -45,6 +45,13 @@ jobs:
           bash ci/check-signature.sh "$version"
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "verified=true" >> "$GITHUB_OUTPUT"
+      - name: Guardar APK de prueba
+        if: steps.sign.outputs.verified == 'true' && github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-prueba
+          path: app/build/outputs/apk/release/app-universal-release.apk
+          retention-days: 14
       - name: Publicar solo APK con la firma verificada
         if: steps.sign.outputs.verified == 'true' && github.ref == 'refs/heads/main'
         env:

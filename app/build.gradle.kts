@@ -58,12 +58,13 @@ android {
   minSdk=26
   testInstrumentationRunner="androidx.test.runner.AndroidJUnitRunner"
   targetSdk=35
-  versionCode=77
-  versionName="0.1.77"
+  versionCode=78
+  versionName="0.1.78"
  }
  compileOptions {
   sourceCompatibility=JavaVersion.VERSION_17
   targetCompatibility=JavaVersion.VERSION_17
+  isCoreLibraryDesugaringEnabled=true
  }
  kotlinOptions { jvmTarget="17" }
  splits { abi {
@@ -96,6 +97,9 @@ dependencies {
  implementation("com.journeyapps:zxing-android-embedded:4.3.0"){exclude(group="com.google.zxing",module="core")}
  implementation("com.squareup.okhttp3:okhttp:4.12.0")
  implementation("com.google.code.gson:gson:2.11.0")
+ implementation("com.wireguard.android:tunnel:1.0.20230706")
+ implementation("commons-net:commons-net:3.11.1")
+ coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
  implementation("androidx.core:core:1.9.0")
  for(module in listOf("exoplayer","exoplayer-hls","exoplayer-dash","exoplayer-rtsp","datasource-rtmp","datasource-okhttp","exoplayer-smoothstreaming","ui"))
   implementation("androidx.media3:media3-$module:1.5.1")
