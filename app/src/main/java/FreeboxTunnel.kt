@@ -39,6 +39,12 @@ internal object FreeboxTunnel:Tunnel{
   engine.setState(this,Tunnel.State.UP,config)
  }
 
+ /** Bytes through the tunnel. Zero received means the Freebox never answered the VPN. */
+ @Synchronized fun traffic():String=runCatching{
+  val numbers=backend!!.getStatistics(this)
+  "VPN ↓ ${numbers.totalRx()} B · ↑ ${numbers.totalTx()} B"
+ }.getOrDefault("VPN ?")
+
  @Synchronized fun down(){
   runCatching{backend?.setState(this,Tunnel.State.DOWN,null)}
  }

@@ -149,11 +149,23 @@ class FreeboxActivity:Activity(){
   listing?.cancel()
   listing=scope.launch{
    try{
-    val entries=withContext(Dispatchers.IO){ftpList(ready,path)}
+    val entries=withContext(Dispatchers.IO){
+     // A tunnel that has just come up can refuse the first connection.
+     var tries=0
+     var result:List<FtpEntry>?=null
+     while(result==null){
+      try{result=ftpList(ready,path)}
+      catch(e:java.net.SocketException){if(++tries==3)throw e;delay(1500)}
+     }
+     result
+    }
     folder=path
     show(entries)
    }catch(e:CancellationException){throw e}
-   catch(e:Exception){failed("FTP · "+(e.message?.takeIf{it.startsWith("FTP")}?:e.javaClass.simpleName))}
+   catch(e:Exception){
+    // Shown on screen only: the cause and whether the tunnel received anything.
+    failed("FTP · "+e.javaClass.simpleName+"\n"+e.message.orEmpty()+"\n"+FreeboxTunnel.traffic())
+   }
   }
  }
 
