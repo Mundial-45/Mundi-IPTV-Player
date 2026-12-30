@@ -25,6 +25,8 @@ internal fun download(
  url:String,agent:String,referer:String,
  resolved:(String)->Unit={},
  attributes:Map<String,String> = emptyMap(),
+ conditions:Map<String,String> = emptyMap(),
+ headers:(String?,String?)->Unit={_,_->},
  connect:(URL)->HttpURLConnection={it.openConnection() as HttpURLConnection}
 ):InputStream{
  var current=URL(url)
@@ -41,6 +43,7 @@ internal fun download(
    connection.setRequestProperty("User-Agent",if(customHeaders && agent.isNotBlank())agent else "Mundi-IPTV-Player/0.1 (Android)")
    if(customHeaders)attributes.forEach{(key,value)->connection.setRequestProperty(key,value)}
    if(customHeaders && referer.isNotBlank())connection.setRequestProperty("Referer",referer)
+   conditions.forEach{(key,value)->connection.setRequestProperty(key,value)}
    val status=connection.responseCode
    if(status in redirectCodes){
     val next=destination(current,connection.getHeaderField("Location"),status)
@@ -56,6 +59,7 @@ internal fun download(
    if(status==206 || connection.getHeaderField("Content-Range")!=null)throw SourceError(Issue.PARTIAL)
    if(status !in 200..299)throw SourceError(Issue.HTTP,status)
    resolved(current.toExternalForm())
+   headers(connection.getHeaderField("ETag"),connection.getHeaderField("Last-Modified"))
    val body=unpack(connection.inputStream)
    handedOff=true
    return object:FilterInputStream(body){

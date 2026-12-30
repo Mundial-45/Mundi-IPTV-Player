@@ -186,25 +186,49 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
   val column=if(slot==1)"xml" else "xml$slot"
   reloadGuides(src,column,url)
  }
+ // Called after each feed of a first load, once its programmes can be read.
+ @Volatile var guidePart:(()->Unit)?=null
  fun reloadGuides(src:String,column:String="",url:String="") {
   val db=writableDatabase
+  if(column.isNotEmpty())require(column in xmlColumns)
+  val source=rows("SELECT epgAuto,epgMask,coalesce(epgOrder,'') FROM sources WHERE id=?",src).single()
+  val ordered=orderedEnabledEpgFeeds(source[0]=="1",source[1].toInt(),source[2],if(source[0]=="1")automaticUrl(src) else null)
+  val jobs=mutableListOf<OrderedEpgFeed>()
+  val seen=hashSetOf<String>()
+  for(name in xmlColumns){
+   val manual=if(name==column)url else secret(src,name)
+   if(manual.isNotBlank() && seen.add(manual))jobs+=OrderedEpgFeed(name,manual,false,null)
+  }
+  for(feed in ordered)if(seen.add(feed.url))jobs+=feed
+  val agent=secret(src,"agent")
+  val ref=secret(src,"ref")
+  val headers=customHeaders(secret(src,"attributes"))
+  val cache=java.io.File(ctx.cacheDir,"epg")
+  // Downloads run side by side. Import keeps the priority order.
+  val pool=java.util.concurrent.Executors.newFixedThreadPool(3)
+  val downloads=jobs.map{job->
+   if(job.url.startsWith("content:"))null else pool.submit(java.util.concurrent.Callable{
+    if(!job.url.startsWith("https://") && !job.url.startsWith("http://"))throw SourceError(Issue.SCHEME)
+    val own=job.key==epgAutoKey
+    val name=if(own)agent.ifBlank{prefs.getString("agent","").orEmpty()}
+     else if(job.isPublicFeed)"Mundi IPTV Player" else prefs.getString("agent","").orEmpty()
+    cachedGuide(cache,job.url){conditions,seenHeaders->
+     download(job.url,name,if(own)ref else "",attributes=if(own)headers else emptyMap(),conditions=conditions,headers=seenHeaders)
+    }
+   })
+  }
+  pool.shutdown()
+  try {
   db.beginTransactionNonExclusive()
   try {
-   if(column.isNotEmpty()){
-    require(column in xmlColumns)
-    exec("UPDATE sources SET $column=? WHERE id=?",if(url.isBlank())"" else seal(url),src)
-   }
-   val source=rows("SELECT epgAuto,epgMask,coalesce(epgOrder,'') FROM sources WHERE id=?",src).single()
-   val ordered=orderedEnabledEpgFeeds(source[0]=="1",source[1].toInt(),source[2],if(source[0]=="1")automaticUrl(src) else null)
-   val jobs=mutableListOf<OrderedEpgFeed>()
-   val seen=hashSetOf<String>()
-   for(column in xmlColumns){
-    val manual=secret(src,column)
-    if(manual.isNotBlank() && seen.add(manual))jobs+=OrderedEpgFeed(column,manual,false,null)
-   }
-   for(feed in ordered)if(seen.add(feed.url))jobs+=feed
+   if(column.isNotEmpty())exec("UPDATE sources SET $column=? WHERE id=?",if(url.isBlank())"" else seal(url),src)
    var failures=0
    val shift=rows("SELECT minuteShift FROM sources WHERE id=?",src).single()[0].toLong()*60000L
+   val days=listOf(0,1,2,3,7,14,30)[choice("retention",prefs.getInt("opt.retention",0))]
+   val cutoff=if(days>0)System.currentTimeMillis()-days*86400000L else Long.MIN_VALUE
+   // With nothing to show yet, publish feed by feed. A refresh keeps the old guide until the end.
+   val progressive=rows("SELECT 1 FROM guide WHERE src=? LIMIT 1",src).isEmpty()
+   val insert=db.compileStatement("INSERT INTO guide VALUES(?,?,?,?,?,?)")
    exec("DELETE FROM guide WHERE src=?",src)
    exec("UPDATE media SET guideLogo=NULL WHERE src=?",src)
    var filled=hashSetOf<String>()
@@ -223,8 +247,9 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     filled=rows("SELECT id FROM media WHERE src=? AND movie=0 AND epg<>'' AND EXISTS(SELECT 1 FROM guide g WHERE g.src=media.src AND g.epg=media.epg)",src)
      .map{it[0]}.toHashSet()
    }
-   for(job in jobs){
+   for((position,job) in jobs.withIndex()){
    val link=job.url
+   var stored:java.io.File?=null
    val base=rows("SELECT coalesce(max(rowid),0) FROM guide").single()[0].toLong()
    val icons=mutableMapOf<String,String>()
    val live=liveChannels()
@@ -240,11 +265,14 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     resolved=true
    }
    try{
-   var count=0
-   var skippedLoaded=0
+   var parsed=0
    val insertedThisFeed=hashSetOf<String>()
-   val input=if(job.key==epgAutoKey)stream(link,secret(src,"agent"),secret(src,"ref"),customHeaders(secret(src,"attributes")))
-    else stream(link,if(job.isPublicFeed)"Mundi IPTV Player" else "","")
+   val download=downloads[position]
+   val input=if(download==null)stream(link,"","") else {
+    val file=try{download.get()}catch(e:java.util.concurrent.ExecutionException){throw e.cause as? Exception?:e}
+    stored=file
+    file.inputStream()
+   }
    input.buffered().use { raw ->
     raw.mark(2)
     val gz=raw.read()==31 && raw.read()==139
@@ -271,12 +299,14 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
      if(p.eventType!=2 || p.name!="programme") continue
      if(!resolved)resolve()
      val channel=p.getAttributeValue(null,"channel") ?: continue
-     if(skipLowerPriorityProgramme(channel,loadedChannelIds,filledKeys)){skippedLoaded++;continue}
-     if(job.isPublicFeed && channel.lowercase() !in allowed)continue
+     parsed++
+     if(skipLowerPriorityProgramme(channel,loadedChannelIds,filledKeys))continue
+     // Only channels of this list are stored, whichever feed they come from.
+     if(channel.lowercase() !in allowed)continue
      val start=runCatching{millis(p.getAttributeValue(null,"start"))}.getOrNull() ?: continue
      val end=runCatching{millis(p.getAttributeValue(null,"stop"))}.getOrNull() ?: continue
      var title=""
-     if(end<=start)continue
+     if(end<=start || end+shift<cutoff)continue
      var desc=""
      var year=""
      var age=""
@@ -291,12 +321,17 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
        "desc"->desc=p.nextText()
       }
      }
-     exec("INSERT INTO guide VALUES(?,?,?,?,?,?)",src,channel,start+shift,end+shift,cleanEpg(title),guideDetails(cleanEpg(desc),year,age))
+     insert.bindString(1,src)
+     insert.bindString(2,channel)
+     insert.bindLong(3,start+shift)
+     insert.bindLong(4,end+shift)
+     insert.bindString(5,cleanEpg(title))
+     insert.bindString(6,guideDetails(cleanEpg(desc),year,age))
+     insert.executeInsert()
      insertedThisFeed.add(channel)
-     count++
     }
    }
-   if(count==0 && skippedLoaded==0)throw SourceError(Issue.EMPTY)
+   if(parsed==0)throw SourceError(Issue.EMPTY)
    if(!resolved)resolve()
    for(item in links)if(item.overwrite)exec("UPDATE media SET epg=? WHERE id=? AND coalesce(customEpg,0)=0",item.xmltvId,item.mediaId)
    for((key,icon) in icons)if(icon.isNotBlank() && key !in winningIcons)winningIcons[key]=icon
@@ -304,19 +339,27 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    rememberLoadedChannels(loadedChannelIds,insertedThisFeed)
    markFilled()
    rememberFilledEpgKeys(loadedChannelIds,liveChannels(),filled,originalEpg)
+   if(progressive && position<jobs.lastIndex){
+    shareGuide(src)
+    db.setTransactionSuccessful()
+    db.endTransaction()
+    db.beginTransactionNonExclusive()
+    prefs.edit().putLong("xmlStamp",System.currentTimeMillis()).apply()
+    guidePart?.invoke()
+   }
    }catch(e:Exception){
+    stored?.let(::dropCachedGuide)
     if(e is android.database.sqlite.SQLiteException || link==url || ++failures==jobs.size)throw e
     exec("DELETE FROM guide WHERE src=? AND rowid>?",src,base)
    }
    }
-   val days=listOf(0,1,2,3,7,14,30)[choice("retention",prefs.getInt("opt.retention",0))]
-   if(days>0)exec("DELETE FROM guide WHERE src=? AND finish<?",src,System.currentTimeMillis()-days*86400000L)
    if(jobs.size>1)exec("DELETE FROM guide WHERE src=? AND rowid NOT IN (SELECT min(rowid) FROM guide WHERE src=? GROUP BY epg,beginAt,finish)",src,src)
    exec("DELETE FROM marks WHERE src=? AND stamp<?",src,System.currentTimeMillis()-90L*86400000L)
    shareGuide(src)
    applyGuideIcons(winningIcons)
    db.setTransactionSuccessful()
   } finally {db.endTransaction()}
+  } finally {pool.shutdownNow()}
   prefs.edit().putLong("xmlStamp",System.currentTimeMillis()).apply()
  }
 }

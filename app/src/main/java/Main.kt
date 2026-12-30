@@ -28,7 +28,10 @@ class Main:Activity() {
  val w get()=words
  val users by lazy{getSharedPreferences("users",0)}
  val profile by lazy{users.getString("active","").orEmpty()}
- val db by lazy{Library(applicationContext,profile).apply{setWriteAheadLoggingEnabled(true)}}
+ val db:Library by lazy{Library(applicationContext,profile).apply{
+  setWriteAheadLoggingEnabled(true)
+  guidePart={runOnUiThread{if(!isFinishing && !isDestroyed)refresh()}}
+ }}
  val prefs by lazy{getSharedPreferences("ui"+profile,0)}
  internal val logos by lazy{ChannelLogos(this)}
  val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main)
@@ -537,7 +540,12 @@ class Main:Activity() {
     8->work{db.exec("UPDATE media SET channelNo=NULL WHERE id=?",id)}
     2->form(w[15],listOf(w[11])){work{db.exec("UPDATE media SET title=? WHERE id=?",it[0],id)}}
     3->work{db.exec("UPDATE media SET hidden=1-hidden WHERE id=?",id)}
-    5->form(w[49],listOf("tvg-id")){work{db.exec("UPDATE media SET epg=?,customEpg=1 WHERE id=?",it[0],id)}}
+    5->form(w[49],listOf("tvg-id")){work{
+     db.exec("UPDATE media SET epg=?,customEpg=1 WHERE id=?",it[0],id)
+     val src=db.rows("SELECT src FROM media WHERE id=?",id).single()[0]
+     // Only listed channels are stored, so a new id needs its programmes loaded.
+     if(it[0].isNotBlank() && db.hasGuide(src) && db.rows("SELECT 1 FROM guide WHERE src=? AND epg=? LIMIT 1",src,it[0]).isEmpty())db.reloadGuides(src)
+    }}
     4->scope.launch{
      if(restricted()){message("🔒");return@launch}
      val url=withContext(Dispatchers.IO){db.open(db.rows("SELECT addr FROM media WHERE id=?",id).first()[0])}
