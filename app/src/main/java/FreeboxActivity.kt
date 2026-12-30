@@ -183,6 +183,8 @@ class FreeboxActivity:Activity(){
       try{result=ready.list(path)}
       catch(e:java.net.SocketException){if(++tries==3)throw e;delay(1500)}
       catch(e:java.net.SocketTimeoutException){if(++tries==2)throw e;delay(3000)}
+      // A full server hangs up at once; an old session may free itself shortly.
+      catch(e:org.apache.commons.net.ftp.FTPConnectionClosedException){if(++tries==3)throw e;delay(5000)}
      }
      result
     }
@@ -191,7 +193,8 @@ class FreeboxActivity:Activity(){
    }catch(e:CancellationException){throw e}
    catch(e:Exception){
     // Shown on screen only: the cause and whether the tunnel received anything.
-    failed("FTP · "+e.javaClass.simpleName+"\n"+e.message.orEmpty()+"\n"+FreeboxTunnel.traffic())
+    val full=if(e is org.apache.commons.net.ftp.FTPConnectionClosedException)tr("La Freebox ha cerrado la conexión. Puede tener demasiadas sesiones abiertas: espera unos minutos.|The Freebox closed the connection. It may have too many sessions open: wait a few minutes.|La Freebox a fermé la connexion. Attendez quelques minutes.|أغلقت Freebox الاتصال. انتظر بضع دقائق")+"\n" else ""
+    failed(full+"FTP · "+e.javaClass.simpleName+"\n"+e.message.orEmpty()+"\n"+FreeboxTunnel.traffic())
    }
   }
  }
@@ -688,7 +691,7 @@ class FreeboxActivity:Activity(){
   // Say goodbye to the server while the tunnel is still up.
   screens--
   // Another folder may already be open again: only the last screen drops the tunnel.
-  Thread{old?.close();if(closing && screens==0)FreeboxTunnel.down()}.start()
+  Thread{old?.close();if(closing && screens==0){ftpSessions.drain(5000);if(screens==0)FreeboxTunnel.down()}}.start()
   db.close()
   super.onDestroy()
  }

@@ -35,12 +35,34 @@ internal val naturalOrder=Comparator<String>{a,b->
  if(result!=0)result else left.size-right.size
 }
 
+/** The Freebox drops new sessions when too many are open, so the app never holds more than [limit]. */
+internal class SessionLimit(private val limit:Int){
+ private val free=java.util.concurrent.Semaphore(limit,true)
+ private val held=java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Any,Boolean>())
+
+ fun enter(session:Any,patience:Long=20000){
+  if(!free.tryAcquire(patience,java.util.concurrent.TimeUnit.MILLISECONDS))throw IOException("FTP busy")
+  synchronized(held){held.add(session)}
+ }
+ /** Safe to call twice for the same session. */
+ fun leave(session:Any){if(synchronized(held){held.remove(session)})free.release()}
+
+ /** Waits, at most [patience], until every session has said goodbye. */
+ fun drain(patience:Long):Boolean{
+  if(!free.tryAcquire(limit,patience,java.util.concurrent.TimeUnit.MILLISECONDS))return false
+  free.release(limit)
+  return true
+ }
+}
+internal val ftpSessions=SessionLimit(3)
+
 internal fun ftpConnect(account:FtpAccount):FTPClient{
  val client=FTPClient()
  client.controlEncoding="UTF-8"
  client.connectTimeout=10000
  client.defaultTimeout=15000
  client.setDataTimeout(java.time.Duration.ofSeconds(20))
+ ftpSessions.enter(client)
  try{
   client.connect(account.host,account.port)
   client.soTimeout=20000
@@ -55,6 +77,7 @@ internal fun ftpConnect(account:FtpAccount):FTPClient{
 internal fun ftpClose(client:FTPClient){
  runCatching{if(client.isConnected){client.soTimeout=2000;client.logout()}}
  runCatching{client.disconnect()}
+ ftpSessions.leave(client)
 }
 
 /** One control connection for browsing, reused from folder to folder. */
@@ -91,23 +114,9 @@ internal class FtpBrowser(private val account:FtpAccount){
 internal class FtpPool(private val account:FtpAccount){
  private val idle=ArrayDeque<FTPClient>()
  private var closed=false
- private var warming=false
 
- fun take():FTPClient?{
-  val client=synchronized(this){idle.removeLastOrNull()}
-  warm()
-  return client
- }
+ @Synchronized fun take():FTPClient? =idle.removeLastOrNull()
  fun connect()=ftpConnect(account)
-
- /** Signs in a spare in the background. */
- private fun warm(){
-  synchronized(this){if(closed || warming || idle.isNotEmpty())return;warming=true}
-  Thread{
-   runCatching{give(connect())}
-   synchronized(this){warming=false}
-  }.start()
- }
 
  fun give(client:FTPClient){
   val kept=synchronized(this){if(!closed && idle.size<2)idle.add(client) else false}

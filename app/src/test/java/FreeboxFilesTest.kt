@@ -4,6 +4,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class FreeboxFilesTest {
+ @Test fun sessionsAreLimited(){
+  val limit=SessionLimit(2)
+  val one=Any()
+  limit.enter(one)
+  limit.enter(Any())
+  assertTrue(runCatching{limit.enter(Any(),10)}.isFailure)
+  limit.leave(one)
+  limit.leave(one)
+  limit.enter(Any(),10)
+  assertTrue(runCatching{limit.enter(Any(),10)}.isFailure)
+  assertFalse(limit.drain(10))
+ }
+
  @Test fun pathsAndVideoNames(){
   assertEquals("/Disque dur",childPath("/","Disque dur"))
   assertEquals("/a/b.mkv",childPath("/a","b.mkv"))
