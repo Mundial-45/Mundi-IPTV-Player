@@ -14,6 +14,10 @@ val guideFeeds=listOf(
 fun selectedFeeds(mask:Int)=guideFeeds.filterIndexed{i,_->mask and (1 shl i)!=0}.map{it.second}
 
 const val epgAutoKey="auto"
+
+// A guide without a known country can cover anything. A channel without one can be in any guide.
+internal fun feedNeeded(country:String?,missing:List<String?>)=
+ missing.any{country==null || it==null || it==country}
 data class OrderedEpgFeed(val key:String,val url:String,val isPublicFeed:Boolean,val country:String?)
 
 fun defaultEpgOrder()=listOf(epgAutoKey)+guideFeeds.indices.map{it.toString()}

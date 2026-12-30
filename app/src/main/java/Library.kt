@@ -204,25 +204,21 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
   val ref=secret(src,"ref")
   val headers=customHeaders(secret(src,"attributes"))
   val cache=java.io.File(ctx.cacheDir,"epg")
-  // Downloads run side by side. Import keeps the priority order.
-  val pool=java.util.concurrent.Executors.newFixedThreadPool(3)
-  val downloads=jobs.map{job->
-   if(job.url.startsWith("content:"))null else pool.submit(java.util.concurrent.Callable{
-    if(!job.url.startsWith("https://") && !job.url.startsWith("http://"))throw SourceError(Issue.SCHEME)
-    val own=job.key==epgAutoKey
-    val name=if(own)agent.ifBlank{prefs.getString("agent","").orEmpty()}
-     else if(job.isPublicFeed)"Mundi IPTV Player" else prefs.getString("agent","").orEmpty()
-    cachedGuide(cache,job.url){conditions,seenHeaders->
-     download(job.url,name,if(own)ref else "",attributes=if(own)headers else emptyMap(),conditions=conditions,headers=seenHeaders)
-    }
-   })
+  fun downloadFeed(job:OrderedEpgFeed):java.io.File{
+   if(!job.url.startsWith("https://") && !job.url.startsWith("http://"))throw SourceError(Issue.SCHEME)
+   val own=job.key==epgAutoKey
+   val name=if(own)agent.ifBlank{prefs.getString("agent","").orEmpty()}
+    else if(job.isPublicFeed)"Mundi IPTV Player" else prefs.getString("agent","").orEmpty()
+   return cachedGuide(cache,job.url){conditions,seenHeaders->
+    download(job.url,name,if(own)ref else "",attributes=if(own)headers else emptyMap(),conditions=conditions,headers=seenHeaders)
+   }
   }
-  pool.shutdown()
-  try {
   db.beginTransactionNonExclusive()
   try {
    if(column.isNotEmpty())exec("UPDATE sources SET $column=? WHERE id=?",if(url.isBlank())"" else seal(url),src)
    var failures=0
+   var attempted=0
+   var lastFailure:Exception?=null
    val shift=rows("SELECT minuteShift FROM sources WHERE id=?",src).single()[0].toLong()*60000L
    val days=listOf(0,1,2,3,7,14,30)[choice("retention",prefs.getInt("opt.retention",0))]
    val cutoff=if(days>0)System.currentTimeMillis()-days*86400000L else Long.MIN_VALUE
@@ -248,6 +244,11 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
      .map{it[0]}.toHashSet()
    }
    for((position,job) in jobs.withIndex()){
+   // Cascade: the next guide is downloaded only while some channel it could cover has none.
+   val missing=rows("SELECT id,title,genre,epg FROM media WHERE src=? AND movie=0 AND hidden=0 AND instr(title,'$CHANNEL_SEPARATOR')=0",src)
+    .filter{it[0] !in filled}.map{detectChannelCountry(it[1],it[2],it[3])}
+   if(job.url!=url && !feedNeeded(job.country,missing))continue
+   attempted++
    val link=job.url
    var stored:java.io.File?=null
    val base=rows("SELECT coalesce(max(rowid),0) FROM guide").single()[0].toLong()
@@ -267,12 +268,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    try{
    var parsed=0
    val insertedThisFeed=hashSetOf<String>()
-   val download=downloads[position]
-   val input=if(download==null)stream(link,"","") else {
-    val file=try{download.get()}catch(e:java.util.concurrent.ExecutionException){throw e.cause as? Exception?:e}
-    stored=file
-    file.inputStream()
-   }
+   val input=if(link.startsWith("content:"))stream(link,"","") else downloadFeed(job).also{stored=it}.inputStream()
    input.buffered().use { raw ->
     raw.mark(2)
     val gz=raw.read()==31 && raw.read()==139
@@ -349,17 +345,19 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    }
    }catch(e:Exception){
     stored?.let(::dropCachedGuide)
+    lastFailure=e
     if(e is android.database.sqlite.SQLiteException || link==url || ++failures==jobs.size)throw e
     exec("DELETE FROM guide WHERE src=? AND rowid>?",src,base)
    }
    }
+   // Every guide tried failed: keep the previous one instead of saving an empty result.
+   if(attempted>0 && failures==attempted)lastFailure?.let{throw it}
    if(jobs.size>1)exec("DELETE FROM guide WHERE src=? AND rowid NOT IN (SELECT min(rowid) FROM guide WHERE src=? GROUP BY epg,beginAt,finish)",src,src)
    exec("DELETE FROM marks WHERE src=? AND stamp<?",src,System.currentTimeMillis()-90L*86400000L)
    shareGuide(src)
    applyGuideIcons(winningIcons)
    db.setTransactionSuccessful()
   } finally {db.endTransaction()}
-  } finally {pool.shutdownNow()}
   prefs.edit().putLong("xmlStamp",System.currentTimeMillis()).apply()
  }
 }

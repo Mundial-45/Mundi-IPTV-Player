@@ -1,5 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
-- 0.1.77 · Guía EPG más rápida: descargas en paralelo, sin repetir las que no cambiaron cuando el servidor lo permite, solo canales de la lista, sin programas fuera del plazo de conservación y escritura preparada. La primera carga muestra cada guía al terminar.
+- 0.1.77 · Guía EPG en cascada: la siguiente fuente solo se descarga si quedan canales sin guía que pueda cubrir, y de ella solo se guardan esos canales. No se repiten descargas sin cambios cuando el servidor lo permite, se omiten programas fuera del plazo de conservación y la escritura es más rápida. La primera carga muestra cada guía al terminar.
 - 0.1.76 · TiVi y OttN usan el arranque y zapping rápidos de NextLib. OttN ya no salta a otro lector. Sin ecualizador activo, ambos conservan el audio multicanal en televisor. Incluye 0.1.75: Atrás detiene el directo, aviso de nivelación, reloj transparente y nivelador PCM opcional.
 - 0.1.75 · Atrás detiene el directo por defecto y devuelve el foco al canal. Se cancelan las selecciones y reconexiones pendientes.
 - 0.1.74 · Aviso breve y opcional del nivelador arriba a la izquierda durante el directo.

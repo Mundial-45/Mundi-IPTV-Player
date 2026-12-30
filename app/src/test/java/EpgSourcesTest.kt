@@ -145,4 +145,12 @@ class EpgSourcesTest {
   assertEquals(listOf("https://raw.githubusercontent.com/davidmuma/EPG_dobleM/master/guiatv.xml.gz"),feeds.map{it.url})
   assertFalse(feeds.any{it.key=="auto" || it.url==autoUrl})
  }
+ @Test fun nextGuideOnlyForChannelsStillWithoutOne(){
+  assertFalse(feedNeeded("es",emptyList()))
+  assertFalse(feedNeeded(null,emptyList()))
+  assertFalse(feedNeeded("es",listOf("fr","fr")))
+  assertTrue(feedNeeded("es",listOf("fr","es")))
+  assertTrue(feedNeeded("es",listOf(null)))
+  assertTrue(feedNeeded(null,listOf("fr")))
+ }
 }
