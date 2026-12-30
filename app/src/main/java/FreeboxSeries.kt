@@ -1,7 +1,10 @@
 package com.mundi.iptvplayer
 
 /** Seconds skipped at the start and end of every episode in one folder. */
-internal data class SkipMarks(val intro:Int=0,val outro:Int=0)
+internal data class SkipMarks(val intro:Int=0,val outro:Int=0,val from:Int=0){
+ /** Seconds to skip right at the start; an intro that begins later is skipped when playback reaches it. */
+ val opening get()=if(from==0)intro else 0
+}
 
 /** Where each episode was left. [WATCHED] marks a finished one; the newest entry is last. */
 internal object FreeboxSeries{
@@ -63,10 +66,15 @@ internal object FreeboxSeries{
   return outro>0 && duration>=2*lead+10000 && before>=0 && duration-before>lead && duration-position<=lead
  }
 
+ fun reachedIntro(before:Long,position:Long,marks:SkipMarks):Boolean{
+  val start=marks.from*1000L
+  return marks.from>0 && marks.intro>marks.from && before>=0 && before<start && position>=start && position<marks.intro*1000L
+ }
+
  fun readMarks(text:String,folder:String):SkipMarks{
-  val parts=text.split('\n').map{it.split('\t')}.firstOrNull{it.size==3 && it[2]==folder} ?: return SkipMarks()
-  return SkipMarks(parts[0].toIntOrNull() ?: 0,parts[1].toIntOrNull() ?: 0)
+  val parts=text.split('\n').map{it.split('\t')}.firstOrNull{it.size in 3..4 && it[2]==folder} ?: return SkipMarks()
+  return SkipMarks(parts[0].toIntOrNull() ?: 0,parts[1].toIntOrNull() ?: 0,parts.getOrNull(3)?.toIntOrNull() ?: 0)
  }
  fun writeMarks(text:String,folder:String,marks:SkipMarks)=
-  (text.split('\n').filter{it.isNotBlank() && it.split('\t').getOrNull(2)!=folder}+"${marks.intro}\t${marks.outro}\t$folder").joinToString("\n")
+  (text.split('\n').filter{it.isNotBlank() && it.split('\t').getOrNull(2)!=folder}+"${marks.intro}\t${marks.outro}\t$folder\t${marks.from}").joinToString("\n")
 }

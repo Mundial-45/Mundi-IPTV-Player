@@ -37,6 +37,14 @@ class FreeboxSeriesTest{
   assertEquals(FreeboxSeries.WATCHED,seen["/s/2"])
   assertEquals(listOf("/s/1"),FreeboxSeries.mark(seen,listOf("/s/2"),false).keys.toList())
  }
+ @Test fun introThatStartsLater(){
+  val marks=SkipMarks(intro=200,from=110)
+  assertEquals(0,marks.opening)
+  assertTrue(FreeboxSeries.reachedIntro(109500,110500,marks))
+  assertFalse(FreeboxSeries.reachedIntro(150000,151000,marks))
+  assertEquals(marks,FreeboxSeries.readMarks(FreeboxSeries.writeMarks("","/a",marks),"/a"))
+  assertEquals(SkipMarks(30,5),FreeboxSeries.readMarks("30\t5\t/a","/a"))
+ }
  @Test fun marksPerFolder(){
   val text=FreeboxSeries.writeMarks(FreeboxSeries.writeMarks("","/a",SkipMarks(30,0)),"/b",SkipMarks(5,60))
   assertEquals(SkipMarks(30,0),FreeboxSeries.readMarks(text,"/a"))

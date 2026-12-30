@@ -38,6 +38,11 @@ class FreeboxActivity:Activity(){
  private var streams:EpisodeCache?=null
  private val art by lazy{FreeboxArt(java.io.File(filesDir,"freebox_art"),profile)}
  private var covers:Job?=null
+ private val info by lazy{FreeboxInfo(java.io.File(filesDir,"freebox_art"),profile)}
+ private var details=emptyMap<Int,EpisodeInfo>()
+ // For the meter: when the episode was asked for and how long its first picture took.
+ private var askedAt=0L
+ private var startup=-1L
  private var coverPool:FtpPool?=null
  private var resume=false
  private var countdown:View?=null
@@ -270,7 +275,7 @@ class FreeboxActivity:Activity(){
   val items=mutableListOf<Pair<String,()->Unit>>()
   if(videos.isNotEmpty()){
    val now=marks()
-   items+=tr("Saltar intro y final de la temporada|Skip intro and ending for the season|Intro et fin de la saison|المقدمة والنهاية")+"  ("+now.intro+" s / "+now.outro+" s)" to {editMarks(entries)}
+   items+=tr("Saltar intro y final de la temporada|Skip intro and ending for the season|Intro et fin de la saison|المقدمة والنهاية")+"  ("+(if(now.from>0)""+now.from+"-" else "")+now.intro+" s / "+now.outro+" s)" to {editMarks(entries)}
    items+=tr("Marcar todo como visto|Mark all as watched|Tout marquer comme vu|تعليم الكل كمشاهد") to {mark(videos,true);done()}
    items+=tr("Marcar todo como no visto|Mark all as unwatched|Tout marquer comme non vu|تعليم الكل كغير مشاهد") to {mark(videos,false);done()}
   }
@@ -286,9 +291,27 @@ class FreeboxActivity:Activity(){
    sleepAt=if(sleepMinutes==0)0L else android.os.SystemClock.elapsedRealtime()+sleepMinutes*60000L
    done()
   }
+  val meter=saved.getBoolean("meter",false)
+  items+=tr("Medidor en pantalla|On-screen meter|Indicateur à l’écran|مقياس على الشاشة")+": "+flag(meter) to {saved.edit().putBoolean("meter",!meter).apply();done()}
+  items+=tr("Fichas de series (TMDB)|Series details (TMDB)|Fiches des séries (TMDB)|معلومات المسلسلات")+": "+flag(read("tmdb").isNotBlank()) to {askKey(done)}
   items+=tr("Cambiar datos de conexión|Edit connection|Modifier la connexion|تعديل الاتصال") to {setup()}
   choose(tr("Opciones|Options|Options|خيارات"),items)
  }
+
+ private fun askKey(done:()->Unit){
+  val box=column()
+  box.addView(label(tr("Clave de TMDB (se guarda cifrada en este aparato). A TMDB solo se envía el nombre de la serie y la temporada.|TMDB key (stored encrypted on this device). Only the series name and season are sent to TMDB.|Clé TMDB (chiffrée sur cet appareil). Seuls le nom de la série et la saison sont envoyés à TMDB.|مفتاح TMDB")))
+  val key=field(box,"API key",read("tmdb"))
+  box.addView(TextView(this).apply{text="This product uses the TMDB API but is not endorsed or certified by TMDB.";textSize=12f})
+  AlertDialog.Builder(this).setView(box)
+   .setPositiveButton("OK"){_,_->
+    val value=key.text.toString().trim()
+    saved.edit().apply{if(value.isEmpty())remove("tmdb") else putString("tmdb",db.seal(value))}.apply()
+    done()
+   }.setNegativeButton(android.R.string.cancel,null).show()
+ }
+
+ private fun detail(path:String)=episodeName(path.substringAfterLast('/'),parentPath(path).substringAfterLast('/'))?.let{details[it.episode]}
 
  private fun show(entries:List<FtpEntry>){
   val here=folder
@@ -314,13 +337,16 @@ class FreeboxActivity:Activity(){
    })
   }
   box.addView(action("⚙  "+tr("Opciones|Options|Options|خيارات")+"  ·  "+tr("visto, intro, imagen…|watched, intro, picture…|vu, intro, image…|خيارات")){options(videoPaths,entries){show(entries)}})
+  details=info.load(here)
   val adapter=covered(shown,{childPath(here,it.name)}){item->
    if(item.folder)"▸  "+item.name else{
     val path=childPath(here,item.name)
     val at=seen[path]
     val state=if(at==FreeboxSeries.WATCHED)"✓  " else if(path==last)"▶  " else ""
     val where=if(at!=null && at>0)"   ·   "+(at/60000)+" min" else ""
-    state+item.name+where+"   ·   "+(item.size/1048576)+" MB"
+    val known=detail(path)
+    val title=if(known==null || known.title.isBlank())item.name else episodeName(item.name,"x")?.episode.toString()+". "+known.title
+    state+title+where+"   ·   "+(item.size/1048576)+" MB"
    }
   }
   val list=ListView(this)
@@ -336,7 +362,12 @@ class FreeboxActivity:Activity(){
    val path=childPath(here,item.name)
    val upTo=videoPaths.take(videoPaths.indexOf(path)+1)
    fun redraw(){val top=list.firstVisiblePosition;show(entries);(window.decorView.findViewWithTag<ListView>("episodes"))?.setSelection(top)}
-   choose(item.name,listOf(
+   val known=detail(path)
+   val summary=if(known==null || known.summary.isBlank())emptyList() else listOf(tr("Ver resumen|Summary|Résumé|الملخص") to {
+    AlertDialog.Builder(this).setTitle(known.title).setMessage(known.summary).setPositiveButton("OK",null).show()
+    Unit
+   })
+   choose(item.name,summary+listOf(
     tr("Reproducir|Play|Lire|تشغيل") to {play(path,listed)},
     tr("Ver desde el principio|Play from the start|Depuis le début|من البداية") to {mark(listOf(path),false);play(path,listed)},
     tr("Marcar como visto|Mark as watched|Marquer comme vu|تعليم كمشاهد") to {mark(listOf(path),true);redraw()},
@@ -364,6 +395,27 @@ class FreeboxActivity:Activity(){
   covers=scope.launch(Dispatchers.IO){
    var failures=0
    if(poster!=null)runCatching{art.fromImage(pool,childPath(here,poster.name),here)}
+   val key=read("tmdb")
+   val named=shown.filter{!it.folder}.mapNotNull{video->episodeName(video.name,here.substringAfterLast('/'))?.let{video to it}}
+   if(key.isNotBlank() && named.isNotEmpty())try{
+    info.fetch(here,named.first().second,key,java.util.Locale.getDefault().toLanguageTag())
+    val found=info.load(here)
+    withContext(Dispatchers.Main){details=found;adapter.notifyDataSetChanged()}
+    if(poster==null)info.poster(here)?.let{art.fromBytes(here,info.picture(it))}
+    for((video,name) in named){
+     if(!isActive)break
+     val path=childPath(here,video.name)
+     val still=found[name.episode]?.still.orEmpty()
+     val done=java.io.File(art.file(path).path+".tmdb")
+     // A picture put in the folder by hand wins over TMDB's.
+     if(still.isEmpty() || done.exists() || video.name.substringBeforeLast('.').lowercase() in images)continue
+     art.fromBytes(path,info.picture(still))
+     done.createNewFile()
+     withContext(Dispatchers.Main){adapter.notifyDataSetChanged()}
+    }
+   }catch(e:CancellationException){throw e}
+   catch(e:WrongKey){withContext(Dispatchers.Main){tell(tr("La clave de TMDB no es válida|The TMDB key is not valid|La clé TMDB n’est pas valide|مفتاح TMDB غير صالح"))}}
+   catch(e:Exception){}
    for(entry in shown.filter{!it.folder}){
     if(!isActive || failures>=3)break
     val path=childPath(here,entry.name)
@@ -394,17 +446,23 @@ class FreeboxActivity:Activity(){
   val now=marks()
   val box=column()
   fun time(value:Int)=if(value==0)"" else "%d:%02d".format(value/60,value%60)
-  box.addView(label(tr("Duración de la intro (ej. 1:30)|Intro length (e.g. 1:30)|Durée de l’intro (ex. 1:30)|مدة المقدمة")))
-  val intro=field(box,"0",time(now.intro),InputType.TYPE_CLASS_DATETIME)
-  box.addView(label(tr("Duración del final (ej. 2:00)|Ending length (e.g. 2:00)|Durée de la fin (ex. 2:00)|مدة النهاية")))
-  val outro=field(box,"0",time(now.outro),InputType.TYPE_CLASS_DATETIME)
-  AlertDialog.Builder(this).setView(box)
+  fun input(title:String,value:Int):EditText{
+   box.addView(label(title))
+   return field(box,"0",time(value),InputType.TYPE_CLASS_DATETIME)
+  }
+  val from=input(tr("La intro empieza en (vacío = al principio)|Intro starts at (empty = the beginning)|L’intro commence à (vide = au début)|بداية المقدمة"),now.from)
+  val to=input(tr("La intro termina en (ej. 3:20)|Intro ends at (e.g. 3:20)|L’intro finit à (ex. 3:20)|نهاية المقدمة"),now.intro)
+  val outro=input(tr("Duración del final (ej. 2:00)|Ending length (e.g. 2:00)|Durée de la fin (ex. 2:00)|مدة النهاية"),now.outro)
+  AlertDialog.Builder(this).setView(ScrollView(this).apply{addView(box)})
    .setPositiveButton("OK"){_,_->
-    val first=FreeboxSeries.seconds(intro.text.toString())
-    val second=FreeboxSeries.seconds(outro.text.toString())
-    if(first==null || second==null)tell(tr("Escribe segundos o minutos:segundos|Type seconds or minutes:seconds|Secondes ou minutes:secondes|ثوان أو دقائق:ثوان"))
+    val values=listOf(from,to,outro).map{FreeboxSeries.seconds(it.text.toString())}
+    val start=values[0]
+    val end=values[1]
+    val last=values[2]
+    if(start==null || end==null || last==null || start>0 && end<=start)
+     tell(tr("Revisa los tiempos: minutos:segundos, y el final de la intro después del inicio|Check the times: minutes:seconds, intro end after its start|Vérifiez les temps : minutes:secondes|تحقق من الأوقات"))
     else{
-     saved.edit().putString("marks",db.seal(FreeboxSeries.writeMarks(read("marks"),folder,SkipMarks(first,second)))).apply()
+     saved.edit().putString("marks",db.seal(FreeboxSeries.writeMarks(read("marks"),folder,SkipMarks(end,last,start)))).apply()
      show(entries)
     }
    }.setNegativeButton(android.R.string.cancel,null).show()
@@ -453,7 +511,7 @@ class FreeboxActivity:Activity(){
   val items=videos.map{source.createMediaSource(MediaItem.Builder().setMediaId(it).setUri(Uri.Builder().scheme("ftp").authority("freebox").path(it).build()).build())}
   playing=path
   length=0
-  exo.setMediaSources(items,videos.indexOf(path),FreeboxSeries.startAt(progress()[path],marks().intro))
+  exo.setMediaSources(items,videos.indexOf(path),FreeboxSeries.startAt(progress()[path],marks().opening))
   exo.addListener(object:Player.Listener{
    override fun onPositionDiscontinuity(old:Player.PositionInfo,new:Player.PositionInfo,reason:Int){
     if(old.mediaItemIndex==new.mediaItemIndex)return
@@ -463,11 +521,15 @@ class FreeboxActivity:Activity(){
      else remember(playing,old.positionMs,length)
     }
     playing=videos.getOrElse(new.mediaItemIndex){""}
+    askedAt=android.os.SystemClock.elapsedRealtime();startup=-1
     // The episode left behind must not keep using the connection.
     cache.focus(playing)
     length=0
-    val target=FreeboxSeries.startAt(progress()[playing],marks().intro)
+    val target=FreeboxSeries.startAt(progress()[playing],marks().opening)
     if(new.positionMs<1500 && target>0)exo.seekTo(target)
+   }
+   override fun onRenderedFirstFrame(){
+    if(startup<0)startup=android.os.SystemClock.elapsedRealtime()-askedAt
    }
    override fun onTracksChanged(tracks:androidx.media3.common.Tracks){
     if(tracks.isEmpty)return
@@ -484,6 +546,11 @@ class FreeboxActivity:Activity(){
    }
   })
   player=exo
+  askedAt=android.os.SystemClock.elapsedRealtime()
+  startup=-1
+  // Phones turn to landscape while watching; a television has no touch screen and stays as it is.
+  if(packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN))
+   requestedOrientation=android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
   val screen=PlayerView(this)
   screen.player=exo
   screen.keepScreenOn=true
@@ -515,8 +582,16 @@ class FreeboxActivity:Activity(){
    addView(cancel)
   }
   countdown=card
+  val gauge=TextView(this).apply{
+   textSize=13f
+   setTextColor(android.graphics.Color.WHITE)
+   setBackgroundColor(0x99000000.toInt())
+   setPadding(12,8,12,8)
+   visibility=if(saved.getBoolean("meter",false))View.VISIBLE else View.GONE
+  }
   setContentView(FrameLayout(this).apply{
    addView(screen,FrameLayout.LayoutParams(-1,-1))
+   addView(gauge,FrameLayout.LayoutParams(-2,-2,android.view.Gravity.TOP or android.view.Gravity.START))
    addView(pad.view,FrameLayout.LayoutParams(-1,-2,android.view.Gravity.BOTTOM))
    addView(card,FrameLayout.LayoutParams(-2,-2,android.view.Gravity.BOTTOM or android.view.Gravity.END).apply{setMargins(32,32,32,(170*resources.displayMetrics.density).toInt())})
   })
@@ -529,6 +604,7 @@ class FreeboxActivity:Activity(){
    var item=""
    var ticks=0
    var watched=0
+   var downloaded=0L
    // Seconds left on the "next episode" notice, or -1 while it is hidden.
    var wait=-1
    var dismissed=false
@@ -541,7 +617,7 @@ class FreeboxActivity:Activity(){
    while(isActive){
     delay(1000)
     if(item!=playing){
-     item=playing;before=-1;dismissed=false;watched=0
+     item=playing;before=-1;dismissed=false;watched=0;downloaded=cache.meter(playing)?.first ?: 0
      exo.pauseAtEndOfMediaItems=!auto
      if(wait>=0)hide()
     }
@@ -566,6 +642,13 @@ class FreeboxActivity:Activity(){
        exo.seekToNextMediaItem()
       }
      }else wait--
+    }
+    if(FreeboxSeries.reachedIntro(before,position,marks()))exo.seekTo(marks().intro*1000L)
+    if(gauge.visibility==View.VISIBLE)cache.meter(playing)?.let{(total,waiting)->
+     val speed=(total-downloaded).coerceAtLeast(0)
+     downloaded=total
+     val first=if(startup<0)"…" else "%.1f s".format(startup/1000.0)
+     gauge.text="▼ %.1f MB/s  ·  %d s + %d MB  ·  ⏱ %s".format(speed/1048576.0,exo.totalBufferedDuration/1000,waiting/1048576,first)
     }
     before=position
     if(sleepAt>0 && android.os.SystemClock.elapsedRealtime()>=sleepAt){
@@ -599,6 +682,7 @@ class FreeboxActivity:Activity(){
   streams?.let{old->Thread{old.close()}.start()}
   streams=null
   player=null
+  requestedOrientation=android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
   window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
  }
 

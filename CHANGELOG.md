@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.93 · Mi Freebox: medidor en pantalla, intro con inicio y fin, pantalla horizontal en el móvil y fichas de series desde TMDB con clave propia. This product uses the TMDB API but is not endorsed or certified by TMDB.
 - 0.1.92 · Mi Freebox: se quita la opción de usar Nova.
 - 0.1.89 · Mi Freebox: el siguiente episodio se prepara mientras ves el actual, el anterior deja de descargarse al cambiar, indicador de carga y botones en una línea.
 - 0.1.88 · Mi Freebox: mandos abajo, saltos acumulados con el mando, arranque más rápido y retroceso corto sin volver a descargar.

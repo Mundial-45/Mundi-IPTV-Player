@@ -38,7 +38,10 @@ internal class FreeboxArt(private val dir:File,private val profile:String){
     if(bytes.size()>12 shl 20)throw IOException("image too large")
    }
   }
-  val data=bytes.toByteArray()
+  fromBytes(path,bytes.toByteArray())
+ }
+
+ fun fromBytes(path:String,data:ByteArray){
   val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
   BitmapFactory.decodeByteArray(data,0,data.size,bounds)
   val options=BitmapFactory.Options().apply{inSampleSize=(bounds.outWidth/320).coerceAtLeast(1)}

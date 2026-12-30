@@ -31,6 +31,9 @@ internal class ReadAhead(private val dir:File,private var size:Long,private var 
  private var head=-1L
  private var turn=0
  private var names=0
+ // Bytes downloaded so far, for the on-screen meter.
+ @Volatile var fetched=0L
+  private set
  private var error:IOException?=null
  private var closed=false
  // Set once the player reads this file: preparation in the background then stops.
@@ -47,6 +50,13 @@ internal class ReadAhead(private val dir:File,private var size:Long,private var 
 
  /** The player is using this file now: fetch as far ahead as [room] allows. */
  fun claim(room:Long){lock.withLock{claimed=true;ahead=room;changed.signalAll()}}
+
+ /** Bytes already on disk in front of the reader. */
+ fun buffered()=lock.withLock{
+  var edge=want
+  while(true){edge=(find(edge) ?: break).end}
+  edge-want
+ }
 
  /** Stops downloading; the next read starts it again. */
  fun rest(){lock.withLock{head=-1;turn++;changed.signalAll()}}
@@ -177,6 +187,7 @@ internal class ReadAhead(private val dir:File,private var size:Long,private var 
       }
       out!!.write(chunk,0,count)
       target.length+=count
+      fetched+=count
       at+=count
       head=at
       changed.signalAll()

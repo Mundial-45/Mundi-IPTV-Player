@@ -186,6 +186,9 @@ internal class EpisodeCache(private val pool:FtpPool,private val dir:java.io.Fil
 
  fun of(path:String):ReadAhead=get(path).also{it.claim(room)}
 
+ /** Downloaded and waiting bytes of [path]. */
+ @Synchronized fun meter(path:String)=open[path]?.let{it.fetched to it.buffered()}
+
  /** Leaves the whole connection to [path]. */
  @Synchronized fun focus(path:String){open.forEach{(other,file)->if(other!=path)file.rest()}}
 
