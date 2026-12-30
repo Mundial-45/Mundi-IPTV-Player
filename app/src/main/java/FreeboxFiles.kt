@@ -182,12 +182,25 @@ internal class EpisodeCache(private val pool:FtpPool,private val dir:java.io.Fil
  private var count=0
  private var closed=false
 
- @Synchronized fun of(path:String):ReadAhead{
+ private var room=16L shl 20
+
+ fun of(path:String):ReadAhead=get(path).also{it.claim(room)}
+
+ /** Leaves the whole connection to [path]. */
+ @Synchronized fun focus(path:String){open.forEach{(other,file)->if(other!=path)file.rest()}}
+
+ /** Gets the next episode ready, unless it is already there. */
+ fun warm(path:String){
+  val file=synchronized(this){if(closed || path in open)null else get(path)}
+  file?.prime()
+ }
+
+ @Synchronized private fun get(path:String):ReadAhead{
   if(closed)throw IOException("FTP closed")
   open.remove(path)?.let{open[path]=it;return it}
   while(open.size>=2)open.remove(open.keys.first())?.close()
   dir.mkdirs()
-  val room=(dir.usableSpace/5).coerceIn(16L shl 20,300L shl 20)
+  room=(dir.usableSpace/5).coerceIn(16L shl 20,300L shl 20)
   return ReadAhead(java.io.File(dir,(count++).toString()),pool.size(path) ?: Long.MAX_VALUE,room,{pool.stream(path,it)})
    .also{open[path]=it}
  }

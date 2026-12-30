@@ -17,7 +17,7 @@ private const val NEAR=4L shl 20
  * Downloads a file ahead of the reader into pieces on disk, so playback rides out a slow or cut link.
  * [open] returns the file from a byte offset. At most about [ahead] bytes are kept in front of the reader.
  */
-internal class ReadAhead(private val dir:File,private var size:Long,private val ahead:Long,private val open:(Long)->InputStream,
+internal class ReadAhead(private val dir:File,private var size:Long,private var ahead:Long,private val open:(Long)->InputStream,
  private val piece:Long=32L shl 20,private val patience:Long=30000){
  private class Part(val start:Long,val file:File){
   var length=0L
@@ -33,6 +33,8 @@ internal class ReadAhead(private val dir:File,private var size:Long,private val 
  private var names=0
  private var error:IOException?=null
  private var closed=false
+ // Set once the player reads this file: preparation in the background then stops.
+ @Volatile private var claimed=false
  // The piece being read stays open: the player asks for many small blocks.
  private var reading:Pair<Part,RandomAccessFile>?=null
 
@@ -42,6 +44,54 @@ internal class ReadAhead(private val dir:File,private var size:Long,private val 
  }
 
  fun length()=lock.withLock{size}
+
+ /** The player is using this file now: fetch as far ahead as [room] allows. */
+ fun claim(room:Long){lock.withLock{claimed=true;ahead=room;changed.signalAll()}}
+
+ /** Stops downloading; the next read starts it again. */
+ fun rest(){lock.withLock{head=-1;turn++;changed.signalAll()}}
+
+ /**
+  * Fetches what a player needs before it can show the first picture: the MP4 index, wherever it is,
+  * and the start of the file. Only a little more than that is downloaded.
+  */
+ fun prime(limit:Long=1L shl 20){
+  lock.withLock{if(claimed)return;ahead=limit}
+  val box=ByteArray(16)
+  val chunk=ByteArray(65536)
+  fun header(at:Long,count:Int):Boolean{
+   var got=0
+   while(got<count){
+    val read=if(claimed)-1 else read(at+got,box,got,count-got)
+    if(read<0)return false
+    got+=read
+   }
+   return true
+  }
+  fun through(from:Long,to:Long){
+   var at=from
+   while(at<to && !claimed){
+    val read=read(at,chunk,0,minOf(chunk.size.toLong(),to-at).toInt())
+    if(read<0)break
+    at+=read
+   }
+  }
+  fun number(from:Int,bytes:Int)=(from until from+bytes).fold(0L){value,i->value*256+(box[i].toInt() and 255)}
+  var at=0L
+  for(step in 0 until 8){
+   if(!header(at,8))break
+   var length=number(0,4)
+   val type=String(box,4,4,Charsets.US_ASCII)
+   if(length==1L){if(!header(at,16))break;length=number(8,8)}
+   if(length<8 || length>(1L shl 40))break
+   if(type=="moov"){
+    if(length<=(32L shl 20))through(at,at+length)
+    break
+   }
+   at+=length
+  }
+  through(0,limit)
+ }
 
  fun read(position:Long,buffer:ByteArray,offset:Int,length:Int):Int=lock.withLock{
   var waited=0L

@@ -60,6 +60,8 @@ internal class FreeboxControls(private val host:Activity,private val exo:ExoPlay
   fun key(label:String,run:()->Unit)=Button(host).also{button->
    button.text=label
    button.isAllCaps=false
+   button.isSingleLine=true
+   button.setPadding(0,0,0,0)
    button.minWidth=0
    button.minimumWidth=0
    button.setOnClickListener{run();later()}

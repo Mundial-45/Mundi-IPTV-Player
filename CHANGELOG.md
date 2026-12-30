@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.89 · Mi Freebox: el siguiente episodio se prepara mientras ves el actual, el anterior deja de descargarse al cambiar, indicador de carga y botones en una línea.
 - 0.1.88 · Mi Freebox: mandos abajo, saltos acumulados con el mando, arranque más rápido y retroceso corto sin volver a descargar.
 - 0.1.87 · Mi Freebox: sin subtítulos.
 - 0.1.86 · Mi Freebox: subtítulos en archivo aparte (.srt, .vtt, .ass) y temporizador para parar la reproducción.

@@ -463,6 +463,8 @@ class FreeboxActivity:Activity(){
      else remember(playing,old.positionMs,length)
     }
     playing=videos.getOrElse(new.mediaItemIndex){""}
+    // The episode left behind must not keep using the connection.
+    cache.focus(playing)
     length=0
     val target=FreeboxSeries.startAt(progress()[playing],marks().intro)
     if(new.positionMs<1500 && target>0)exo.seekTo(target)
@@ -486,6 +488,7 @@ class FreeboxActivity:Activity(){
   screen.player=exo
   screen.keepScreenOn=true
   screen.useController=false
+  screen.setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
   val modes=intArrayOf(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT,
    androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
    androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL)
@@ -525,6 +528,7 @@ class FreeboxActivity:Activity(){
    var before=-1L
    var item=""
    var ticks=0
+   var watched=0
    // Seconds left on the "next episode" notice, or -1 while it is hidden.
    var wait=-1
    var dismissed=false
@@ -537,7 +541,7 @@ class FreeboxActivity:Activity(){
    while(isActive){
     delay(1000)
     if(item!=playing){
-     item=playing;before=-1;dismissed=false
+     item=playing;before=-1;dismissed=false;watched=0
      exo.pauseAtEndOfMediaItems=!auto
      if(wait>=0)hide()
     }
@@ -569,6 +573,10 @@ class FreeboxActivity:Activity(){
      keepPlace()
      exo.pause()
      view?.keepScreenOn=false
+    }
+    // Once this episode is running well, fetch the start of the next one.
+    if(exo.isPlaying && ++watched==20)videos.getOrNull(videos.indexOf(playing)+1)?.takeIf{playing.isNotEmpty()}?.let{next->
+     Thread{runCatching{cache.warm(next)}}.start()
     }
     if(++ticks%10==0)keepPlace()
    }
