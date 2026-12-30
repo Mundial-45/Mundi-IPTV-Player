@@ -73,7 +73,7 @@ class FreeboxActivity:Activity(){
    setText(read("config"))
   }
   configField=config
-  box.addView(action(tr("Elegir archivo .conf|Choose .conf file|Choisir le fichier .conf|اختيار ملف"))){
+  box.addView(action(tr("Elegir archivo .conf|Choose .conf file|Choisir le fichier .conf|اختيار ملف")){
    runCatching{startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),PICK_CONFIG)}
     .onFailure{tell(tr("Este televisor no tiene selector de archivos. Pega el texto.|No file picker on this TV. Paste the text.|Pas de sélecteur de fichiers. Collez le texte.|لا يوجد منتقي ملفات"))}
   })

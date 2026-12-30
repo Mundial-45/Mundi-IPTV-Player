@@ -115,7 +115,7 @@ private fun Main.action(key:String,back:()->Unit){
   "removeAffix","renameAffix","agent"->editValue(key,back)
   "info"->diagnostics()
   "update"->checkAppUpdate(back)
-  "freebox"->startActivity(Intent(this,FreeboxActivity::class.java))
+  "freebox"->startActivity(android.content.Intent(this,FreeboxActivity::class.java))
   "parent"->parental()
   "restoreOrder","phone"->{
    val edit=prefs.edit()
