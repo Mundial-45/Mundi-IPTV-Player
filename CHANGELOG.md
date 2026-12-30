@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.83 · Mi Freebox: continúa donde lo dejaste, marca los episodios vistos, botones de saltar intro y siguiente episodio, salto automático de intro y final por carpeta, y cambio de episodio sin esperar a que se cierre el anterior.
 - 0.1.82 · Las carpetas guardadas de Mi Freebox aparecen en el menú principal; en Ajustes quedan los datos y la entrada al disco.
 - 0.1.82 · Mi Freebox: al avanzar o retroceder se reutiliza la conexión, el salto va al fotograma clave más cercano y el vídeo arranca antes.
 - 0.1.81 · Mi Freebox: una sola conexión FTP para navegar y cierre correcto de las sesiones, para que al entrar en carpetas no deje de responder.

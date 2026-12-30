@@ -86,17 +86,36 @@ internal class FtpBrowser(private val account:FtpAccount){
  }
 }
 
-/** Logged-in connections kept between transfers, so a seek does not sign in again. */
+/** Logged-in connections kept ready, so a jump or the next episode does not wait for a sign in. */
 internal class FtpPool(private val account:FtpAccount){
  private val idle=ArrayDeque<FTPClient>()
  private var closed=false
+ private var warming=false
 
- @Synchronized fun take():FTPClient?=idle.removeLastOrNull()
+ fun take():FTPClient?{
+  val client=synchronized(this){idle.removeLastOrNull()}
+  warm()
+  return client
+ }
  fun connect()=ftpConnect(account)
+
+ /** Signs in a spare in the background. */
+ private fun warm(){
+  synchronized(this){if(closed || warming || idle.isNotEmpty())return;warming=true}
+  Thread{
+   runCatching{give(connect())}
+   synchronized(this){warming=false}
+  }.start()
+ }
 
  fun give(client:FTPClient){
   val kept=synchronized(this){if(!closed && idle.size<2)idle.add(client) else false}
   if(!kept)ftpClose(client)
+ }
+
+ /** Tidies a used connection without making the next transfer wait for it. */
+ fun recycle(client:FTPClient,transferring:Boolean){
+  Thread{if(transferring && ftpSettle(client))give(client) else ftpClose(client)}.start()
  }
 
  fun close(){
@@ -176,7 +195,7 @@ internal class FtpDataSource(private val pool:FtpPool):BaseDataSource(true){
   input=null
   // Closing the data socket first stops a transfer that was not read to the end.
   runCatching{stream?.close()}
-  if(ftp!=null){if(stream!=null && ftpSettle(ftp))pool.give(ftp) else ftpClose(ftp)}
+  if(ftp!=null)pool.recycle(ftp,stream!=null)
   if(started){started=false;transferEnded()}
  }
 

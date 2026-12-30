@@ -1,0 +1,28 @@
+package com.mundi.iptvplayer
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class FreeboxSeriesTest{
+ @Test fun progressKeepsNewestLast(){
+  val map=FreeboxSeries.readProgress("10000\t/s/1.mp4\n-1\t/s/2.mp4\nbad")
+  assertEquals(listOf("/s/1.mp4","/s/2.mp4"),map.keys.toList())
+  assertEquals(map,FreeboxSeries.readProgress(FreeboxSeries.writeProgress(map)))
+ }
+ @Test fun resumeWinsOverIntro(){
+  assertEquals(42000L,FreeboxSeries.startAt(42000,90))
+  assertEquals(90000L,FreeboxSeries.startAt(FreeboxSeries.WATCHED,90))
+  assertNull(FreeboxSeries.keep(1000,600000,0))
+  assertEquals(FreeboxSeries.WATCHED,FreeboxSeries.keep(560000,600000,0))
+ }
+ @Test fun outroFiresOnce(){
+  assertTrue(FreeboxSeries.reachedOutro(509000,510000,600000,90))
+  assertFalse(FreeboxSeries.reachedOutro(511000,512000,600000,90))
+  assertFalse(FreeboxSeries.reachedOutro(-1,590000,600000,90))
+ }
+ @Test fun marksPerFolder(){
+  val text=FreeboxSeries.writeMarks(FreeboxSeries.writeMarks("","/a",SkipMarks(30,0)),"/b",SkipMarks(5,60))
+  assertEquals(SkipMarks(30,0),FreeboxSeries.readMarks(text,"/a"))
+  assertEquals(SkipMarks(5,60),FreeboxSeries.readMarks(text,"/b"))
+ }
+}

@@ -1,0 +1,44 @@
+package com.mundi.iptvplayer
+
+/** Seconds skipped at the start and end of every episode in one folder. */
+internal data class SkipMarks(val intro:Int=0,val outro:Int=0)
+
+/** Where each episode was left. [WATCHED] marks a finished one; the newest entry is last. */
+internal object FreeboxSeries{
+ const val WATCHED=-1L
+ val choices=listOf(0,5,15,30,60,90,120,180,300)
+
+ fun readProgress(text:String):LinkedHashMap<String,Long>{
+  val map=LinkedHashMap<String,Long>()
+  text.split('\n').forEach{line->
+   val at=line.substringBefore('\t').toLongOrNull()
+   val path=line.substringAfter('\t',"")
+   if(at!=null && path.startsWith("/"))map[path]=at
+  }
+  return map
+ }
+ fun writeProgress(map:Map<String,Long>)=map.entries.toList().takeLast(500).joinToString("\n"){"${it.value}\t${it.key}"}
+
+ /** The value to keep for a position, or null when too little was seen to matter. */
+ fun keep(position:Long,duration:Long,outro:Int):Long?=when{
+  position<5000->null
+  duration>0 && duration-position<=maxOf(outro*1000L,60000L)->WATCHED
+  else->position
+ }
+
+ /** Resume where it was left, otherwise start after the intro. */
+ fun startAt(saved:Long?,intro:Int)=if(saved!=null && saved>0)saved else intro*1000L
+
+ /** True on the tick where playback enters the final seconds, never twice and never on short videos. */
+ fun reachedOutro(before:Long,position:Long,duration:Long,outro:Int):Boolean{
+  val lead=outro*1000L
+  return outro>0 && duration>=2*lead+10000 && before>=0 && duration-before>lead && duration-position<=lead
+ }
+
+ fun readMarks(text:String,folder:String):SkipMarks{
+  val parts=text.split('\n').map{it.split('\t')}.firstOrNull{it.size==3 && it[2]==folder} ?: return SkipMarks()
+  return SkipMarks(parts[0].toIntOrNull() ?: 0,parts[1].toIntOrNull() ?: 0)
+ }
+ fun writeMarks(text:String,folder:String,marks:SkipMarks)=
+  (text.split('\n').filter{it.isNotBlank() && it.split('\t').getOrNull(2)!=folder}+"${marks.intro}\t${marks.outro}\t$folder").joinToString("\n")
+}

@@ -36,6 +36,10 @@ class FreeboxActivity:Activity(){
  private var account:FtpAccount?=null
  private var browser:FtpBrowser?=null
  private var streams:FtpPool?=null
+ private var videos=emptyList<String>()
+ private var playing=""
+ private var length=0L
+ private var ticker:Job?=null
  private var folder="/"
  // Set when opened from a folder in Mundi's menu: Back from it returns there.
  private var start:String?=null
@@ -209,7 +213,17 @@ class FreeboxActivity:Activity(){
    })
   }
   box.addView(action("⚙  "+tr("Cambiar datos|Edit settings|Modifier|تعديل")){setup()})
-  val names=entries.map{if(it.folder)"▸  "+it.name else it.name+"   ·   "+(it.size/1048576)+" MB"}
+  val seen=progress()
+  val last=seen.keys.lastOrNull{parentPath(it)==folder}
+  val names=entries.map{
+   if(it.folder)"▸  "+it.name else{
+    val path=childPath(folder,it.name)
+    val at=seen[path]
+    val mark=if(path==last)"▶  " else if(at==FreeboxSeries.WATCHED)"✓  " else ""
+    val where=if(at!=null && at>0)"   ·   "+(at/60000)+" min" else ""
+    mark+it.name+where+"   ·   "+(it.size/1048576)+" MB"
+   }
+  }
   val list=ListView(this)
   list.adapter=ArrayAdapter(this,android.R.layout.simple_list_item_1,names)
   list.setOnItemClickListener{_,_,position,_->
@@ -220,19 +234,65 @@ class FreeboxActivity:Activity(){
   box.addView(list,LinearLayout.LayoutParams(-1,-1))
   setContentView(box)
   list.requestFocus()
+  val at=entries.indexOfFirst{!it.folder && childPath(folder,it.name)==last}
+  if(at>=0)list.setSelection(at)
+ }
+
+ private fun progress()=FreeboxSeries.readProgress(read("progress"))
+ private fun marks()=FreeboxSeries.readMarks(read("marks"),folder)
+
+ private fun note(path:String,value:Long){
+  val map=progress()
+  map.remove(path)
+  map[path]=value
+  saved.edit().putString("progress",db.seal(FreeboxSeries.writeProgress(map))).apply()
+ }
+ private fun remember(path:String,position:Long,duration:Long){
+  if(path.isNotEmpty())FreeboxSeries.keep(position,duration,marks().outro)?.let{note(path,it)}
+ }
+ private fun keepPlace(){player?.let{remember(playing,it.currentPosition,length)}}
+
+ /** Skip buttons above the picture, shown together with the playback controls. */
+ private fun skipBar(exo:ExoPlayer):HorizontalScrollView{
+  val row=LinearLayout(this)
+  fun add(text:String,run:(Button)->Unit)=Button(this).also{button->
+   button.text=text;button.isAllCaps=false
+   button.setOnClickListener{run(button)}
+   row.addView(button)
+  }
+  fun introText()=tr("Intro auto|Auto intro|Intro auto|المقدمة")+": "+marks().intro+" s"
+  fun outroText()=tr("Final auto|Auto ending|Fin auto|النهاية")+": "+marks().outro+" s"
+  fun choose(title:String,current:Int,done:(Int)->Unit){
+   android.app.AlertDialog.Builder(this).setTitle(title)
+    .setSingleChoiceItems(FreeboxSeries.choices.map{"$it s"}.toTypedArray(),FreeboxSeries.choices.indexOf(current)){dialog,index->
+     dialog.dismiss();done(FreeboxSeries.choices[index])
+    }.setNegativeButton(android.R.string.cancel,null).show()
+  }
+  fun keepMarks(value:SkipMarks)=saved.edit().putString("marks",db.seal(FreeboxSeries.writeMarks(read("marks"),folder,value))).apply()
+  add(tr("Saltar intro +5 s|Skip intro +5 s|Passer l’intro +5 s|تخطي +5")){exo.seekTo(exo.currentPosition+5000)}
+  add(tr("Siguiente episodio ⏭|Next episode ⏭|Épisode suivant ⏭|الحلقة التالية ⏭")){
+   if(exo.hasNextMediaItem()){
+    note(playing,FreeboxSeries.WATCHED)
+    playing=""
+    exo.seekToNextMediaItem()
+   }
+  }
+  add(introText()){button->choose(introText(),marks().intro){keepMarks(marks().copy(intro=it));button.text=introText()}}
+  add(outroText()){button->choose(outroText(),marks().outro){keepMarks(marks().copy(outro=it));button.text=outroText()}}
+  return HorizontalScrollView(this).apply{addView(row);setBackgroundColor(0x99000000.toInt());visibility=View.GONE}
  }
 
  private fun play(path:String,entries:List<FtpEntry>){
   val ready=account ?: return
   // Leave the server one free session for the video.
   release()
-  val videos=entries.filter{!it.folder}.map{childPath(folder,it.name)}
+  videos=entries.filter{!it.folder}.map{childPath(folder,it.name)}
   val factory=NextRenderersFactory(this).apply{
    setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
    setEnableDecoderFallback(true)
   }
   // Start and resume sooner than the default, which waits for several seconds of video.
-  val buffer=androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(30000,60000,1500,3000).build()
+  val buffer=androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(60000,180000,1500,3000).build()
   val exo=ExoPlayer.Builder(this,factory).setLoadControl(buffer)
    .setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT,true).setSeekBackIncrementMs(10000).setSeekForwardIncrementMs(30000).build()
   // A jump lands on the nearest key frame, without reading everything before the exact instant.
@@ -240,8 +300,26 @@ class FreeboxActivity:Activity(){
   val pool=FtpPool(ready).also{streams=it}
   val source=ProgressiveMediaSource.Factory(FtpDataSource.Factory(pool))
   // The whole folder is queued, so the next episode follows on its own.
-  exo.setMediaSources(videos.map{source.createMediaSource(MediaItem.fromUri(Uri.Builder().scheme("ftp").authority("freebox").path(it).build()))},videos.indexOf(path),0L)
+  val items=videos.map{source.createMediaSource(MediaItem.Builder().setMediaId(it).setUri(Uri.Builder().scheme("ftp").authority("freebox").path(it).build()).build())}
+  playing=path
+  length=0
+  exo.setMediaSources(items,videos.indexOf(path),FreeboxSeries.startAt(progress()[path],marks().intro))
   exo.addListener(object:Player.Listener{
+   override fun onPositionDiscontinuity(old:Player.PositionInfo,new:Player.PositionInfo,reason:Int){
+    if(old.mediaItemIndex==new.mediaItemIndex)return
+    // [playing] is empty when the button already marked the episode as seen.
+    if(playing.isNotEmpty()){
+     if(reason==Player.DISCONTINUITY_REASON_AUTO_TRANSITION)note(playing,FreeboxSeries.WATCHED)
+     else remember(playing,old.positionMs,length)
+    }
+    playing=videos.getOrElse(new.mediaItemIndex){""}
+    length=0
+    val target=FreeboxSeries.startAt(progress()[playing],marks().intro)
+    if(new.positionMs<1500 && target>0)exo.seekTo(target)
+   }
+   override fun onPlaybackStateChanged(state:Int){
+    if(state==Player.STATE_ENDED && playing.isNotEmpty())note(playing,FreeboxSeries.WATCHED)
+   }
    override fun onPlayerError(error:PlaybackException){
     stopVideo()
     failed(tr("No se pudo reproducir|Playback failed|Lecture impossible|تعذر التشغيل")+" · "+error.errorCodeName)
@@ -253,16 +331,44 @@ class FreeboxActivity:Activity(){
   screen.keepScreenOn=true
   view=screen
   window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-  setContentView(screen)
+  val bar=skipBar(exo)
+  screen.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener{bar.visibility=it})
+  setContentView(FrameLayout(this).apply{
+   addView(screen,FrameLayout.LayoutParams(-1,-1))
+   addView(bar,FrameLayout.LayoutParams(-2,-2,android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL))
+  })
   screen.requestFocus()
   exo.prepare()
   exo.play()
+  ticker?.cancel()
+  ticker=scope.launch{
+   var before=-1L
+   var item=""
+   var ticks=0
+   while(isActive){
+    delay(1000)
+    if(item!=playing){item=playing;before=-1}
+    val position=exo.currentPosition
+    val total=exo.duration.coerceAtLeast(0)
+    length=total
+    if(exo.isPlaying && exo.hasNextMediaItem() && FreeboxSeries.reachedOutro(before,position,total,marks().outro)){
+     note(playing,FreeboxSeries.WATCHED)
+     playing=""
+     exo.seekToNextMediaItem()
+    }
+    before=position
+    if(++ticks%10==0)keepPlace()
+   }
+  }
  }
 
  // Network work cannot run on the screen thread.
  private fun release(){browser?.let{old->Thread{old.close()}.start()}}
 
  private fun stopVideo(){
+  ticker?.cancel()
+  keepPlace()
+  playing=""
   view?.player=null
   view=null
   player?.release()
@@ -305,6 +411,7 @@ class FreeboxActivity:Activity(){
  }
 
  override fun onStop(){
+  keepPlace()
   player?.pause()
   super.onStop()
  }
