@@ -52,6 +52,13 @@ jobs:
           name: apk-prueba
           path: app/build/outputs/apk/release/app-universal-release.apk
           retention-days: 14
+      - name: Publicar versión preliminar de prueba
+        if: steps.sign.outputs.verified == 'true' && github.ref == 'refs/heads/test/mi-freebox'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd app/build/outputs/apk/release
+          gh release create "v0.1.$VERSION-rc1" --prerelease --target "$GITHUB_SHA" --title "v0.1.$VERSION preliminar · Mi Freebox" --notes "Versión preliminar sin probar en televisor. Añade Ajustes > Sistema > Mi Freebox: videos del disco por FTP a traves de un tunel WireGuard integrado. La actualizacion automatica de la app no la ofrece." app-{universal,lite,arm64-v8a,armeabi-v7a}-release.apk SHA256SUMS
       - name: Publicar solo APK con la firma verificada
         if: steps.sign.outputs.verified == 'true' && github.ref == 'refs/heads/main'
         env:
