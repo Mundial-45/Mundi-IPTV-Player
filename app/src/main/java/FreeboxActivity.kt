@@ -1,0 +1,254 @@
+package com.mundi.iptvplayer
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
+import android.net.VpnService
+import android.os.Bundle
+import android.text.InputType
+import android.view.KeyEvent
+import android.view.View
+import android.view.WindowManager
+import android.widget.*
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.ui.PlayerView
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
+import kotlinx.coroutines.*
+
+private const val PICK_CONFIG=71
+private const val ALLOW_VPN=72
+private val serverPattern=Regex("""(\d{1,3}\.){3}\d{1,3}""")
+
+/** Videos on the Freebox disk, reached from any network through the built-in tunnel. */
+class FreeboxActivity:Activity(){
+ private val profile by lazy{getSharedPreferences("users",0).getString("active","").orEmpty()}
+ private val db by lazy{Library(applicationContext,profile)}
+ private val saved by lazy{getSharedPreferences("freebox$profile",0)}
+ private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main)
+ private var account:FtpAccount?=null
+ private var folder="/"
+ private var player:ExoPlayer?=null
+ private var view:PlayerView?=null
+ private var listing:Job?=null
+ private var configField:EditText?=null
+
+ private fun read(name:String)=saved.getString(name,null)?.let{runCatching{db.open(it)}.getOrNull()}.orEmpty()
+
+ override fun onCreate(state:Bundle?){
+  super.onCreate(state)
+  title="Mi Freebox"
+  if(read("config").isBlank())setup() else connect()
+ }
+
+ private fun column()=LinearLayout(this).apply{
+  orientation=LinearLayout.VERTICAL
+  val pad=(24*resources.displayMetrics.density).toInt()
+  setPadding(pad,pad,pad,pad)
+ }
+ private fun label(text:String)=TextView(this).apply{this.text=text;textSize=18f}
+ private fun action(text:String,run:()->Unit)=Button(this).apply{this.text=text;isAllCaps=false;setOnClickListener{run()}}
+ private fun field(into:LinearLayout,hint:String,value:String,type:Int=InputType.TYPE_CLASS_TEXT)=EditText(this).apply{
+  this.hint=hint
+  setText(value)
+  setSingleLine()
+  inputType=type
+  into.addView(this)
+ }
+
+ private fun setup(){
+  listing?.cancel()
+  val box=column()
+  box.addView(label("Mi Freebox · "+tr("Configuración (una sola vez)|One-time setup|Configuration (une seule fois)|الإعداد مرة واحدة")))
+  val config=EditText(this).apply{
+   hint=tr("Archivo WireGuard (.conf)|WireGuard file (.conf)|Fichier WireGuard (.conf)|ملف WireGuard")
+   inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+   maxLines=4
+   transformationMethod=null
+   setText(read("config"))
+  }
+  configField=config
+  box.addView(action(tr("Elegir archivo .conf|Choose .conf file|Choisir le fichier .conf|اختيار ملف")){
+   runCatching{startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),PICK_CONFIG)}
+    .onFailure{tell(tr("Este televisor no tiene selector de archivos. Pega el texto.|No file picker on this TV. Paste the text.|Pas de sélecteur de fichiers. Collez le texte.|لا يوجد منتقي ملفات"))}
+  })
+  box.addView(config)
+  val server=field(box,tr("IP de la Freebox (ej. 192.168.1.254)|Freebox IP (e.g. 192.168.1.254)|IP de la Freebox (ex. 192.168.1.254)|عنوان Freebox"),read("host"))
+  val port=field(box,"FTP port",read("port").ifBlank{"21"},InputType.TYPE_CLASS_NUMBER)
+  val user=field(box,tr("Usuario FTP|FTP user|Utilisateur FTP|مستخدم FTP"),read("user"))
+  val password=field(box,tr("Contraseña FTP|FTP password|Mot de passe FTP|كلمة المرور"),read("password"),InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+  box.addView(action(tr("Guardar y conectar|Save and connect|Enregistrer et connecter|حفظ واتصال")){
+   val host=server.text.toString().trim()
+   val number=port.text.toString().toIntOrNull()
+   val text=config.text.toString()
+   val valid=serverPattern.matches(host) && number!=null && number in 1..65535 && user.text.isNotBlank() &&
+    runCatching{FreeboxTunnel.limited(text,host,packageName)}.isSuccess
+   if(!valid)tell(tr("Revisa el archivo, la IP, el puerto y el usuario|Check file, IP, port and user|Vérifiez fichier, IP, port et utilisateur|تحقق من البيانات"))
+   else{
+    saved.edit().putString("config",db.seal(text)).putString("host",db.seal(host)).putString("port",db.seal(number.toString()))
+     .putString("user",db.seal(user.text.toString().trim())).putString("password",db.seal(password.text.toString())).apply()
+    connect()
+   }
+  })
+  setContentView(ScrollView(this).apply{addView(box)})
+ }
+
+ private fun tell(text:String)=Toast.makeText(this,text,Toast.LENGTH_LONG).show()
+
+ private fun waiting(text:String){
+  val box=column()
+  box.addView(label(text))
+  box.addView(ProgressBar(this))
+  setContentView(box)
+ }
+
+ private fun failed(text:String){
+  val box=column()
+  box.addView(label(text))
+  box.addView(action(tr("Reintentar|Retry|Réessayer|إعادة المحاولة")){connect()}.also{it.post{it.requestFocus()}})
+  box.addView(action(tr("Cambiar datos|Edit settings|Modifier|تعديل")){setup()})
+  box.addView(action(tr("Borrar mis datos|Delete my data|Effacer mes données|حذف بياناتي")){
+   FreeboxTunnel.down();saved.edit().clear().apply();setup()
+  })
+  setContentView(box)
+ }
+
+ private fun connect(){
+  val permission=VpnService.prepare(this)
+  if(permission!=null){
+   runCatching{startActivityForResult(permission,ALLOW_VPN)}
+    .onFailure{failed(tr("Este televisor no permite crear la VPN|This TV cannot create the VPN|Ce téléviseur ne permet pas le VPN|لا يمكن إنشاء VPN"))}
+   return
+  }
+  waiting(tr("Conectando…|Connecting…|Connexion…|جارٍ الاتصال"))
+  listing?.cancel()
+  listing=scope.launch{
+   try{
+    val ready=withContext(Dispatchers.IO){
+     val host=read("host")
+     FreeboxTunnel.up(this@FreeboxActivity,FreeboxTunnel.limited(read("config"),host,packageName))
+     FtpAccount(host,read("port").toInt(),read("user"),read("password"))
+    }
+    account=ready
+    open(folder)
+   }catch(e:CancellationException){throw e}
+   catch(e:Exception){failed("VPN · "+e.javaClass.simpleName)}
+  }
+ }
+
+ private fun open(path:String){
+  val ready=account ?: return
+  waiting(path)
+  listing?.cancel()
+  listing=scope.launch{
+   try{
+    val entries=withContext(Dispatchers.IO){ftpList(ready,path)}
+    folder=path
+    show(entries)
+   }catch(e:CancellationException){throw e}
+   catch(e:Exception){failed("FTP · "+(e.message?.takeIf{it.startsWith("FTP")}?:e.javaClass.simpleName))}
+  }
+ }
+
+ private fun show(entries:List<FtpEntry>){
+  val box=column()
+  box.addView(label("Mi Freebox  $folder"))
+  box.addView(action("⚙  "+tr("Cambiar datos|Edit settings|Modifier|تعديل")){setup()})
+  val names=entries.map{if(it.folder)"▸  "+it.name else it.name+"   ·   "+(it.size/1048576)+" MB"}
+  val list=ListView(this)
+  list.adapter=ArrayAdapter(this,android.R.layout.simple_list_item_1,names)
+  list.setOnItemClickListener{_,_,position,_->
+   val entry=entries[position]
+   val path=childPath(folder,entry.name)
+   if(entry.folder)open(path) else play(path,entries)
+  }
+  box.addView(list,LinearLayout.LayoutParams(-1,-1))
+  setContentView(box)
+  list.requestFocus()
+ }
+
+ private fun play(path:String,entries:List<FtpEntry>){
+  val ready=account ?: return
+  val videos=entries.filter{!it.folder}.map{childPath(folder,it.name)}
+  val factory=NextRenderersFactory(this).apply{
+   setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+   setEnableDecoderFallback(true)
+  }
+  val exo=ExoPlayer.Builder(this,factory).setSeekBackIncrementMs(10000).setSeekForwardIncrementMs(30000).build()
+  val source=ProgressiveMediaSource.Factory(FtpDataSource.Factory(ready))
+  // The whole folder is queued, so the next episode follows on its own.
+  exo.setMediaSources(videos.map{source.createMediaSource(MediaItem.fromUri(Uri.Builder().scheme("ftp").authority("freebox").path(it).build()))},videos.indexOf(path),0L)
+  exo.addListener(object:Player.Listener{
+   override fun onPlayerError(error:PlaybackException){
+    stopVideo()
+    failed(tr("No se pudo reproducir|Playback failed|Lecture impossible|تعذر التشغيل")+" · "+error.errorCodeName)
+   }
+  })
+  player=exo
+  val screen=PlayerView(this)
+  screen.player=exo
+  screen.keepScreenOn=true
+  view=screen
+  window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+  setContentView(screen)
+  screen.requestFocus()
+  exo.prepare()
+  exo.play()
+ }
+
+ private fun stopVideo(){
+  view?.player=null
+  view=null
+  player?.release()
+  player=null
+  window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+ }
+
+ override fun dispatchKeyEvent(event:KeyEvent):Boolean{
+  val screen=view
+  if(screen!=null && event.keyCode!=KeyEvent.KEYCODE_BACK && screen.dispatchMediaKeyEvent(event))return true
+  return super.dispatchKeyEvent(event)
+ }
+
+ @Deprecated("Deprecated in Java") override fun onBackPressed(){
+  when{
+   player!=null->{stopVideo();open(folder)}
+   account!=null && folder!="/"->open(parentPath(folder))
+   else->finish()
+  }
+ }
+
+ override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
+  super.onActivityResult(requestCode,resultCode,data)
+  if(requestCode==ALLOW_VPN){
+   if(resultCode==RESULT_OK)connect()
+   else failed(tr("Sin permiso de VPN no se puede conectar|VPN permission is required|L’autorisation VPN est nécessaire|إذن VPN مطلوب"))
+  }
+  if(requestCode==PICK_CONFIG && resultCode==RESULT_OK){
+   val uri=data?.data ?: return
+   val text=runCatching{contentResolver.openInputStream(uri)!!.bufferedReader().use{reader->
+    val buffer=CharArray(16384);val count=reader.read(buffer);String(buffer,0,count.coerceAtLeast(0))
+   }}.getOrNull()
+   if(text==null)tell(tr("No se pudo leer el archivo|Could not read the file|Fichier illisible|تعذر قراءة الملف"))
+   else configField?.setText(text)
+  }
+ }
+
+ override fun onStop(){
+  player?.pause()
+  super.onStop()
+ }
+
+ override fun onDestroy(){
+  stopVideo()
+  scope.cancel()
+  if(isFinishing)FreeboxTunnel.down()
+  db.close()
+  super.onDestroy()
+ }
+}

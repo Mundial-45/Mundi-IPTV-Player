@@ -1,0 +1,105 @@
+package com.mundi.iptvplayer
+
+import android.net.Uri
+import androidx.media3.common.C
+import androidx.media3.datasource.BaseDataSource
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import org.apache.commons.net.ftp.FTP
+import org.apache.commons.net.ftp.FTPClient
+import java.io.IOException
+import java.io.InputStream
+
+internal data class FtpAccount(val host:String,val port:Int,val user:String,val password:String)
+internal data class FtpEntry(val name:String,val folder:Boolean,val size:Long)
+
+private val videoTypes=setOf("mp4","mkv","avi","mov","m4v","webm","ts","m2ts","mpg","mpeg","flv")
+internal fun isVideoName(name:String)=name.substringAfterLast('.',"").lowercase() in videoTypes
+internal fun childPath(folder:String,name:String)=folder.trimEnd('/')+"/"+name
+internal fun parentPath(folder:String)=folder.trimEnd('/').substringBeforeLast('/',"").ifEmpty{"/"}
+
+internal fun ftpConnect(account:FtpAccount):FTPClient{
+ val client=FTPClient()
+ client.controlEncoding="UTF-8"
+ client.connectTimeout=10000
+ client.defaultTimeout=15000
+ client.setDataTimeout(java.time.Duration.ofSeconds(20))
+ try{
+  client.connect(account.host,account.port)
+  client.soTimeout=20000
+  if(!client.login(account.user,account.password))throw IOException("FTP login")
+  client.enterLocalPassiveMode()
+  if(!client.setFileType(FTP.BINARY_FILE_TYPE))throw IOException("FTP binary")
+  return client
+ }catch(e:Exception){ftpClose(client);throw e}
+}
+
+internal fun ftpClose(client:FTPClient){runCatching{client.disconnect()}}
+
+internal fun ftpList(account:FtpAccount,folder:String):List<FtpEntry>{
+ val client=ftpConnect(account)
+ try{
+  if(!client.changeWorkingDirectory(folder))throw IOException("FTP folder")
+  return client.listFiles().filter{it!=null && it.name!="." && it.name!=".." && !it.name.startsWith(".")}
+   .map{FtpEntry(it.name,it.isDirectory,it.size)}
+   .filter{it.folder || isVideoName(it.name)}
+   .sortedWith(compareBy<FtpEntry>{!it.folder}.thenBy(String.CASE_INSENSITIVE_ORDER){it.name})
+ }finally{ftpClose(client)}
+}
+
+/** Media3 source over FTP. Seeking opens a new transfer at the requested byte. */
+internal class FtpDataSource(private val account:FtpAccount):BaseDataSource(true){
+ private var client:FTPClient?=null
+ private var input:InputStream?=null
+ private var uri:Uri?=null
+ private var left=C.LENGTH_UNSET.toLong()
+ private var started=false
+
+ override fun open(dataSpec:DataSpec):Long{
+  uri=dataSpec.uri
+  transferInitializing(dataSpec)
+  val path=dataSpec.uri.path ?: throw IOException("FTP path")
+  val ftp=ftpConnect(account).also{client=it}
+  val size=if(ftp.sendCommand("SIZE",path)==213)ftp.replyString.trim().substringAfter(' ').trim().toLongOrNull() else null
+  ftp.restartOffset=dataSpec.position
+  input=ftp.retrieveFileStream(path) ?: throw IOException("FTP file")
+  left=when{
+   dataSpec.length!=C.LENGTH_UNSET.toLong()->dataSpec.length
+   size!=null->(size-dataSpec.position).coerceAtLeast(0)
+   else->C.LENGTH_UNSET.toLong()
+  }
+  started=true
+  transferStarted(dataSpec)
+  return left
+ }
+
+ override fun read(buffer:ByteArray,offset:Int,length:Int):Int{
+  if(length==0)return 0
+  if(left==0L)return C.RESULT_END_OF_INPUT
+  val wanted=if(left==C.LENGTH_UNSET.toLong())length else minOf(left,length.toLong()).toInt()
+  val count=input!!.read(buffer,offset,wanted)
+  if(count<0){
+   if(left!=C.LENGTH_UNSET.toLong())throw IOException("FTP transfer cut")
+   return C.RESULT_END_OF_INPUT
+  }
+  if(left!=C.LENGTH_UNSET.toLong())left-=count
+  bytesTransferred(count)
+  return count
+ }
+
+ override fun getUri()=uri
+
+ override fun close(){
+  uri=null
+  // Dropping the control connection also stops a transfer that was not read to the end.
+  client?.let(::ftpClose)
+  runCatching{input?.close()}
+  input=null
+  client=null
+  if(started){started=false;transferEnded()}
+ }
+
+ class Factory(private val account:FtpAccount):DataSource.Factory{
+  override fun createDataSource()=FtpDataSource(account)
+ }
+}
