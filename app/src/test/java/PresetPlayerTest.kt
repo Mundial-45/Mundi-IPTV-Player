@@ -32,11 +32,16 @@ class PresetPlayerTest {
   assertTrue(tunnelingInitFailure(5001))
   assertFalse(tunnelingInitFailure(2001))
  }
- @Test fun ottnFallsBackToVlcOrSoftwareMedia3(){
-  assertTrue(ottnHardwareFirst(OTTN,false))
-  assertFalse(ottnHardwareFirst(OTTN,true))
-  assertEquals(2,ottnFallbackEngine(false))
-  assertEquals(OTTN,ottnFallbackEngine(true))
+ @Test fun ottnStaysInItsReaderWithQuickLiveStart(){
+  assertTrue(tiviDspBypass(OTTN,true,false))
+  assertTrue(fastZapReader(TIVI) && fastZapReader(OTTN))
+  assertEquals(350,loadPlan(true,false,TIVI,12,true,true).bufferForPlaybackMs)
+  assertEquals(350,loadPlan(true,false,OTTN,12,true,true).bufferForPlaybackMs)
+  assertTrue(keepNextLibOutput(OTTN,OTTN,true,true,true,0,0,true))
+  assertFalse(keepNextLibOutput(TIVI,OTTN,true,true,true,0,0,true))
+  assertFalse(stereoOnly(TIVI,true,true,false,0))
+  assertTrue(stereoOnly(TIVI,true,true,false,1))
+  assertTrue(stereoOnly(OTTN,true,true,true,0))
   assertEquals(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON,media3ExtensionRendererMode(OTTN,false,false))
   val live=loadPlan(true,false,OTTN,8,true)
   assertEquals(1000,live.bufferForPlaybackMs)

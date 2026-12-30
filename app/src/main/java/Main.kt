@@ -626,9 +626,9 @@ class Main:Activity() {
     val id=current
     if(id.isEmpty())prefs.edit().putInt("tone",i).apply()
     else scope.launch(Dispatchers.IO){db.exec("UPDATE media SET tone=? WHERE id=?",i,id)}
-    if(activeReader==TIVI && player!=null && wasNeutral!=(next==presets.first())){
+    if((activeReader==TIVI || activeReader==OTTN) && player!=null && wasNeutral!=(next==presets.first())){
      val id=current
-     if(id.isNotEmpty())play(id,forcedEngine=TIVI)
+     if(id.isNotEmpty())play(id,forcedEngine=activeReader)
     }else if(dsp!=null && player!=null && !cleanAudio && wasNeutral!=(next==presets.first())) reconfigureDsp()
    }
    if(i!=7)applyTone() else {
@@ -732,8 +732,7 @@ class Main:Activity() {
  var lastVlcAbi=""
  var tiviTunnelAllowed=true
  var tiviTunnelingActive=false
- var ottnSoftwareFallback=false
- private val streamClient by lazy{
+  private val streamClient by lazy{
   okhttp3.OkHttpClient.Builder()
    .followRedirects(true)
    .followSslRedirects(true)
@@ -880,7 +879,6 @@ class Main:Activity() {
     val engine=if(archive!=null)0 else if(attempt>0 || decoderPass>0)forcedEngine?:activeReader else if(enabled("fixedReader") && forcedEngine==null && prefs.contains("opt.engine"))readerIds[opt("engine")] else resolveReader(forcedEngine,if(enabled("rememberEngine"))prefs.getInt("reader.$id",-1) else -1,info[6].toInt(),readerIds[opt("engine")])
     if(id!=current){
      tiviTunnelAllowed=true
-     ottnSoftwareFallback=false
     }
     if(externalReader(engine)){
      if(id!=current && !previewOnly){
@@ -928,16 +926,15 @@ class Main:Activity() {
     val toneChoice=tone(info[5].toInt().takeIf{it>=0}?:prefs.getInt("tone",0))
     val automatic=liveItem && enabled("autoLevel")
     val trim=if(liveItem)channelTrim(id) else 0
-    val clean=tiviDspBypass(engine,toneChoice==presets.first() && !automatic && trim==0,enabled("clean") || (attempt>0 && !(liveItem && engine==NEXTLIB && decoderPass==0)))
-    val ottnSoft=engine==OTTN && ottnSoftwareFallback
-    val passPrefer=preferSoftware || ottnSoft || decoderPassPreferSoftware(engine,enabled("softAudio"),decoderPass,preferSoftware || ottnSoft)
+    val clean=tiviDspBypass(engine,toneChoice==presets.first() && !automatic && trim==0,enabled("clean") || (attempt>0 && !(liveItem && fastZapReader(engine) && decoderPass==0)))
+    val passPrefer=preferSoftware || decoderPassPreferSoftware(engine,enabled("softAudio"),decoderPass,preferSoftware)
     val nextKey=PlayerReuseKey(engine,clean,passPrefer,enabled("software"),enabled("softAudio"),true,opt("buffer"),opt("vodBuffer"),opt("step"),movieItem,enabled("listenOff"),liveItem,archive!=null)
     val reuse=canReuseLivePlayer(playerKey,nextKey,attempt,player!=null && video.player===player,player?.playerError!=null)
     val agent=info[1].ifBlank{prefs.getString("agent","").orEmpty().ifBlank{"Mundi/0.1"}}
     val link=archive?:info[0]
-    val delivery=if(engine==NEXTLIB && liveItem && !hlsHint(link) && link.startsWith("http",true))
+    val delivery=if(fastZapReader(engine) && liveItem && !hlsHint(link) && link.startsWith("http",true))
      TsDelivery(link.substringBefore('?').endsWith(".ts",true) || link.contains("output=ts",true)) else null
-    val http=httpFactory(agent,info[2],liveItem,fast,liveItem && engine==NEXTLIB && (attempt>0 || decoderPass>0 || retryingChannel),delivery)
+    val http=httpFactory(agent,info[2],liveItem,fast,liveItem && fastZapReader(engine) && (attempt>0 || decoderPass>0 || retryingChannel),delivery)
     val extractors=liveExtractors()
     val factory=DefaultMediaSourceFactory(DefaultDataSource.Factory(this@Main,http),extractors)
     if(!reuse){
@@ -1030,7 +1027,7 @@ class Main:Activity() {
     analyticsListener=analytics
     p.addAnalyticsListener(analytics)
     configurePlayer()
-    if(clean || !packageManager.hasSystemFeature("android.software.leanback")){
+    if(stereoOnly(engine,packageManager.hasSystemFeature("android.software.leanback"),clean,enabled("clean"),attempt)){
      val selector=p.trackSelector as? DefaultTrackSelector
      if(selector!=null){
       selector.parameters=selector.buildUponParameters()
@@ -1092,21 +1089,6 @@ class Main:Activity() {
        release()
        reviveVideoSurface(true)
        play(id,archive,attempt,false,resumeAt,engine,previewOnly,mark,0)
-       return
-      }
-      if(engine==OTTN && !ottnSoftwareFallback && (!started || decoderOrSinkFailure(error.errorCode))){
-       watch?.cancel()
-       reconnect?.cancel()
-       firstFrameJob?.cancel()
-       release()
-       reviveVideoSurface(true)
-       if(BuildConfig.LITE){
-        ottnSoftwareFallback=true
-        play(id,archive,attempt,true,resumeAt,OTTN,previewOnly,mark,1)
-       }else{
-        message(readerNames[OTTN]+" → "+readerNames[2])
-        play(id,archive,attempt,false,resumeAt,2,previewOnly,mark,0)
-       }
        return
       }
       val nextPass=if(engine==TIVI)null else nextDecoderPass(decoderPass,error.errorCode)
@@ -1192,18 +1174,6 @@ class Main:Activity() {
     recover(p,id,archive,attempt,software,"VIDEO",decoderPass)
     return@launch
    }
-   if(engine==OTTN && !ottnSoftwareFallback){
-    release()
-    reviveVideoSurface(true)
-    if(BuildConfig.LITE){
-     ottnSoftwareFallback=true
-     play(id,archive,attempt,true,null,OTTN,previewOnly,mark,1)
-    }else{
-     message(readerNames[OTTN]+" → "+readerNames[2])
-     play(id,archive,attempt,false,null,2,previewOnly,mark,0)
-    }
-    return@launch
-   }
    if(engine==TIVI && tiviTunnelingActive){
     tiviTunnelAllowed=false
     release()
@@ -1230,7 +1200,7 @@ class Main:Activity() {
    val audioWatch=FreezeWatch(12000L)
    val gainGate=GainNoticeGate()
    val loading=BufferProgress(listOf(10L,20L,30L,60L)[opt("stall")]*1000L)
-   val nextLive=activeReader==NEXTLIB && !movie && archive==null
+   val nextLive=fastZapReader(activeReader) && !movie && archive==null
    var hadAudio=false
    while(player===p && sessionActive(session)){
     delay(LIVE_FREEZE_TICK_MS)
@@ -1294,7 +1264,7 @@ class Main:Activity() {
   watch?.cancel()
   firstFrameJob?.cancel()
   val limit=retryCounts[opt("retries")]
-  val used=if(!movie && archive==null && (activeReader==RESILIENT || activeReader==NEXTLIB))retriesUsed(attempt,readyAt,SystemClock.elapsedRealtime()) else attempt
+  val used=if(!movie && archive==null && (activeReader==RESILIENT || fastZapReader(activeReader)))retriesUsed(attempt,readyAt,SystemClock.elapsedRealtime()) else attempt
   val live=!movie && archive==null
   val engine=activeReader
   val reset=restartDefaultDecoder(engine,live,reason)
@@ -1302,7 +1272,7 @@ class Main:Activity() {
    p.pause()
    // Cancel outstanding segment reads before the backoff, even with an open menu.
    // Keep the player object for controls until the replacement is ready to start.
-   if(engine==NEXTLIB){tsConnection?.abort();p.stop()}
+   if(fastZapReader(engine)){tsConnection?.abort();p.stop()}
    liveError(id,activeReader,reason,used,limit)
   }
   if(used>=limit){

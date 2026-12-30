@@ -7,7 +7,7 @@ internal fun retryDelay(attempt:Int,option:Int)=
  listOf(1000L shl attempt.coerceIn(0,4),500L,1000L,2000L,5000L)[option]
 
 internal fun recoveryWait(engine:Int,live:Boolean,used:Int,option:Int):Long=
- if(live && engine==NEXTLIB && option==0)0L else retryDelay(used,option)
+ if(live && fastZapReader(engine) && option==0)0L else retryDelay(used,option)
 
 internal class PositionWatch(start:Long,private val startup:Long,private val stall:Long){
  private var changed=start
@@ -90,6 +90,6 @@ internal fun Main.readerBusy():Boolean{
 }
 
 internal fun restartDefaultDecoder(engine:Int,live:Boolean,reason:String)=
- engine==NEXTLIB && live && !decoderFailureReason(reason)
+ fastZapReader(engine) && live && !decoderFailureReason(reason)
 
 private fun decoderFailureReason(reason:String)=reason.contains("DECOD") || reason.contains("AUDIO_TRACK")

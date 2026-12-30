@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.76 · TiVi y OttN usan el arranque y zapping rápidos de NextLib. OttN ya no salta a otro lector. Sin ecualizador activo, ambos conservan el audio multicanal en televisor. Incluye 0.1.75: Atrás detiene el directo, aviso de nivelación, reloj transparente y nivelador PCM opcional.
 - 0.1.75 · Atrás detiene el directo por defecto y devuelve el foco al canal. Se cancelan las selecciones y reconexiones pendientes.
 - 0.1.74 · Aviso breve y opcional del nivelador arriba a la izquierda durante el directo.
 - 0.1.73 · Reloj en vídeo sin fondo, con números en negrita y sombra suave.

@@ -84,12 +84,15 @@ fun decoderPassPreferSoftware(engine:Int,softAudio:Boolean,pass:Int,userPreferSo
 }
 
 fun tiviHardwareVideoOnly(engine:Int)=engine==TIVI
-fun tiviDspBypass(engine:Int,toneNeutral:Boolean,clean:Boolean)=clean || (engine==TIVI && toneNeutral)
+fun tiviDspBypass(engine:Int,toneNeutral:Boolean,clean:Boolean)=clean || ((engine==TIVI || engine==OTTN) && toneNeutral)
+// NextLib, TiVi and OttN share the quick tune, output reuse and stall recovery.
+fun fastZapReader(engine:Int)=engine==NEXTLIB || engine==TIVI || engine==OTTN
+// TiVi and OttN keep multichannel audio on TV unless compatible audio or a retry asks for stereo.
+fun stereoOnly(engine:Int,tv:Boolean,clean:Boolean,compatible:Boolean,attempt:Int)=
+ !tv || (clean && ((engine!=TIVI && engine!=OTTN) || compatible || attempt>0))
 fun tiviTunnelingWanted(engine:Int,tv:Boolean,dspBypass:Boolean,tunnelAllowed:Boolean)=
  engine==TIVI && tv && dspBypass && tunnelAllowed
 fun tunnelingInitFailure(errorCode:Int)=decoderInitFailure(errorCode) || errorCode in 5001..5004
-fun ottnHardwareFirst(engine:Int,softwareFallback:Boolean)=engine==OTTN && !softwareFallback
-fun ottnFallbackEngine(lite:Boolean)=if(lite)OTTN else 2
 fun mpvAbiNotice(lite:Boolean,detail:String?):String {
  if(lite)return mpvLiteNotice
  val hint=detail?.replace('\n',' ')?.trim().orEmpty().take(60)
@@ -163,7 +166,7 @@ data class LoadPlan(
 fun loadPlan(live:Boolean,fast:Boolean,engine:Int,bufferSeconds:Int,lowRam:Boolean,quickTune:Boolean=false):LoadPlan {
  val playback=when {
   !live -> 900
-  engine==NEXTLIB && quickTune -> 350
+  fastZapReader(engine) && quickTune -> 350
   engine==FAST || engine==TIVI -> 800
   else -> 1000
  }
@@ -240,5 +243,5 @@ internal class BufferProgress(private val timeout:Long){
 // Retain only the TV output. Each channel still gets a fresh decoder and HTTP call.
 internal fun keepNextLibOutput(previous:Int,next:Int,changed:Boolean,live:Boolean,
  playingVideo:Boolean,attempt:Int,decoderPass:Int,validSurface:Boolean)=
- previous==NEXTLIB && next==NEXTLIB && changed && live && playingVideo &&
+ fastZapReader(next) && previous==next && changed && live && playingVideo &&
  attempt==0 && decoderPass==0 && validSurface

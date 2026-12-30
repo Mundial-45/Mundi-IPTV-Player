@@ -81,7 +81,7 @@ En **Ajustes → Reproductor → Lector interno** y en el selector por canal apa
 
 **TiVi** usa Media3 con `SurfaceView`, vídeo por MediaCodec y FFmpeg de NextLib solo para audio. En televisores, si el ecualizador está en Normal, intenta reproducción en túnel y, si el decodificador o el audio no arrancan, reabre el mismo canal sin túnel. El directo `.ts` pide al menos 5 s de búfer, arranca hacia 0,8 s y no persigue el borde en vivo. Si la imagen se congela unos 7 s, reabre el canal.
 
-**OttN** empieza igual, con MediaCodec primero. Si el hardware no abre o no muestra el canal, pasa solo a VLC en la edición completa o a Media3 por software en Lite.
+**OttN** empieza con MediaCodec primero. Desde 0.1.76 ya no pasa a otro lector: si falla el decodificador, reintenta por software dentro de OttN.
 
 **Reproductor externo** abre el canal en otra aplicación de vídeo instalada, con el título y las cabeceras User-Agent y Referer cuando el reproductor las admite. Si no hay ninguna, Mundi lo indica y no cierra el catálogo.
 
