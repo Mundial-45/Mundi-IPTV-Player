@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.98 · Más logotipos propios, nombres enlazados con la colección y logotipos equivocados corregidos.
 - 0.1.97 · Logotipos propios para 47 canales de Corán con nombre de recitador.
 - 0.1.96 · Descargar la lista de canales en M3U, con o sin enlaces, para revisar logotipos.
 - 0.1.95 · Mi Freebox: como mucho tres sesiones FTP a la vez, se cierran antes de cortar la VPN y se reintenta si la Freebox cuelga.
