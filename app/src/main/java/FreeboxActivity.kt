@@ -23,6 +23,8 @@ import kotlinx.coroutines.*
 
 private const val PICK_CONFIG=71
 private const val ALLOW_VPN=72
+private const val PLAY_NOVA=73
+private const val NOVA="org.courville.nova"
 private val serverPattern=Regex("""(\d{1,3}\.){3}\d{1,3}""")
 
 @Volatile private var screens=0
@@ -42,6 +44,9 @@ class FreeboxActivity:Activity(){
  private var resume=false
  private var countdown:View?=null
  private var controls:FreeboxControls?=null
+ private var shared:EpisodeCache?=null
+ private var server:FreeboxServer?=null
+ private var handed=""
  // Minutes until playback stops by itself; 0 means never. Not kept between visits.
  private var sleepMinutes=0
  private var sleepAt=0L
@@ -274,6 +279,8 @@ class FreeboxActivity:Activity(){
    items+=tr("Marcar todo como visto|Mark all as watched|Tout marquer comme vu|تعليم الكل كمشاهد") to {mark(videos,true);done()}
    items+=tr("Marcar todo como no visto|Mark all as unwatched|Tout marquer comme non vu|تعليم الكل كغير مشاهد") to {mark(videos,false);done()}
   }
+  val nova=saved.getBoolean("nova",false)
+  items+=tr("Reproductor|Player|Lecteur|المشغل")+": "+(if(nova)"Nova" else "Mundi") to {saved.edit().putBoolean("nova",!nova).apply();done()}
   val auto=saved.getBoolean("autonext",true)
   items+=tr("Siguiente episodio automático|Play next automatically|Épisode suivant automatique|التالي تلقائيا")+": "+flag(auto) to {saved.edit().putBoolean("autonext",!auto).apply();done()}
   val aspect=saved.getInt("aspect",0)
@@ -426,6 +433,7 @@ class FreeboxActivity:Activity(){
 
  private fun play(path:String,entries:List<FtpEntry>){
   val ready=account ?: return
+  if(saved.getBoolean("nova",false) && playWithNova(ready,path))return
   // Leave the server free sessions for the video.
   release()
   stopCovers()
@@ -583,6 +591,42 @@ class FreeboxActivity:Activity(){
   }
  }
 
+ /** Opens one video in Nova Video Player. False when it cannot, so Mundi plays it. */
+ private fun playWithNova(ready:FtpAccount,path:String):Boolean{
+  if(packageManager.getLaunchIntentForPackage(NOVA)==null && packageManager.getLeanbackLaunchIntentForPackage(NOVA)==null){
+   tell(tr("Nova no está instalado. Instálalo para usarlo.|Nova is not installed.|Nova n’est pas installé.|Nova غير مثبت"))
+   return false
+  }
+  release()
+  stopCovers()
+  val cache=shared ?: EpisodeCache(FtpPool(ready),java.io.File(cacheDir,"freebox_ahead/"+System.nanoTime())).also{shared=it}
+  val local=server ?: FreeboxServer{cache.of(it)}.also{server=it}
+  val at=FreeboxSeries.startAt(progress()[path],marks().intro)
+  cache.focus(path)
+  val intent=Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(local.address(path)),"video/*").setPackage(NOVA)
+   .putExtra("position",at.toInt()).putExtra("title",path.substringAfterLast('/'))
+  return try{
+   startActivityForResult(intent,PLAY_NOVA)
+   handed=path
+   // Shown as the last one played, whatever Nova reports on return.
+   note(path,progress()[path] ?: at)
+   true
+  }catch(e:Exception){
+   tell(tr("No se pudo abrir Nova|Could not open Nova|Impossible d’ouvrir Nova|تعذر فتح Nova"))
+   false
+  }
+ }
+
+ /** Keeps the place, when the other player says where it stopped. */
+ private fun returned(data:Intent?){
+  val extras=data?.extras
+  fun time(vararg names:String)=names.firstNotNullOfOrNull{(extras?.get(it) as? Number)?.toLong()?.takeIf{value->value>0}}
+  val position=time("position","extra_position")
+  if(handed.isNotEmpty() && position!=null)remember(handed,position,time("duration","extra_duration") ?: 0)
+  handed=""
+  open(folder)
+ }
+
  // Network work cannot run on the screen thread.
  private fun release(){browser?.let{old->Thread{old.close()}.start()}}
 
@@ -621,6 +665,7 @@ class FreeboxActivity:Activity(){
 
  override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
   super.onActivityResult(requestCode,resultCode,data)
+  if(requestCode==PLAY_NOVA)returned(data)
   if(requestCode==ALLOW_VPN){
    if(resultCode==RESULT_OK)connect()
    else failed(tr("Sin permiso de VPN no se puede conectar|VPN permission is required|L’autorisation VPN est nécessaire|إذن VPN مطلوب"))
@@ -644,6 +689,8 @@ class FreeboxActivity:Activity(){
  override fun onDestroy(){
   stopVideo()
   stopCovers()
+  server?.close()
+  shared?.let{old->Thread{old.close()}.start()}
   scope.cancel()
   val old=browser
   val closing=isFinishing
