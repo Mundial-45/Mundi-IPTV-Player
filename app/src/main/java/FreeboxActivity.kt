@@ -38,8 +38,6 @@ class FreeboxActivity:Activity(){
  private var streams:EpisodeCache?=null
  private val art by lazy{FreeboxArt(java.io.File(filesDir,"freebox_art"),profile)}
  private var covers:Job?=null
- private val info by lazy{FreeboxInfo(java.io.File(filesDir,"freebox_art"),profile)}
- private var details=emptyMap<Int,EpisodeInfo>()
  // For the meter: when the episode was asked for and how long its first picture took.
  private var askedAt=0L
  private var startup=-1L
@@ -67,6 +65,7 @@ class FreeboxActivity:Activity(){
  override fun onCreate(state:Bundle?){
   super.onCreate(state)
   title="Mi Freebox"
+  saved.edit().remove("tmdb").apply()
   screens++
   if(screens==1)java.io.File(cacheDir,"freebox_ahead").deleteRecursively()
   if(read("config").isBlank())setup() else connect()
@@ -293,25 +292,9 @@ class FreeboxActivity:Activity(){
   }
   val meter=saved.getBoolean("meter",false)
   items+=tr("Medidor en pantalla|On-screen meter|Indicateur à l’écran|مقياس على الشاشة")+": "+flag(meter) to {saved.edit().putBoolean("meter",!meter).apply();done()}
-  items+=tr("Fichas de series (TMDB)|Series details (TMDB)|Fiches des séries (TMDB)|معلومات المسلسلات")+": "+flag(read("tmdb").isNotBlank()) to {askKey(done)}
   items+=tr("Cambiar datos de conexión|Edit connection|Modifier la connexion|تعديل الاتصال") to {setup()}
   choose(tr("Opciones|Options|Options|خيارات"),items)
  }
-
- private fun askKey(done:()->Unit){
-  val box=column()
-  box.addView(label(tr("Clave de TMDB (se guarda cifrada en este aparato). A TMDB solo se envía el nombre de la serie y la temporada.|TMDB key (stored encrypted on this device). Only the series name and season are sent to TMDB.|Clé TMDB (chiffrée sur cet appareil). Seuls le nom de la série et la saison sont envoyés à TMDB.|مفتاح TMDB")))
-  val key=field(box,"API key",read("tmdb"))
-  box.addView(TextView(this).apply{text="This product uses the TMDB API but is not endorsed or certified by TMDB.";textSize=12f})
-  AlertDialog.Builder(this).setView(box)
-   .setPositiveButton("OK"){_,_->
-    val value=key.text.toString().trim()
-    saved.edit().apply{if(value.isEmpty())remove("tmdb") else putString("tmdb",db.seal(value))}.apply()
-    done()
-   }.setNegativeButton(android.R.string.cancel,null).show()
- }
-
- private fun detail(path:String)=episodeName(path.substringAfterLast('/'),parentPath(path).substringAfterLast('/'))?.let{details[it.episode]}
 
  private fun show(entries:List<FtpEntry>){
   val here=folder
@@ -337,16 +320,13 @@ class FreeboxActivity:Activity(){
    })
   }
   box.addView(action("⚙  "+tr("Opciones|Options|Options|خيارات")+"  ·  "+tr("visto, intro, imagen…|watched, intro, picture…|vu, intro, image…|خيارات")){options(videoPaths,entries){show(entries)}})
-  details=info.load(here)
   val adapter=covered(shown,{childPath(here,it.name)}){item->
    if(item.folder)"▸  "+item.name else{
     val path=childPath(here,item.name)
     val at=seen[path]
     val state=if(at==FreeboxSeries.WATCHED)"✓  " else if(path==last)"▶  " else ""
     val where=if(at!=null && at>0)"   ·   "+(at/60000)+" min" else ""
-    val known=detail(path)
-    val title=if(known==null || known.title.isBlank())item.name else episodeName(item.name,"x")?.episode.toString()+". "+known.title
-    state+title+where+"   ·   "+(item.size/1048576)+" MB"
+    state+item.name+where+"   ·   "+(item.size/1048576)+" MB"
    }
   }
   val list=ListView(this)
@@ -362,12 +342,7 @@ class FreeboxActivity:Activity(){
    val path=childPath(here,item.name)
    val upTo=videoPaths.take(videoPaths.indexOf(path)+1)
    fun redraw(){val top=list.firstVisiblePosition;show(entries);(window.decorView.findViewWithTag<ListView>("episodes"))?.setSelection(top)}
-   val known=detail(path)
-   val summary=if(known==null || known.summary.isBlank())emptyList() else listOf(tr("Ver resumen|Summary|Résumé|الملخص") to {
-    AlertDialog.Builder(this).setTitle(known.title).setMessage(known.summary).setPositiveButton("OK",null).show()
-    Unit
-   })
-   choose(item.name,summary+listOf(
+   choose(item.name,listOf(
     tr("Reproducir|Play|Lire|تشغيل") to {play(path,listed)},
     tr("Ver desde el principio|Play from the start|Depuis le début|من البداية") to {mark(listOf(path),false);play(path,listed)},
     tr("Marcar como visto|Mark as watched|Marquer comme vu|تعليم كمشاهد") to {mark(listOf(path),true);redraw()},
@@ -395,27 +370,6 @@ class FreeboxActivity:Activity(){
   covers=scope.launch(Dispatchers.IO){
    var failures=0
    if(poster!=null)runCatching{art.fromImage(pool,childPath(here,poster.name),here)}
-   val key=read("tmdb")
-   val named=shown.filter{!it.folder}.mapNotNull{video->episodeName(video.name,here.substringAfterLast('/'))?.let{video to it}}
-   if(key.isNotBlank() && named.isNotEmpty())try{
-    info.fetch(here,named.first().second,key,java.util.Locale.getDefault().toLanguageTag())
-    val found=info.load(here)
-    withContext(Dispatchers.Main){details=found;adapter.notifyDataSetChanged()}
-    if(poster==null)info.poster(here)?.let{art.fromBytes(here,info.picture(it))}
-    for((video,name) in named){
-     if(!isActive)break
-     val path=childPath(here,video.name)
-     val still=found[name.episode]?.still.orEmpty()
-     val done=java.io.File(art.file(path).path+".tmdb")
-     // A picture put in the folder by hand wins over TMDB's.
-     if(still.isEmpty() || done.exists() || video.name.substringBeforeLast('.').lowercase() in images)continue
-     art.fromBytes(path,info.picture(still))
-     done.createNewFile()
-     withContext(Dispatchers.Main){adapter.notifyDataSetChanged()}
-    }
-   }catch(e:CancellationException){throw e}
-   catch(e:WrongKey){withContext(Dispatchers.Main){tell(tr("La clave de TMDB no es válida|The TMDB key is not valid|La clé TMDB n’est pas valide|مفتاح TMDB غير صالح"))}}
-   catch(e:Exception){}
    for(entry in shown.filter{!it.folder}){
     if(!isActive || failures>=3)break
     val path=childPath(here,entry.name)
