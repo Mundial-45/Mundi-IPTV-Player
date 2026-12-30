@@ -27,10 +27,10 @@ private val pagesCache=LangCache{buildMap<String,Page>{
  page("scale","Escala de vídeo|Video scale|Échelle vidéo|حجم الفيديو","aspect scale forceWide autoCrop cropLines grain !phone")
  page("media","Películas y series|Movies and series|Films et séries|الأفلام والمسلسلات","syncLibrary resume askResume speed step")
  page("guide","Guía EPG|TV guide (EPG)|Guide TV (EPG)|دليل البرامج EPG","!epgSources #50 syncGuide !reload !last missing retention days pastGuide nextGuide timeSlots guidePreview guideOpacity shift window !clear")
- page("logos","Logotipos|Logos|Logos|الشعارات","logos onlineLogos !folder")
+ page("logos","Logotipos|Logos|Logos|الشعارات","logos onlineLogos !folder !exportList")
  page("manage","Gestionar canales|Manage channels|Gérer les chaînes|إدارة القنوات","#17 !unused")
  page("provider","Ajustes de proveedor|Provider settings|Réglages du fournisseur|إعدادات المزود","hideSD preferHD hideDelayed hideEvents !removeAffix !renameAffix fileLimit syncChannels !refresh")
- page("backup","Copia de seguridad|Backup and restore|Sauvegarde et restauration|النسخ والاستعادة","#46 #47")
+ page("backup","Copia de seguridad|Backup and restore|Sauvegarde et restauration|النسخ والاستعادة","#46 #47 !exportList")
  page("system","Sistema|System|Système|النظام","@backup @remote !freebox !language navBar confirm !update #52 !info !resetAll")
  page("home","Pantalla de inicio|Home screen|Écran d’accueil|الشاشة الرئيسية","navPosition columnsHome hints @modules start #33 showIp portrait")
  page("modules","Módulos habilitados|Enabled modules|Modules actifs|الوحدات النشطة","moduleLive moduleGuide moduleVod moduleFav moduleRecent moduleResume")
@@ -56,6 +56,7 @@ private val actionsCache=LangCache{mapOf(
  "unused" to tr("Limpiar datos huérfanos|Clean orphaned data|Nettoyer les données orphelines|مسح البيانات اليتيمة"),
  "recent" to (words[14]+" · "+words[3]),"resume" to (words[14]+" · "+words[42]),
  "freebox" to "Mi Freebox",
+ "exportList" to tr("Descargar lista M3U|Download M3U list|Télécharger la liste M3U|تنزيل قائمة M3U"),
  "update" to updateActionLabel())}
 val actions get()=actionsCache.get()
 fun Main.settings(selected:Int=0){
@@ -110,6 +111,7 @@ private fun Main.action(key:String,back:()->Unit){
    }.setNegativeButton(android.R.string.cancel,null).setOnDismissListener{back()}.show()
   "resetAll"->resetPreferences(back)
   "folder"->pickLogoTree()
+  "exportList"->exportList(back)
   "language"->chooseLanguage(back)
   "wallpaper"->chooseBackground(back)
   "removeAffix","renameAffix","agent"->editValue(key,back)

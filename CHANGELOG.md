@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.96 · Descargar la lista de canales en M3U, con o sin enlaces, para revisar logotipos.
 - 0.1.95 · Mi Freebox: como mucho tres sesiones FTP a la vez, se cierran antes de cortar la VPN y se reintenta si la Freebox cuelga.
 - 0.1.94 · Mi Freebox: se quitan las fichas de TMDB; las carátulas salen del propio vídeo.
 - 0.1.93 · Mi Freebox: medidor en pantalla, intro con inicio y fin y pantalla horizontal en el móvil.

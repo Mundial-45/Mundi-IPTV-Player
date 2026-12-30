@@ -599,6 +599,7 @@ class Main:Activity() {
   if(requestCode==QR_IMAGE){readQr(uri);return}
   if(requestCode==82){backgroundImage(uri);return}
   if(requestCode in 46..47){transferFile(requestCode,uri);return}
+  if(requestCode==EXPORT_LINKS || requestCode==EXPORT_PLAIN){saveList(uri,requestCode==EXPORT_LINKS);return}
   val id=fileGuide
   work{
    contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)

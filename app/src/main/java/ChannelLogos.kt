@@ -151,6 +151,7 @@ internal class ChannelLogos(private val host:Main){
  private val catalog by lazy{
   host.assets.open("names.tsv").bufferedReader().useLines{Catalog168(it)}
  }
+ fun collection(title:String,genre:String,epg:String)=online(title,genre,epg)
  private fun online(title:String,genre:String,epg:String):String?=
   catalog.find(title,genre,epg)?.let{"mundi168/$it"}
  fun sourceChanged(){
