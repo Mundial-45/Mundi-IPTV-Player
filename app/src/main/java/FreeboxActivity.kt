@@ -16,7 +16,6 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultRenderersFactory
-import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.ui.PlayerView
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
 import kotlinx.coroutines.*
@@ -41,6 +40,10 @@ class FreeboxActivity:Activity(){
  private var coverPool:FtpPool?=null
  private var resume=false
  private var countdown:View?=null
+ private var sidecars=emptyList<String>()
+ // Minutes until playback stops by itself; 0 means never. Not kept between visits.
+ private var sleepMinutes=0
+ private var sleepAt=0L
  private var videos=emptyList<String>()
  private var playing=""
  private var length=0L
@@ -276,6 +279,12 @@ class FreeboxActivity:Activity(){
   items+=tr("Imagen|Picture|Image|الصورة")+": "+aspectName(aspect) to {saved.edit().putInt("aspect",(aspect+1)%3).apply();done()}
   val reverse=saved.getBoolean("reverse",false)
   items+=tr("Último episodio arriba|Newest episode first|Dernier épisode en haut|الأحدث أولا")+": "+flag(reverse) to {saved.edit().putBoolean("reverse",!reverse).apply();done()}
+  items+=tr("Apagar la reproducción en|Stop playback after|Arrêter la lecture dans|إيقاف بعد")+": "+(if(sleepMinutes==0)flag(false) else "$sleepMinutes min") to {
+   val steps=listOf(0,30,60,90,120)
+   sleepMinutes=steps[(steps.indexOf(sleepMinutes)+1)%steps.size]
+   sleepAt=if(sleepMinutes==0)0L else android.os.SystemClock.elapsedRealtime()+sleepMinutes*60000L
+   done()
+  }
   items+=tr("Cambiar datos de conexión|Edit connection|Modifier la connexion|تعديل الاتصال") to {setup()}
   choose(tr("Opciones|Options|Options|خيارات"),items)
  }
@@ -286,6 +295,7 @@ class FreeboxActivity:Activity(){
   // Episodes are always queued in order; only the list can be shown newest first.
   val shown=if(saved.getBoolean("reverse",false))listed.filter{it.folder}+listed.filter{!it.folder}.reversed() else listed
   val videoPaths=listed.filter{!it.folder}.map{childPath(here,it.name)}
+  sidecars=entries.filter{!it.folder && isSubtitleName(it.name)}.map{it.name}
   val seen=progress()
   val last=seen.keys.lastOrNull{parentPath(it)==here}
   if(resume){
@@ -437,10 +447,19 @@ class FreeboxActivity:Activity(){
   val auto=saved.getBoolean("autonext",true)
   exo.pauseAtEndOfMediaItems=!auto
   // Minutes of video are fetched ahead to disk, beyond what fits in memory.
-  val cache=EpisodeCache(FtpPool(ready),java.io.File(cacheDir,"freebox_ahead/"+System.nanoTime())).also{streams=it}
-  val source=ProgressiveMediaSource.Factory(AheadDataSource.Factory(cache))
+  val pool=FtpPool(ready)
+  val cache=EpisodeCache(pool,java.io.File(cacheDir,"freebox_ahead/"+System.nanoTime())).also{streams=it}
+  val source=androidx.media3.exoplayer.source.DefaultMediaSourceFactory(FreeboxSource.Factory(cache,pool))
+  fun address(file:String)=Uri.Builder().scheme("ftp").authority("freebox").path(file).build()
   // The whole folder is queued, so the next episode follows on its own.
-  val items=videos.map{source.createMediaSource(MediaItem.Builder().setMediaId(it).setUri(Uri.Builder().scheme("ftp").authority("freebox").path(it).build()).build())}
+  val items=videos.map{video->
+   val extra=subtitlesFor(video.substringAfterLast('/'),sidecars).map{(name,language)->
+    val type=when(name.substringAfterLast('.').lowercase()){"vtt"->androidx.media3.common.MimeTypes.TEXT_VTT;"srt"->androidx.media3.common.MimeTypes.APPLICATION_SUBRIP;else->androidx.media3.common.MimeTypes.TEXT_SSA}
+    MediaItem.SubtitleConfiguration.Builder(address(childPath(folder,name))).setMimeType(type).setLanguage(language).setLabel(name)
+     .setSelectionFlags(androidx.media3.common.C.SELECTION_FLAG_DEFAULT).build()
+   }
+   source.createMediaSource(MediaItem.Builder().setMediaId(video).setUri(address(video)).setSubtitleConfigurations(extra).build())
+  }
   playing=path
   length=0
   exo.setMediaSources(items,videos.indexOf(path),FreeboxSeries.startAt(progress()[path],marks().intro))
@@ -547,6 +566,12 @@ class FreeboxActivity:Activity(){
      }else wait--
     }
     before=position
+    if(sleepAt>0 && android.os.SystemClock.elapsedRealtime()>=sleepAt){
+     sleepAt=0;sleepMinutes=0
+     keepPlace()
+     exo.pause()
+     view?.keepScreenOn=false
+    }
     if(++ticks%10==0)keepPlace()
    }
   }
