@@ -54,45 +54,33 @@ internal fun Main.resetPreferences(back:()->Unit){
   }.setNegativeButton(android.R.string.cancel){_,_->back()}.show()
 }
 
-private const val FOLDER_TAG="freebox:"
-private const val RESUME="@resume"
-internal fun View.isFolderTab()=(tag as? String)?.startsWith(FOLDER_TAG)==true
+private const val FREEBOX_TAG="freebox:home"
+internal fun View.isFolderTab()=tag==FREEBOX_TAG
 
-/** Saved Freebox folders sit in the menu, just before Settings. */
+/** One "Mi Freebox" entry in the menu, just before Settings, once it has been set up. */
 internal fun Main.refreshFreeboxTabs(){
- val saved=getSharedPreferences("freebox$profile",0)
- val stored=saved.getString("shortcuts",null)
- val paths=if(restricted() || stored==null)emptyList() else runCatching{db.open(stored)}.getOrDefault("")
-  .split('\n').filter{it.startsWith("/")}.sortedWith(compareBy(naturalOrder){it.substringAfterLast('/')})
- // "Continue watching" comes first, once something has been played.
- val entries=if(!restricted() && saved.getString("progress",null)!=null)listOf(RESUME)+paths else paths
- val old=(0 until tabs.childCount).map{tabs.getChildAt(it)}.filter{it.isFolderTab()}
- if(old.map{it.tag}==entries.map{FOLDER_TAG+it})return
- old.forEach{tabs.removeView(it)}
- entries.forEach{path->
-  val name=if(path==RESUME)tr("Seguir viendo|Continue watching|Reprendre|متابعة المشاهدة") else path.substringAfterLast('/')
-  val cell=tab((if(path==RESUME)"▶ " else "★ ")+name){
-   val intent=Intent(this,FreeboxActivity::class.java)
-   startActivity(if(path==RESUME)intent.putExtra("resume",true) else intent.putExtra("folder",path))
+ val wanted=!restricted() && getSharedPreferences("freebox$profile",0).getString("config",null)!=null
+ val old=(0 until tabs.childCount).map{tabs.getChildAt(it)}.firstOrNull{it.isFolderTab()}
+ if(wanted==(old!=null))return
+ if(old!=null){tabs.removeView(old);return}
+ val cell=tab("▣ Mi Freebox"){startActivity(Intent(this,FreeboxActivity::class.java))}
+ cell.tag=FREEBOX_TAG
+ cell.contentDescription="Mi Freebox"
+ val grid=tabs as? GridLayout
+ if(grid!=null){
+  cell.isSingleLine=true
+  cell.ellipsize=android.text.TextUtils.TruncateAt.END
+  cell.textSize=14f
+  cell.setPadding(dp(2),0,dp(2),0)
+  cell.layoutParams=GridLayout.LayoutParams().apply{
+   columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f)
+   width=0
+   height=dp(48)
+   setMargins(dp(2),dp(2),dp(2),dp(2))
   }
-  cell.tag=FOLDER_TAG+path
-  cell.contentDescription=name
-  val grid=tabs as? GridLayout
-  if(grid!=null){
-   cell.isSingleLine=true
-   cell.ellipsize=android.text.TextUtils.TruncateAt.END
-   cell.textSize=14f
-   cell.setPadding(dp(2),0,dp(2),0)
-   cell.layoutParams=GridLayout.LayoutParams().apply{
-    columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f)
-    width=0
-    height=dp(48)
-    setMargins(dp(2),dp(2),dp(2),dp(2))
-   }
-  }else if(leftBar()){
-   cell.layoutParams=LinearLayout.LayoutParams(-1,dp(62)).apply{bottomMargin=dp(4)}
-   showNavIcon(cell,3,keepName=true)
-  }
-  tabs.addView(cell,tabs.childCount-1)
+ }else if(leftBar()){
+  cell.layoutParams=LinearLayout.LayoutParams(-1,dp(62)).apply{bottomMargin=dp(4)}
+  showNavIcon(cell,3,keepName=true)
  }
+ tabs.addView(cell,tabs.childCount-1)
 }

@@ -30,6 +30,13 @@ class FreeboxSeriesTest{
   assertEquals("/s/1",FreeboxSeries.resume(videos,"/s/1",false))
   assertNull(FreeboxSeries.resume(videos,"/x/1",false))
  }
+ @Test fun markingKeepsTheLastPlayed(){
+  val map=FreeboxSeries.readProgress("10000\t/s/2")
+  val seen=FreeboxSeries.mark(map,listOf("/s/1","/s/2"),true)
+  assertEquals(listOf("/s/1","/s/2"),seen.keys.toList())
+  assertEquals(FreeboxSeries.WATCHED,seen["/s/2"])
+  assertEquals(listOf("/s/1"),FreeboxSeries.mark(seen,listOf("/s/2"),false).keys.toList())
+ }
  @Test fun marksPerFolder(){
   val text=FreeboxSeries.writeMarks(FreeboxSeries.writeMarks("","/a",SkipMarks(30,0)),"/b",SkipMarks(5,60))
   assertEquals(SkipMarks(30,0),FreeboxSeries.readMarks(text,"/a"))

@@ -46,9 +46,8 @@ class FreeboxActivity:Activity(){
  private var length=0L
  private var ticker:Job?=null
  private var folder="/"
- // Set when opened from a folder in Mundi's menu: Back from it returns there.
- private var start:String?=null
- private var atHome=false
+ // Folder opened from the first screen, or null while that screen is shown.
+ private var entry:String?=null
  private var player:ExoPlayer?=null
  private var view:PlayerView?=null
  private var listing:Job?=null
@@ -60,11 +59,7 @@ class FreeboxActivity:Activity(){
   super.onCreate(state)
   title="Mi Freebox"
   screens++
-  start=intent.getStringExtra("folder")
-  resume=intent.getBooleanExtra("resume",false)
   if(screens==1)java.io.File(cacheDir,"freebox_ahead").deleteRecursively()
-  if(resume)progress().keys.lastOrNull()?.let{start=parentPath(it)}
-  folder=start ?: "/"
   if(read("config").isBlank())setup() else connect()
  }
 
@@ -160,7 +155,7 @@ class FreeboxActivity:Activity(){
     release()
     account=ready
     browser=FtpBrowser(ready)
-    if(folder=="/" && start==null)home() else open(folder)
+    if(entry==null)home() else open(folder)
    }catch(e:CancellationException){throw e}
    catch(e:Exception){failed("VPN · "+e.javaClass.simpleName)}
   }
@@ -168,7 +163,6 @@ class FreeboxActivity:Activity(){
 
  private fun open(path:String){
   val ready=browser ?: return
-  atHome=false
   waiting(path)
   listing?.cancel()
   listing=scope.launch{
@@ -197,28 +191,107 @@ class FreeboxActivity:Activity(){
  private fun shortcuts()=read("shortcuts").split('\n').filter{it.startsWith("/")}
  private fun store(paths:List<String>)=saved.edit().putString("shortcuts",db.seal(paths.joinToString("\n"))).apply()
 
- /** Entry screen reached from Settings. Saved folders live in Mundi's menu. */
+ /** First screen of Mi Freebox: continue, saved seasons and the whole disk. */
  private fun home(){
   listing?.cancel()
-  atHome=true
+  stopCovers()
+  entry=null
+  resume=false
   folder="/"
   val box=column()
   box.addView(label("Mi Freebox"))
-  box.addView(action(tr("Entrar en la Freebox|Open the Freebox|Entrer dans la Freebox|الدخول إلى Freebox")){open("/")}.also{it.post{it.requestFocus()}})
-  box.addView(action("⚙  "+tr("Cambiar datos|Edit settings|Modifier|تعديل")){setup()})
+  fun enter(path:String){entry=path;folder=path;open(path)}
+  val last=progress().keys.lastOrNull()
+  var first:View?=null
+  if(last!=null)box.addView(action("▶  "+tr("Seguir viendo|Continue watching|Reprendre|متابعة المشاهدة")+"  ·  "+last.substringAfterLast('/')){
+   resume=true
+   enter(parentPath(last))
+  }.also{first=it})
+  val paths=shortcuts().sortedWith(compareBy(naturalOrder){it.substringAfterLast('/')})
+  val rows=ListView(this)
+  rows.adapter=covered(paths,{it},{"★  "+it.substringAfterLast('/')})
+  rows.setOnItemClickListener{_,_,position,_->enter(paths[position])}
+  rows.setOnItemLongClickListener{_,_,position,_->
+   val path=paths[position]
+   choose(path.substringAfterLast('/'),listOf(tr("Quitar de mis accesos|Remove shortcut|Retirer des raccourcis|إزالة الاختصار") to {
+    store(shortcuts()-path);home()
+   }))
+   true
+  }
+  box.addView(action(tr("Explorar el disco|Browse the disk|Parcourir le disque|تصفح القرص")){enter("/")}.also{if(first==null)first=it})
+  box.addView(action("⚙  "+tr("Opciones|Options|Options|خيارات")){options(emptyList()){home()}})
+  box.addView(rows,LinearLayout.LayoutParams(-1,0,1f))
   setContentView(box)
+  first?.requestFocus()
+ }
+
+ /** Rows with a cover and a text. */
+ private fun <T> covered(items:List<T>,path:(T)->String,text:(T)->String)=object:BaseAdapter(){
+  private val density=resources.displayMetrics.density
+  override fun getCount()=items.size
+  override fun getItem(position:Int):Any?=items[position]
+  override fun getItemId(position:Int)=position.toLong()
+  override fun getView(position:Int,reuse:View?,parent:android.view.ViewGroup):View{
+   val row=(reuse as? LinearLayout) ?: LinearLayout(this@FreeboxActivity).apply{
+    gravity=android.view.Gravity.CENTER_VERTICAL
+    val pad=(6*density).toInt()
+    setPadding(pad,pad,pad,pad)
+    addView(ImageView(context).apply{scaleType=ImageView.ScaleType.CENTER_CROP},LinearLayout.LayoutParams((112*density).toInt(),(63*density).toInt()))
+    addView(TextView(context).apply{textSize=16f;setPadding((12*density).toInt(),0,0,0)},LinearLayout.LayoutParams(0,-2,1f))
+   }
+   val item=items[position]
+   val picture=art.load(path(item))
+   val image=row.getChildAt(0) as ImageView
+   if(picture!=null)image.setImageBitmap(picture) else image.setImageResource(R.drawable.nav_library)
+   (row.getChildAt(1) as TextView).text=text(item)
+   return row
+  }
+ }
+
+ private fun choose(title:String,items:List<Pair<String,()->Unit>>){
+  AlertDialog.Builder(this).setTitle(title)
+   .setItems(items.map{it.first}.toTypedArray()){_,index->items[index].second()}
+   .setNegativeButton(android.R.string.cancel,null).show()
+ }
+
+ private fun flag(on:Boolean)=if(on)tr("sí|on|oui|نعم") else tr("no|off|non|لا")
+ private fun aspectName(value:Int)=listOf(tr("ajustada|fit|ajustée|ملائم"),tr("zoom|zoom|zoom|تكبير"),tr("estirada|stretched|étirée|ممدد"))[value.coerceIn(0,2)]
+
+ private fun mark(paths:List<String>,watched:Boolean){
+  saved.edit().putString("progress",db.seal(FreeboxSeries.writeProgress(FreeboxSeries.mark(progress(),paths,watched)))).apply()
+ }
+
+ /** Season actions when [videos] is not empty, followed by the general settings. */
+ private fun options(videos:List<String>,entries:List<FtpEntry> = emptyList(),done:()->Unit){
+  val items=mutableListOf<Pair<String,()->Unit>>()
+  if(videos.isNotEmpty()){
+   val now=marks()
+   items+=tr("Saltar intro y final de la temporada|Skip intro and ending for the season|Intro et fin de la saison|المقدمة والنهاية")+"  ("+now.intro+" s / "+now.outro+" s)" to {editMarks(entries)}
+   items+=tr("Marcar todo como visto|Mark all as watched|Tout marquer comme vu|تعليم الكل كمشاهد") to {mark(videos,true);done()}
+   items+=tr("Marcar todo como no visto|Mark all as unwatched|Tout marquer comme non vu|تعليم الكل كغير مشاهد") to {mark(videos,false);done()}
+  }
+  val auto=saved.getBoolean("autonext",true)
+  items+=tr("Siguiente episodio automático|Play next automatically|Épisode suivant automatique|التالي تلقائيا")+": "+flag(auto) to {saved.edit().putBoolean("autonext",!auto).apply();done()}
+  val aspect=saved.getInt("aspect",0)
+  items+=tr("Imagen|Picture|Image|الصورة")+": "+aspectName(aspect) to {saved.edit().putInt("aspect",(aspect+1)%3).apply();done()}
+  val reverse=saved.getBoolean("reverse",false)
+  items+=tr("Último episodio arriba|Newest episode first|Dernier épisode en haut|الأحدث أولا")+": "+flag(reverse) to {saved.edit().putBoolean("reverse",!reverse).apply();done()}
+  items+=tr("Cambiar datos de conexión|Edit connection|Modifier la connexion|تعديل الاتصال") to {setup()}
+  choose(tr("Opciones|Options|Options|خيارات"),items)
  }
 
  private fun show(entries:List<FtpEntry>){
   val here=folder
-  val shown=entries.filter{it.folder || isVideoName(it.name)}
-  val videoPaths=shown.filter{!it.folder}.map{childPath(here,it.name)}
+  val listed=entries.filter{it.folder || isVideoName(it.name)}
+  // Episodes are always queued in order; only the list can be shown newest first.
+  val shown=if(saved.getBoolean("reverse",false))listed.filter{it.folder}+listed.filter{!it.folder}.reversed() else listed
+  val videoPaths=listed.filter{!it.folder}.map{childPath(here,it.name)}
   val seen=progress()
   val last=seen.keys.lastOrNull{parentPath(it)==here}
   if(resume){
    resume=false
    val next=last?.let{FreeboxSeries.resume(videoPaths,it,seen[it]==FreeboxSeries.WATCHED)}
-   if(next!=null){play(next,shown);return}
+   if(next!=null){play(next,listed);return}
   }
   val box=column()
   box.addView(label("Mi Freebox  $here"))
@@ -230,36 +303,14 @@ class FreeboxActivity:Activity(){
     show(entries)
    })
   }
-  if(videoPaths.isNotEmpty()){
-   val now=marks()
-   box.addView(action("⏭  "+tr("Saltar intro y final de esta temporada|Skip intro and ending for this season|Passer intro et fin pour cette saison|تخطي المقدمة والنهاية")+"  ·  ${now.intro} s / ${now.outro} s"){editMarks(entries)})
-  }
-  box.addView(action("⚙  "+tr("Cambiar datos|Edit settings|Modifier|تعديل")){setup()})
-  val density=resources.displayMetrics.density
-  val adapter=object:BaseAdapter(){
-   override fun getCount()=shown.size
-   override fun getItem(position:Int)=shown[position]
-   override fun getItemId(position:Int)=position.toLong()
-   override fun getView(position:Int,reuse:View?,parent:android.view.ViewGroup):View{
-    val row=(reuse as? LinearLayout) ?: LinearLayout(this@FreeboxActivity).apply{
-     gravity=android.view.Gravity.CENTER_VERTICAL
-     val pad=(6*density).toInt()
-     setPadding(pad,pad,pad,pad)
-     addView(ImageView(context).apply{scaleType=ImageView.ScaleType.CENTER_CROP},LinearLayout.LayoutParams((112*density).toInt(),(63*density).toInt()))
-     addView(TextView(context).apply{textSize=16f;setPadding((12*density).toInt(),0,0,0)},LinearLayout.LayoutParams(0,-2,1f))
-    }
-    val entry=shown[position]
-    val path=childPath(here,entry.name)
-    val picture=art.load(path)
-    val image=row.getChildAt(0) as ImageView
-    if(picture!=null)image.setImageBitmap(picture) else image.setImageResource(R.drawable.nav_library)
-    (row.getChildAt(1) as TextView).text=if(entry.folder)"▸  "+entry.name else{
-     val at=seen[path]
-     val mark=if(path==last)"▶  " else if(at==FreeboxSeries.WATCHED)"✓  " else ""
-     val where=if(at!=null && at>0)"   ·   "+(at/60000)+" min" else ""
-     mark+entry.name+where+"   ·   "+(entry.size/1048576)+" MB"
-    }
-    return row
+  box.addView(action("⚙  "+tr("Opciones|Options|Options|خيارات")+"  ·  "+tr("visto, intro, imagen…|watched, intro, picture…|vu, intro, image…|خيارات")){options(videoPaths,entries){show(entries)}})
+  val adapter=covered(shown,{childPath(here,it.name)}){item->
+   if(item.folder)"▸  "+item.name else{
+    val path=childPath(here,item.name)
+    val at=seen[path]
+    val state=if(at==FreeboxSeries.WATCHED)"✓  " else if(path==last)"▶  " else ""
+    val where=if(at!=null && at>0)"   ·   "+(at/60000)+" min" else ""
+    state+item.name+where+"   ·   "+(item.size/1048576)+" MB"
    }
   }
   val list=ListView(this)
@@ -267,8 +318,24 @@ class FreeboxActivity:Activity(){
   list.setOnItemClickListener{_,_,position,_->
    val entry=shown[position]
    val path=childPath(here,entry.name)
-   if(entry.folder)open(path) else play(path,shown)
+   if(entry.folder)open(path) else play(path,listed)
   }
+  list.setOnItemLongClickListener{_,_,position,_->
+   val item=shown[position]
+   if(item.folder)return@setOnItemLongClickListener false
+   val path=childPath(here,item.name)
+   val upTo=videoPaths.take(videoPaths.indexOf(path)+1)
+   fun redraw(){val top=list.firstVisiblePosition;show(entries);(window.decorView.findViewWithTag<ListView>("episodes"))?.setSelection(top)}
+   choose(item.name,listOf(
+    tr("Reproducir|Play|Lire|تشغيل") to {play(path,listed)},
+    tr("Ver desde el principio|Play from the start|Depuis le début|من البداية") to {mark(listOf(path),false);play(path,listed)},
+    tr("Marcar como visto|Mark as watched|Marquer comme vu|تعليم كمشاهد") to {mark(listOf(path),true);redraw()},
+    tr("Marcar como no visto|Mark as unwatched|Marquer comme non vu|تعليم كغير مشاهد") to {mark(listOf(path),false);redraw()},
+    tr("Marcar visto hasta aquí|Mark watched up to here|Vu jusqu’ici|مشاهد حتى هنا") to {mark(upTo,true);redraw()}
+   ))
+   true
+  }
+  list.tag="episodes"
   box.addView(list,LinearLayout.LayoutParams(-1,-1))
   setContentView(box)
   list.requestFocus()
@@ -363,6 +430,12 @@ class FreeboxActivity:Activity(){
    .setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT,true).setSeekBackIncrementMs(10000).setSeekForwardIncrementMs(30000).build()
   // A jump lands on the nearest key frame, without reading everything before the exact instant.
   exo.setSeekParameters(androidx.media3.exoplayer.SeekParameters.CLOSEST_SYNC)
+  // The language picked last time applies to the next episodes.
+  exo.trackSelectionParameters=exo.trackSelectionParameters.buildUpon()
+   .setPreferredAudioLanguage(saved.getString("audio",null))
+   .setPreferredTextLanguage(saved.getString("subtitles",null)).build()
+  val auto=saved.getBoolean("autonext",true)
+  exo.pauseAtEndOfMediaItems=!auto
   // Minutes of video are fetched ahead to disk, beyond what fits in memory.
   val cache=EpisodeCache(FtpPool(ready),java.io.File(cacheDir,"freebox_ahead/"+System.nanoTime())).also{streams=it}
   val source=ProgressiveMediaSource.Factory(AheadDataSource.Factory(cache))
@@ -384,6 +457,16 @@ class FreeboxActivity:Activity(){
     val target=FreeboxSeries.startAt(progress()[playing],marks().intro)
     if(new.positionMs<1500 && target>0)exo.seekTo(target)
    }
+   override fun onTracksChanged(tracks:androidx.media3.common.Tracks){
+    if(tracks.isEmpty)return
+    fun chosen(type:Int)=tracks.groups.firstOrNull{it.type==type && it.isSelected}?.let{group->
+     (0 until group.length).firstOrNull{group.isTrackSelected(it)}?.let{group.getTrackFormat(it).language}
+    }
+    val edit=saved.edit()
+    chosen(androidx.media3.common.C.TRACK_TYPE_AUDIO)?.let{edit.putString("audio",it)}
+    chosen(androidx.media3.common.C.TRACK_TYPE_TEXT)?.let{edit.putString("subtitles",it)}
+    edit.apply()
+   }
    override fun onPlaybackStateChanged(state:Int){
     if(state==Player.STATE_ENDED && playing.isNotEmpty())note(playing,FreeboxSeries.WATCHED)
    }
@@ -396,6 +479,10 @@ class FreeboxActivity:Activity(){
   val screen=PlayerView(this)
   screen.player=exo
   screen.keepScreenOn=true
+  screen.setShowSubtitleButton(true)
+  screen.resizeMode=listOf(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT,
+   androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
+   androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL)[saved.getInt("aspect",0).coerceIn(0,2)]
   view=screen
   window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
   val notice=TextView(this).apply{textSize=18f;setTextColor(android.graphics.Color.WHITE);setPadding(24,0,24,0)}
@@ -427,21 +514,21 @@ class FreeboxActivity:Activity(){
    fun hide(){wait=-1;card.visibility=View.GONE;screen.requestFocus()}
    cancel.setOnClickListener{
     dismissed=true
-    exo.pauseAtEndOfMediaItems=marks().outro==0
+    exo.pauseAtEndOfMediaItems=!auto || marks().outro==0
     hide()
    }
    while(isActive){
     delay(1000)
     if(item!=playing){
      item=playing;before=-1;dismissed=false
-     exo.pauseAtEndOfMediaItems=false
+     exo.pauseAtEndOfMediaItems=!auto
      if(wait>=0)hide()
     }
     val position=exo.currentPosition
     val total=exo.duration.coerceAtLeast(0)
     length=total
     val outro=marks().outro
-    if(wait<0 && !dismissed && exo.isPlaying && exo.hasNextMediaItem() &&
+    if(auto && wait<0 && !dismissed && exo.isPlaying && exo.hasNextMediaItem() &&
      (FreeboxSeries.reachedOutro(before,position,total,outro) || outro==0 && total>0 && total-position in 1000..6000)){
      wait=5
      card.visibility=View.VISIBLE
@@ -492,9 +579,8 @@ class FreeboxActivity:Activity(){
  @Deprecated("Deprecated in Java") override fun onBackPressed(){
   when{
    player!=null->{stopVideo();open(folder)}
-   start!=null && folder==start->finish()
-   account!=null && folder!="/"->open(parentPath(folder))
-   account!=null && !atHome->home()
+   entry!=null && folder!=entry->open(parentPath(folder))
+   entry!=null && account!=null->home()
    else->finish()
   }
  }

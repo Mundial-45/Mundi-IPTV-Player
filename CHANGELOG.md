@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.85 · Mi Freebox: un solo botón en el menú; marcar visto y no visto; opciones de imagen, orden y siguiente automático; recuerda el idioma de audio y subtítulos.
 - 0.1.84 · Mi Freebox: Seguir viendo en el menú, descarga por adelantado en el disco, aviso de siguiente episodio con Cancelar, carátulas, y duración de intro y final por temporada (sin botones de +5 s).
 - 0.1.83 · Mi Freebox: continúa donde lo dejaste, marca los episodios vistos, botones de saltar intro y siguiente episodio, salto automático de intro y final por carpeta, y cambio de episodio sin esperar a que se cierre el anterior.
 - 0.1.82 · Las carpetas guardadas de Mi Freebox aparecen en el menú principal; en Ajustes quedan los datos y la entrada al disco.

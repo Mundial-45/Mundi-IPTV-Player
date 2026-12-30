@@ -35,7 +35,17 @@ internal object FreeboxSeries{
   }
   return map
  }
- fun writeProgress(map:Map<String,Long>)=map.entries.toList().takeLast(500).joinToString("\n"){"${it.value}\t${it.key}"}
+ fun writeProgress(map:Map<String,Long>)=map.entries.toList().takeLast(1000).joinToString("\n"){"${it.value}\t${it.key}"}
+
+ /** Marks episodes seen (or clears them) without changing which one was played last. */
+ fun mark(map:Map<String,Long>,paths:List<String>,watched:Boolean):LinkedHashMap<String,Long>{
+  val result=LinkedHashMap<String,Long>()
+  if(watched){
+   paths.filter{it !in map}.forEach{result[it]=WATCHED}
+   map.forEach{(path,at)->result[path]=if(path in paths)WATCHED else at}
+  }else map.forEach{(path,at)->if(path !in paths)result[path]=at}
+  return result
+ }
 
  /** The value to keep for a position, or null when too little was seen to matter. */
  fun keep(position:Long,duration:Long,outro:Int):Long?=when{
