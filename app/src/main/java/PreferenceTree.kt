@@ -30,7 +30,7 @@ private val pagesCache=LangCache{buildMap<String,Page>{
  page("logos","Logotipos|Logos|Logos|الشعارات","logos onlineLogos !folder !exportList")
  page("manage","Gestionar canales|Manage channels|Gérer les chaînes|إدارة القنوات","#17 !unused")
  page("provider","Ajustes de proveedor|Provider settings|Réglages du fournisseur|إعدادات المزود","hideSD preferHD hideDelayed hideEvents !removeAffix !renameAffix fileLimit syncChannels !refresh")
- page("backup","Copia de seguridad|Backup and restore|Sauvegarde et restauration|النسخ والاستعادة","#46 #47 !exportList")
+ page("backup","Copia de seguridad|Backup and restore|Sauvegarde et restauration|النسخ والاستعادة","#46 #47")
  page("system","Sistema|System|Système|النظام","@backup @remote !freebox !language navBar confirm !update #52 !info !resetAll")
  page("home","Pantalla de inicio|Home screen|Écran d’accueil|الشاشة الرئيسية","navPosition columnsHome hints @modules start #33 showIp portrait")
  page("modules","Módulos habilitados|Enabled modules|Modules actifs|الوحدات النشطة","moduleLive moduleGuide moduleVod moduleFav moduleRecent moduleResume")
