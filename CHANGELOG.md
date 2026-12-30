@@ -1,6 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
-- 0.1.91 · Mi Freebox: si Nova no está instalado, ofrece instalarlo o seguir con Mundi.
-- 0.1.90 · Mi Freebox: se puede elegir Nova Video Player como segundo reproductor en Opciones.
+- 0.1.92 · Mi Freebox: se quita la opción de usar Nova.
 - 0.1.89 · Mi Freebox: el siguiente episodio se prepara mientras ves el actual, el anterior deja de descargarse al cambiar, indicador de carga y botones en una línea.
 - 0.1.88 · Mi Freebox: mandos abajo, saltos acumulados con el mando, arranque más rápido y retroceso corto sin volver a descargar.
 - 0.1.87 · Mi Freebox: sin subtítulos.
