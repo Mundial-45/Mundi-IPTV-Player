@@ -13,4 +13,8 @@ class FreeboxFilesTest {
   assertFalse(isVideoName("notas.txt"))
   assertFalse(isVideoName("mkv"))
  }
+ @Test fun episodesKeepNumericOrder(){
+  assertEquals(listOf("Serie E2.mp4","serie E10.mp4","Serie E100.mp4"),
+   listOf("Serie E100.mp4","serie E10.mp4","Serie E2.mp4").sortedWith(naturalOrder))
+ }
 }

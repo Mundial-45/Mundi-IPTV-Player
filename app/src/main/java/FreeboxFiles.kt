@@ -18,6 +18,22 @@ internal fun isVideoName(name:String)=name.substringAfterLast('.',"").lowercase(
 internal fun childPath(folder:String,name:String)=folder.trimEnd('/')+"/"+name
 internal fun parentPath(folder:String)=folder.trimEnd('/').substringBeforeLast('/',"").ifEmpty{"/"}
 
+/** Compares names so that episode 2 comes before episode 10. */
+internal val naturalOrder=Comparator<String>{a,b->
+ val part=Regex("""\d+|\D+""")
+ val left=part.findAll(a.lowercase()).map{it.value}.toList()
+ val right=part.findAll(b.lowercase()).map{it.value}.toList()
+ var result=0
+ var i=0
+ while(result==0 && i<minOf(left.size,right.size)){
+  val x=left[i]
+  val y=right[i]
+  result=if(x[0].isDigit() && y[0].isDigit())x.toBigInteger().compareTo(y.toBigInteger()) else x.compareTo(y)
+  i++
+ }
+ if(result!=0)result else left.size-right.size
+}
+
 internal fun ftpConnect(account:FtpAccount):FTPClient{
  val client=FTPClient()
  client.controlEncoding="UTF-8"
@@ -43,7 +59,7 @@ internal fun ftpList(account:FtpAccount,folder:String):List<FtpEntry>{
   return client.listFiles().filter{it!=null && it.name!="." && it.name!=".." && !it.name.startsWith(".")}
    .map{FtpEntry(it.name,it.isDirectory,it.size)}
    .filter{it.folder || isVideoName(it.name)}
-   .sortedWith(compareBy<FtpEntry>{!it.folder}.thenBy(String.CASE_INSENSITIVE_ORDER){it.name})
+   .sortedWith(compareBy<FtpEntry>{!it.folder}.thenBy(naturalOrder){it.name})
  }finally{ftpClose(client)}
 }
 

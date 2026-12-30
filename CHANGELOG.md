@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.79 · Mi Freebox: accesos directos a carpetas, por ejemplo una por temporada, y episodios en orden numérico.
 - 0.1.78 · Mi Freebox (Ajustes > Sistema): videos del disco de la Freebox desde cualquier red, por FTP a través de un túnel WireGuard integrado. Los datos se escriben una vez y se guardan cifrados en el aparato. Todavía sin probar en televisor.
 - 0.1.77 · Guía EPG en cascada: la siguiente fuente solo se descarga si quedan canales sin guía que pueda cubrir, y de ella solo se guardan esos canales. No se repiten descargas sin cambios cuando el servidor lo permite, se omiten programas fuera del plazo de conservación y la escritura es más rápida. La primera carga muestra cada guía al terminar.
 - 0.1.76 · TiVi y OttN usan el arranque y zapping rápidos de NextLib. OttN ya no salta a otro lector. Sin ecualizador activo, ambos conservan el audio multicanal en televisor. Incluye 0.1.75: Atrás detiene el directo, aviso de nivelación, reloj transparente y nivelador PCM opcional.

@@ -33,6 +33,7 @@ class FreeboxActivity:Activity(){
  private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main)
  private var account:FtpAccount?=null
  private var folder="/"
+ private var atHome=false
  private var player:ExoPlayer?=null
  private var view:PlayerView?=null
  private var listing:Job?=null
@@ -135,7 +136,7 @@ class FreeboxActivity:Activity(){
      FtpAccount(host,read("port").toInt(),read("user"),read("password"))
     }
     account=ready
-    open(folder)
+    if(folder=="/" && shortcuts().isNotEmpty())home() else open(folder)
    }catch(e:CancellationException){throw e}
    catch(e:Exception){failed("VPN · "+e.javaClass.simpleName)}
   }
@@ -143,6 +144,7 @@ class FreeboxActivity:Activity(){
 
  private fun open(path:String){
   val ready=account ?: return
+  atHome=false
   waiting(path)
   listing?.cancel()
   listing=scope.launch{
@@ -155,9 +157,39 @@ class FreeboxActivity:Activity(){
   }
  }
 
+ private fun shortcuts()=read("shortcuts").split('\n').filter{it.startsWith("/")}
+ private fun store(paths:List<String>)=saved.edit().putString("shortcuts",db.seal(paths.joinToString("\n"))).apply()
+
+ /** First screen once folders are saved: one entry per season or folder. */
+ private fun home(){
+  listing?.cancel()
+  atHome=true
+  folder="/"
+  val paths=shortcuts().sortedWith(compareBy(naturalOrder){it.substringAfterLast('/')})
+  val box=column()
+  box.addView(label("Mi Freebox"))
+  box.addView(action(tr("Explorar el disco|Browse the disk|Parcourir le disque|تصفح القرص")){open("/")})
+  box.addView(action("⚙  "+tr("Cambiar datos|Edit settings|Modifier|تعديل")){setup()})
+  val list=ListView(this)
+  list.adapter=ArrayAdapter(this,android.R.layout.simple_list_item_1,paths.map{"★  "+it.substringAfterLast('/')})
+  list.setOnItemClickListener{_,_,position,_->open(paths[position])}
+  box.addView(list,LinearLayout.LayoutParams(-1,-1))
+  setContentView(box)
+  list.requestFocus()
+ }
+
  private fun show(entries:List<FtpEntry>){
   val box=column()
   box.addView(label("Mi Freebox  $folder"))
+  if(folder!="/"){
+   val here=folder
+   val kept=here in shortcuts()
+   box.addView(action(if(kept)"☆  "+tr("Quitar de mis accesos|Remove shortcut|Retirer des raccourcis|إزالة الاختصار")
+    else "★  "+tr("Guardar esta carpeta|Save this folder|Enregistrer ce dossier|حفظ هذا المجلد")){
+    store(if(kept)shortcuts()-here else shortcuts()+here)
+    show(entries)
+   })
+  }
   box.addView(action("⚙  "+tr("Cambiar datos|Edit settings|Modifier|تعديل")){setup()})
   val names=entries.map{if(it.folder)"▸  "+it.name else it.name+"   ·   "+(it.size/1048576)+" MB"}
   val list=ListView(this)
@@ -218,6 +250,7 @@ class FreeboxActivity:Activity(){
  @Deprecated("Deprecated in Java") override fun onBackPressed(){
   when{
    player!=null->{stopVideo();open(folder)}
+   account!=null && !atHome && shortcuts().isNotEmpty() && (folder=="/" || folder in shortcuts())->home()
    account!=null && folder!="/"->open(parentPath(folder))
    else->finish()
   }
