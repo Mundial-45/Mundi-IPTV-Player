@@ -31,7 +31,7 @@ class FreeboxReadAheadTest{
   assertFalse(dir.exists())
  }
  @Test fun primingFetchesTheIndexAtTheEnd(){
-  val movie=ByteArray(3 shl 20)
+  val movie=ByteArray(8 shl 20)
   fun box(at:Int,length:Int,type:String){
    for(i in 0..3)movie[at+i]=(length ushr (24-8*i)).toByte()
    type.toByteArray().copyInto(movie,at+4)
