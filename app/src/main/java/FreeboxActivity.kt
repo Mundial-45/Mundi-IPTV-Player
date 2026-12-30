@@ -25,6 +25,8 @@ private const val PICK_CONFIG=71
 private const val ALLOW_VPN=72
 private val serverPattern=Regex("""(\d{1,3}\.){3}\d{1,3}""")
 
+@Volatile private var screens=0
+
 /** Videos on the Freebox disk, reached from any network through the built-in tunnel. */
 class FreeboxActivity:Activity(){
  private val profile by lazy{getSharedPreferences("users",0).getString("active","").orEmpty()}
@@ -35,6 +37,8 @@ class FreeboxActivity:Activity(){
  private var browser:FtpBrowser?=null
  private var streams:FtpPool?=null
  private var folder="/"
+ // Set when opened from a folder in Mundi's menu: Back from it returns there.
+ private var start:String?=null
  private var atHome=false
  private var player:ExoPlayer?=null
  private var view:PlayerView?=null
@@ -46,6 +50,9 @@ class FreeboxActivity:Activity(){
  override fun onCreate(state:Bundle?){
   super.onCreate(state)
   title="Mi Freebox"
+  screens++
+  start=intent.getStringExtra("folder")
+  folder=start ?: "/"
   if(read("config").isBlank())setup() else connect()
  }
 
@@ -140,7 +147,7 @@ class FreeboxActivity:Activity(){
     release()
     account=ready
     browser=FtpBrowser(ready)
-    if(folder=="/" && shortcuts().isNotEmpty())home() else open(folder)
+    if(folder=="/" && start==null)home() else open(folder)
    }catch(e:CancellationException){throw e}
    catch(e:Exception){failed("VPN · "+e.javaClass.simpleName)}
   }
@@ -177,22 +184,16 @@ class FreeboxActivity:Activity(){
  private fun shortcuts()=read("shortcuts").split('\n').filter{it.startsWith("/")}
  private fun store(paths:List<String>)=saved.edit().putString("shortcuts",db.seal(paths.joinToString("\n"))).apply()
 
- /** First screen once folders are saved: one entry per season or folder. */
+ /** Entry screen reached from Settings. Saved folders live in Mundi's menu. */
  private fun home(){
   listing?.cancel()
   atHome=true
   folder="/"
-  val paths=shortcuts().sortedWith(compareBy(naturalOrder){it.substringAfterLast('/')})
   val box=column()
   box.addView(label("Mi Freebox"))
-  box.addView(action(tr("Explorar el disco|Browse the disk|Parcourir le disque|تصفح القرص")){open("/")})
+  box.addView(action(tr("Entrar en la Freebox|Open the Freebox|Entrer dans la Freebox|الدخول إلى Freebox")){open("/")}.also{it.post{it.requestFocus()}})
   box.addView(action("⚙  "+tr("Cambiar datos|Edit settings|Modifier|تعديل")){setup()})
-  val list=ListView(this)
-  list.adapter=ArrayAdapter(this,android.R.layout.simple_list_item_1,paths.map{"★  "+it.substringAfterLast('/')})
-  list.setOnItemClickListener{_,_,position,_->open(paths[position])}
-  box.addView(list,LinearLayout.LayoutParams(-1,-1))
   setContentView(box)
-  list.requestFocus()
  }
 
  private fun show(entries:List<FtpEntry>){
@@ -232,7 +233,8 @@ class FreeboxActivity:Activity(){
   }
   // Start and resume sooner than the default, which waits for several seconds of video.
   val buffer=androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(30000,60000,1500,3000).build()
-  val exo=ExoPlayer.Builder(this,factory).setLoadControl(buffer).setSeekBackIncrementMs(10000).setSeekForwardIncrementMs(30000).build()
+  val exo=ExoPlayer.Builder(this,factory).setLoadControl(buffer)
+   .setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT,true).setSeekBackIncrementMs(10000).setSeekForwardIncrementMs(30000).build()
   // A jump lands on the nearest key frame, without reading everything before the exact instant.
   exo.setSeekParameters(androidx.media3.exoplayer.SeekParameters.CLOSEST_SYNC)
   val pool=FtpPool(ready).also{streams=it}
@@ -279,8 +281,9 @@ class FreeboxActivity:Activity(){
  @Deprecated("Deprecated in Java") override fun onBackPressed(){
   when{
    player!=null->{stopVideo();open(folder)}
-   account!=null && !atHome && shortcuts().isNotEmpty() && (folder=="/" || folder in shortcuts())->home()
+   start!=null && folder==start->finish()
    account!=null && folder!="/"->open(parentPath(folder))
+   account!=null && !atHome->home()
    else->finish()
   }
  }
@@ -312,7 +315,9 @@ class FreeboxActivity:Activity(){
   val old=browser
   val closing=isFinishing
   // Say goodbye to the server while the tunnel is still up.
-  Thread{old?.close();if(closing)FreeboxTunnel.down()}.start()
+  screens--
+  // Another folder may already be open again: only the last screen drops the tunnel.
+  Thread{old?.close();if(closing && screens==0)FreeboxTunnel.down()}.start()
   db.close()
   super.onDestroy()
  }

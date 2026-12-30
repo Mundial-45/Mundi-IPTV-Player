@@ -8,7 +8,7 @@ private val navIcons=listOf(R.drawable.nav_live,R.drawable.nav_favorite,R.drawab
  R.drawable.nav_library,R.drawable.nav_search,R.drawable.nav_history,R.drawable.nav_recent,R.drawable.nav_settings)
 
 /** Shows only the icon, and adds the name underneath while the button has focus. */
-internal fun Main.showNavIcon(cell:TextView,index:Int){
+internal fun Main.showNavIcon(cell:TextView,index:Int,keepName:Boolean=false){
  val label=cell.contentDescription?:cell.text
  cell.contentDescription=label
  cell.tooltipText=label
@@ -18,17 +18,18 @@ internal fun Main.showNavIcon(cell:TextView,index:Int){
  cell.setCompoundDrawables(null,icon,null,null)
  cell.compoundDrawablePadding=0
  cell.gravity=Gravity.CENTER
- cell.isSingleLine=true
+ cell.isSingleLine=!keepName
+ if(keepName)cell.maxLines=2
  cell.ellipsize=TextUtils.TruncateAt.END
- cell.textSize=10f
+ cell.textSize=if(keepName)9f else 10f
  cell.includeFontPadding=false
  cell.minHeight=0
  cell.minimumHeight=0
  cell.setPadding(dp(2),dp(4),dp(2),dp(2))
- cell.text=if(cell.hasFocus())label else ""
+ cell.text=if(keepName || cell.hasFocus())label else ""
  val previous=cell.onFocusChangeListener
  cell.setOnFocusChangeListener{view,focused->
   previous?.onFocusChange(view,focused)
-  cell.text=if(focused)label else ""
+  cell.text=if(keepName || focused)label else ""
  }
 }

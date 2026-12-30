@@ -145,8 +145,7 @@ internal class FtpDataSource(private val pool:FtpPool):BaseDataSource(true){
   }
   left=when{
    dataSpec.length!=C.LENGTH_UNSET.toLong()->dataSpec.length
-   size!=null->(size-dataSpec.position).coerceAtLeast(0)
-   else->C.LENGTH_UNSET.toLong()
+   else->size?.let{(it-dataSpec.position).coerceAtLeast(0)} ?: C.LENGTH_UNSET.toLong()
   }
   started=true
   transferStarted(dataSpec)

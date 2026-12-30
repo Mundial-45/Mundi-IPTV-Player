@@ -53,3 +53,40 @@ internal fun Main.resetPreferences(back:()->Unit){
    recreate()
   }.setNegativeButton(android.R.string.cancel){_,_->back()}.show()
 }
+
+private const val FOLDER_TAG="freebox:"
+internal fun View.isFolderTab()=(tag as? String)?.startsWith(FOLDER_TAG)==true
+
+/** Saved Freebox folders sit in the menu, just before Settings. */
+internal fun Main.refreshFreeboxTabs(){
+ val stored=getSharedPreferences("freebox$profile",0).getString("shortcuts",null)
+ val paths=if(restricted() || stored==null)emptyList() else runCatching{db.open(stored)}.getOrDefault("")
+  .split('\n').filter{it.startsWith("/")}.sortedWith(compareBy(naturalOrder){it.substringAfterLast('/')})
+ val old=(0 until tabs.childCount).map{tabs.getChildAt(it)}.filter{it.isFolderTab()}
+ if(old.map{it.tag}==paths.map{FOLDER_TAG+it})return
+ old.forEach{tabs.removeView(it)}
+ paths.forEach{path->
+  val cell=tab("★ "+path.substringAfterLast('/')){
+   startActivity(Intent(this,FreeboxActivity::class.java).putExtra("folder",path))
+  }
+  cell.tag=FOLDER_TAG+path
+  cell.contentDescription=path.substringAfterLast('/')
+  val grid=tabs as? GridLayout
+  if(grid!=null){
+   cell.isSingleLine=true
+   cell.ellipsize=android.text.TextUtils.TruncateAt.END
+   cell.textSize=14f
+   cell.setPadding(dp(2),0,dp(2),0)
+   cell.layoutParams=GridLayout.LayoutParams().apply{
+    columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f)
+    width=0
+    height=dp(48)
+    setMargins(dp(2),dp(2),dp(2),dp(2))
+   }
+  }else if(leftBar()){
+   cell.layoutParams=LinearLayout.LayoutParams(-1,dp(62)).apply{bottomMargin=dp(4)}
+   showNavIcon(cell,3,keepName=true)
+  }
+  tabs.addView(cell,tabs.childCount-1)
+ }
+}

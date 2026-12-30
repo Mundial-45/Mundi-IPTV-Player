@@ -28,8 +28,9 @@ internal fun Main.liveSidebar(closeList:()->Unit):ScrollView{
    }
    original.performClick()
   }
-  showNavIcon(button,i)
-  column.addView(button,LinearLayout.LayoutParams(-1,dp(52)).apply{bottomMargin=dp(4)})
+  val folder=original.isFolderTab()
+  showNavIcon(button,if(folder)3 else if(i==tabs.childCount-1)7 else i,keepName=folder)
+  column.addView(button,LinearLayout.LayoutParams(-1,dp(if(folder)62 else 52)).apply{bottomMargin=dp(4)})
  }
  return ScrollView(this).apply{
   tag="live-sidebar"

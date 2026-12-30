@@ -317,6 +317,7 @@ class Main:Activity() {
    }
   }
   finishTabs()
+  refreshFreeboxTabs()
   updateModules()
   list.setOnItemClickListener{_,_,i,_->if(i<items.size) play(items[i][0]) else turn(i)}
   list.setOnItemLongClickListener{_,_,i,_->if(i<items.size) context(items[i]);true}
@@ -1613,6 +1614,8 @@ class Main:Activity() {
  }
  override fun onStart(){
   super.onStart()
+  // A folder may have just been saved or removed in Mi Freebox.
+  if(::tabs.isInitialized)refreshFreeboxTabs()
   if(listening){listening=false;configurePlayer()}
   updateGuide()
   if(current.isNotBlank() && player==null && panel.visibility==View.GONE){
