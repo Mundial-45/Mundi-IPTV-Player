@@ -20,6 +20,16 @@ class FreeboxSeriesTest{
   assertFalse(FreeboxSeries.reachedOutro(511000,512000,600000,90))
   assertFalse(FreeboxSeries.reachedOutro(-1,590000,600000,90))
  }
+ @Test fun timesAndResume(){
+  assertEquals(90,FreeboxSeries.seconds("1:30"))
+  assertEquals(45,FreeboxSeries.seconds(" 45 "))
+  assertNull(FreeboxSeries.seconds("1:75"))
+  assertNull(FreeboxSeries.seconds("abc"))
+  val videos=listOf("/s/1","/s/2")
+  assertEquals("/s/2",FreeboxSeries.resume(videos,"/s/1",true))
+  assertEquals("/s/1",FreeboxSeries.resume(videos,"/s/1",false))
+  assertNull(FreeboxSeries.resume(videos,"/x/1",false))
+ }
  @Test fun marksPerFolder(){
   val text=FreeboxSeries.writeMarks(FreeboxSeries.writeMarks("","/a",SkipMarks(30,0)),"/b",SkipMarks(5,60))
   assertEquals(SkipMarks(30,0),FreeboxSeries.readMarks(text,"/a"))

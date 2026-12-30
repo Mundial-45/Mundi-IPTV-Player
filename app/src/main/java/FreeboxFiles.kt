@@ -14,6 +14,7 @@ internal data class FtpAccount(val host:String,val port:Int,val user:String,val 
 internal data class FtpEntry(val name:String,val folder:Boolean,val size:Long)
 
 private val videoTypes=setOf("mp4","mkv","avi","mov","m4v","webm","ts","m2ts","mpg","mpeg","flv")
+internal fun isImageName(name:String)=name.substringAfterLast('.',"").lowercase() in setOf("jpg","jpeg","png","webp")
 internal fun isVideoName(name:String)=name.substringAfterLast('.',"").lowercase() in videoTypes
 internal fun childPath(folder:String,name:String)=folder.trimEnd('/')+"/"+name
 internal fun parentPath(folder:String)=folder.trimEnd('/').substringBeforeLast('/',"").ifEmpty{"/"}
@@ -76,7 +77,7 @@ internal class FtpBrowser(private val account:FtpAccount){
   if(!org.apache.commons.net.ftp.FTPReply.isPositiveCompletion(ftp.replyCode))throw IOException("FTP list")
   return files.filter{it!=null && it.name!="." && it.name!=".." && !it.name.startsWith(".")}
    .map{FtpEntry(it.name,it.isDirectory,it.size)}
-   .filter{it.folder || isVideoName(it.name)}
+   .filter{it.folder || isVideoName(it.name) || isImageName(it.name)}
    .sortedWith(compareBy<FtpEntry>{!it.folder}.thenBy(naturalOrder){it.name})
  }
 
@@ -136,37 +137,89 @@ private fun ftpSettle(client:FTPClient):Boolean=runCatching{
  code==200
 }.getOrDefault(false)
 
-/** Media3 source over FTP. Seeking starts a new transfer at the requested byte. */
-internal class FtpDataSource(private val pool:FtpPool):BaseDataSource(true){
- private var client:FTPClient?=null
- private var input:InputStream?=null
+/** Bytes of one remote file from an offset. Closing hands the connection back without waiting. */
+internal fun FtpPool.stream(path:String,offset:Long):InputStream{
+ fun start(ftp:FTPClient):InputStream{
+  ftp.restartOffset=offset
+  val input=ftp.retrieveFileStream(path) ?: throw IOException("FTP file")
+  return object:java.io.FilterInputStream(input){
+   private var open=true
+   override fun close(){
+    if(!open)return
+    open=false
+    // Closing the data socket first stops a transfer that was not read to the end.
+    runCatching{input.close()}
+    recycle(ftp,true)
+   }
+  }
+ }
+ // A kept connection may have expired: fall back to a new one.
+ take()?.let{kept->
+  runCatching{start(kept)}.onSuccess{return it}
+  ftpClose(kept)
+ }
+ val fresh=connect()
+ return try{start(fresh)}catch(e:Exception){ftpClose(fresh);throw e}
+}
+
+internal fun FtpPool.size(path:String):Long?{
+ fun ask(ftp:FTPClient):Long?{
+  val answer=if(ftp.sendCommand("SIZE",path)==213)ftp.replyString.trim().substringAfter(' ').trim().toLongOrNull() else null
+  give(ftp)
+  return answer
+ }
+ take()?.let{kept->
+  runCatching{ask(kept)}.onSuccess{return it}
+  ftpClose(kept)
+ }
+ val fresh=connect()
+ return try{ask(fresh)}catch(e:Exception){ftpClose(fresh);throw e}
+}
+
+/** The read-ahead of the episode being watched and of the one that follows. */
+internal class EpisodeCache(private val pool:FtpPool,private val dir:java.io.File){
+ private val open=LinkedHashMap<String,ReadAhead>()
+ private var count=0
+ private var closed=false
+
+ @Synchronized fun of(path:String):ReadAhead{
+  if(closed)throw IOException("FTP closed")
+  open.remove(path)?.let{open[path]=it;return it}
+  while(open.size>=2)open.remove(open.keys.first())?.close()
+  dir.mkdirs()
+  val room=(dir.usableSpace/5).coerceIn(16L shl 20,300L shl 20)
+  return ReadAhead(java.io.File(dir,(count++).toString()),pool.size(path) ?: Long.MAX_VALUE,room,{pool.stream(path,it)})
+   .also{open[path]=it}
+ }
+
+ @Synchronized fun close(){
+  closed=true
+  open.values.forEach{it.close()}
+  open.clear()
+  dir.deleteRecursively()
+  pool.close()
+ }
+}
+
+/** Media3 source that plays from the read-ahead on disk. */
+internal class AheadDataSource(private val cache:EpisodeCache):BaseDataSource(true){
+ private var file:ReadAhead?=null
  private var uri:Uri?=null
+ private var position=0L
  private var left=C.LENGTH_UNSET.toLong()
- private var started=false
 
  override fun open(dataSpec:DataSpec):Long{
   uri=dataSpec.uri
   transferInitializing(dataSpec)
-  val path=dataSpec.uri.path ?: throw IOException("FTP path")
-  var size:Long?=null
-  fun start(ftp:FTPClient):InputStream{
-   size=if(ftp.sendCommand("SIZE",path)==213)ftp.replyString.trim().substringAfter(' ').trim().toLongOrNull() else null
-   ftp.restartOffset=dataSpec.position
-   return ftp.retrieveFileStream(path) ?: throw IOException("FTP file")
-  }
-  // A kept connection may have expired: fall back to a new one.
-  pool.take()?.let{kept->
-   runCatching{start(kept)}.onSuccess{client=kept;input=it}.onFailure{ftpClose(kept)}
-  }
-  if(input==null){
-   val fresh=pool.connect().also{client=it}
-   input=start(fresh)
-  }
+  val ready=cache.of(dataSpec.uri.path ?: throw IOException("FTP path"))
+  file=ready
+  position=dataSpec.position
+  val size=ready.length()
   left=when{
    dataSpec.length!=C.LENGTH_UNSET.toLong()->dataSpec.length
-   else->size?.let{(it-dataSpec.position).coerceAtLeast(0)} ?: C.LENGTH_UNSET.toLong()
+   size!=Long.MAX_VALUE->(size-position).coerceAtLeast(0)
+   else->C.LENGTH_UNSET.toLong()
   }
-  started=true
   transferStarted(dataSpec)
   return left
  }
@@ -175,11 +228,9 @@ internal class FtpDataSource(private val pool:FtpPool):BaseDataSource(true){
   if(length==0)return 0
   if(left==0L)return C.RESULT_END_OF_INPUT
   val wanted=if(left==C.LENGTH_UNSET.toLong())length else minOf(left,length.toLong()).toInt()
-  val count=input!!.read(buffer,offset,wanted)
-  if(count<0){
-   if(left!=C.LENGTH_UNSET.toLong())throw IOException("FTP transfer cut")
-   return C.RESULT_END_OF_INPUT
-  }
+  val count=file!!.read(position,buffer,offset,wanted)
+  if(count<0)return C.RESULT_END_OF_INPUT
+  position+=count
   if(left!=C.LENGTH_UNSET.toLong())left-=count
   bytesTransferred(count)
   return count
@@ -189,17 +240,10 @@ internal class FtpDataSource(private val pool:FtpPool):BaseDataSource(true){
 
  override fun close(){
   uri=null
-  val ftp=client
-  val stream=input
-  client=null
-  input=null
-  // Closing the data socket first stops a transfer that was not read to the end.
-  runCatching{stream?.close()}
-  if(ftp!=null)pool.recycle(ftp,stream!=null)
-  if(started){started=false;transferEnded()}
+  if(file!=null){file=null;transferEnded()}
  }
 
- class Factory(private val pool:FtpPool):DataSource.Factory{
-  override fun createDataSource()=FtpDataSource(pool)
+ class Factory(private val cache:EpisodeCache):DataSource.Factory{
+  override fun createDataSource()=AheadDataSource(cache)
  }
 }

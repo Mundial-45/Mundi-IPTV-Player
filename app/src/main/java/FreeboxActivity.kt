@@ -35,7 +35,12 @@ class FreeboxActivity:Activity(){
  private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main)
  private var account:FtpAccount?=null
  private var browser:FtpBrowser?=null
- private var streams:FtpPool?=null
+ private var streams:EpisodeCache?=null
+ private val art by lazy{FreeboxArt(java.io.File(filesDir,"freebox_art"),profile)}
+ private var covers:Job?=null
+ private var coverPool:FtpPool?=null
+ private var resume=false
+ private var countdown:View?=null
  private var videos=emptyList<String>()
  private var playing=""
  private var length=0L
@@ -56,6 +61,9 @@ class FreeboxActivity:Activity(){
   title="Mi Freebox"
   screens++
   start=intent.getStringExtra("folder")
+  resume=intent.getBooleanExtra("resume",false)
+  if(screens==1)java.io.File(cacheDir,"freebox_ahead").deleteRecursively()
+  if(resume)progress().keys.lastOrNull()?.let{start=parentPath(it)}
   folder=start ?: "/"
   if(read("config").isBlank())setup() else connect()
  }
@@ -127,6 +135,7 @@ class FreeboxActivity:Activity(){
   box.addView(action(tr("Reintentar|Retry|Réessayer|إعادة المحاولة")){connect()}.also{it.post{it.requestFocus()}})
   box.addView(action(tr("Cambiar datos|Edit settings|Modifier|تعديل")){setup()})
   box.addView(action(tr("Borrar mis datos|Delete my data|Effacer mes données|حذف بياناتي")){
+   stopCovers();java.io.File(filesDir,"freebox_art").deleteRecursively()
    FreeboxTunnel.down();saved.edit().clear().apply();setup()
   })
   setContentView(box)
@@ -201,10 +210,19 @@ class FreeboxActivity:Activity(){
  }
 
  private fun show(entries:List<FtpEntry>){
+  val here=folder
+  val shown=entries.filter{it.folder || isVideoName(it.name)}
+  val videoPaths=shown.filter{!it.folder}.map{childPath(here,it.name)}
+  val seen=progress()
+  val last=seen.keys.lastOrNull{parentPath(it)==here}
+  if(resume){
+   resume=false
+   val next=last?.let{FreeboxSeries.resume(videoPaths,it,seen[it]==FreeboxSeries.WATCHED)}
+   if(next!=null){play(next,shown);return}
+  }
   val box=column()
-  box.addView(label("Mi Freebox  $folder"))
-  if(folder!="/"){
-   val here=folder
+  box.addView(label("Mi Freebox  $here"))
+  if(here!="/"){
    val kept=here in shortcuts()
    box.addView(action(if(kept)"☆  "+tr("Quitar de mis accesos|Remove shortcut|Retirer des raccourcis|إزالة الاختصار")
     else "★  "+tr("Guardar esta carpeta|Save this folder|Enregistrer ce dossier|حفظ هذا المجلد")){
@@ -212,30 +230,107 @@ class FreeboxActivity:Activity(){
     show(entries)
    })
   }
+  if(videoPaths.isNotEmpty()){
+   val now=marks()
+   box.addView(action("⏭  "+tr("Saltar intro y final de esta temporada|Skip intro and ending for this season|Passer intro et fin pour cette saison|تخطي المقدمة والنهاية")+"  ·  ${now.intro} s / ${now.outro} s"){editMarks(entries)})
+  }
   box.addView(action("⚙  "+tr("Cambiar datos|Edit settings|Modifier|تعديل")){setup()})
-  val seen=progress()
-  val last=seen.keys.lastOrNull{parentPath(it)==folder}
-  val names=entries.map{
-   if(it.folder)"▸  "+it.name else{
-    val path=childPath(folder,it.name)
-    val at=seen[path]
-    val mark=if(path==last)"▶  " else if(at==FreeboxSeries.WATCHED)"✓  " else ""
-    val where=if(at!=null && at>0)"   ·   "+(at/60000)+" min" else ""
-    mark+it.name+where+"   ·   "+(it.size/1048576)+" MB"
+  val density=resources.displayMetrics.density
+  val adapter=object:BaseAdapter(){
+   override fun getCount()=shown.size
+   override fun getItem(position:Int)=shown[position]
+   override fun getItemId(position:Int)=position.toLong()
+   override fun getView(position:Int,reuse:View?,parent:android.view.ViewGroup):View{
+    val row=(reuse as? LinearLayout) ?: LinearLayout(this@FreeboxActivity).apply{
+     gravity=android.view.Gravity.CENTER_VERTICAL
+     val pad=(6*density).toInt()
+     setPadding(pad,pad,pad,pad)
+     addView(ImageView(context).apply{scaleType=ImageView.ScaleType.CENTER_CROP},LinearLayout.LayoutParams((112*density).toInt(),(63*density).toInt()))
+     addView(TextView(context).apply{textSize=16f;setPadding((12*density).toInt(),0,0,0)},LinearLayout.LayoutParams(0,-2,1f))
+    }
+    val entry=shown[position]
+    val path=childPath(here,entry.name)
+    val picture=art.load(path)
+    val image=row.getChildAt(0) as ImageView
+    if(picture!=null)image.setImageBitmap(picture) else image.setImageResource(R.drawable.nav_library)
+    (row.getChildAt(1) as TextView).text=if(entry.folder)"▸  "+entry.name else{
+     val at=seen[path]
+     val mark=if(path==last)"▶  " else if(at==FreeboxSeries.WATCHED)"✓  " else ""
+     val where=if(at!=null && at>0)"   ·   "+(at/60000)+" min" else ""
+     mark+entry.name+where+"   ·   "+(entry.size/1048576)+" MB"
+    }
+    return row
    }
   }
   val list=ListView(this)
-  list.adapter=ArrayAdapter(this,android.R.layout.simple_list_item_1,names)
+  list.adapter=adapter
   list.setOnItemClickListener{_,_,position,_->
-   val entry=entries[position]
-   val path=childPath(folder,entry.name)
-   if(entry.folder)open(path) else play(path,entries)
+   val entry=shown[position]
+   val path=childPath(here,entry.name)
+   if(entry.folder)open(path) else play(path,shown)
   }
   box.addView(list,LinearLayout.LayoutParams(-1,-1))
   setContentView(box)
   list.requestFocus()
-  val at=entries.indexOfFirst{!it.folder && childPath(folder,it.name)==last}
+  val at=shown.indexOfFirst{!it.folder && childPath(here,it.name)==last}
   if(at>=0)list.setSelection(at)
+  loadCovers(here,entries,shown,adapter)
+ }
+
+ /** Fills in the covers one at a time, in the background. */
+ private fun loadCovers(here:String,entries:List<FtpEntry>,shown:List<FtpEntry>,adapter:BaseAdapter){
+  stopCovers()
+  val ready=account ?: return
+  val images=entries.filter{!it.folder && isImageName(it.name)}.associateBy{it.name.substringBeforeLast('.').lowercase()}
+  val poster=listOf("poster","folder","cover").firstNotNullOfOrNull{images[it]}
+  val pool=FtpPool(ready).also{coverPool=it}
+  covers=scope.launch(Dispatchers.IO){
+   var failures=0
+   if(poster!=null)runCatching{art.fromImage(pool,childPath(here,poster.name),here)}
+   for(entry in shown.filter{!it.folder}){
+    if(!isActive || failures>=3)break
+    val path=childPath(here,entry.name)
+    if(!art.file(path).exists()){
+     try{
+      val image=images[entry.name.substringBeforeLast('.').lowercase()]
+      if(image!=null)art.fromImage(pool,childPath(here,image.name),path)
+      else art.fromVideo(pool,path,{!isActive})
+     }catch(e:Exception){
+      failures++
+     }
+     withContext(Dispatchers.Main){adapter.notifyDataSetChanged()}
+    }
+    // The first episode stands for the season when there is no poster.
+    art.copy(path,here)
+   }
+  }
+ }
+
+ private fun stopCovers(){
+  covers?.cancel()
+  covers=null
+  coverPool?.let{old->Thread{old.close()}.start()}
+  coverPool=null
+ }
+
+ private fun editMarks(entries:List<FtpEntry>){
+  val now=marks()
+  val box=column()
+  fun time(value:Int)=if(value==0)"" else "%d:%02d".format(value/60,value%60)
+  box.addView(label(tr("Duración de la intro (ej. 1:30)|Intro length (e.g. 1:30)|Durée de l’intro (ex. 1:30)|مدة المقدمة")))
+  val intro=field(box,"0",time(now.intro),InputType.TYPE_CLASS_DATETIME)
+  box.addView(label(tr("Duración del final (ej. 2:00)|Ending length (e.g. 2:00)|Durée de la fin (ex. 2:00)|مدة النهاية")))
+  val outro=field(box,"0",time(now.outro),InputType.TYPE_CLASS_DATETIME)
+  AlertDialog.Builder(this).setView(box)
+   .setPositiveButton("OK"){_,_->
+    val first=FreeboxSeries.seconds(intro.text.toString())
+    val second=FreeboxSeries.seconds(outro.text.toString())
+    if(first==null || second==null)tell(tr("Escribe segundos o minutos:segundos|Type seconds or minutes:seconds|Secondes ou minutes:secondes|ثوان أو دقائق:ثوان"))
+    else{
+     saved.edit().putString("marks",db.seal(FreeboxSeries.writeMarks(read("marks"),folder,SkipMarks(first,second)))).apply()
+     show(entries)
+    }
+   }.setNegativeButton(android.R.string.cancel,null).show()
  }
 
  private fun progress()=FreeboxSeries.readProgress(read("progress"))
@@ -252,53 +347,25 @@ class FreeboxActivity:Activity(){
  }
  private fun keepPlace(){player?.let{remember(playing,it.currentPosition,length)}}
 
- /** Skip buttons above the picture, shown together with the playback controls. */
- private fun skipBar(exo:ExoPlayer):HorizontalScrollView{
-  val row=LinearLayout(this)
-  fun add(text:String,run:(Button)->Unit)=Button(this).also{button->
-   button.text=text;button.isAllCaps=false
-   button.setOnClickListener{run(button)}
-   row.addView(button)
-  }
-  fun introText()=tr("Intro auto|Auto intro|Intro auto|المقدمة")+": "+marks().intro+" s"
-  fun outroText()=tr("Final auto|Auto ending|Fin auto|النهاية")+": "+marks().outro+" s"
-  fun choose(title:String,current:Int,done:(Int)->Unit){
-   android.app.AlertDialog.Builder(this).setTitle(title)
-    .setSingleChoiceItems(FreeboxSeries.choices.map{"$it s"}.toTypedArray(),FreeboxSeries.choices.indexOf(current)){dialog,index->
-     dialog.dismiss();done(FreeboxSeries.choices[index])
-    }.setNegativeButton(android.R.string.cancel,null).show()
-  }
-  fun keepMarks(value:SkipMarks)=saved.edit().putString("marks",db.seal(FreeboxSeries.writeMarks(read("marks"),folder,value))).apply()
-  add(tr("Saltar intro +5 s|Skip intro +5 s|Passer l’intro +5 s|تخطي +5")){exo.seekTo(exo.currentPosition+5000)}
-  add(tr("Siguiente episodio ⏭|Next episode ⏭|Épisode suivant ⏭|الحلقة التالية ⏭")){
-   if(exo.hasNextMediaItem()){
-    note(playing,FreeboxSeries.WATCHED)
-    playing=""
-    exo.seekToNextMediaItem()
-   }
-  }
-  add(introText()){button->choose(introText(),marks().intro){keepMarks(marks().copy(intro=it));button.text=introText()}}
-  add(outroText()){button->choose(outroText(),marks().outro){keepMarks(marks().copy(outro=it));button.text=outroText()}}
-  return HorizontalScrollView(this).apply{addView(row);setBackgroundColor(0x99000000.toInt());visibility=View.GONE}
- }
-
  private fun play(path:String,entries:List<FtpEntry>){
   val ready=account ?: return
-  // Leave the server one free session for the video.
+  // Leave the server free sessions for the video.
   release()
+  stopCovers()
   videos=entries.filter{!it.folder}.map{childPath(folder,it.name)}
   val factory=NextRenderersFactory(this).apply{
    setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
    setEnableDecoderFallback(true)
   }
   // Start and resume sooner than the default, which waits for several seconds of video.
-  val buffer=androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(60000,180000,1500,3000).build()
+  val buffer=androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(30000,60000,1500,3000).build()
   val exo=ExoPlayer.Builder(this,factory).setLoadControl(buffer)
    .setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT,true).setSeekBackIncrementMs(10000).setSeekForwardIncrementMs(30000).build()
   // A jump lands on the nearest key frame, without reading everything before the exact instant.
   exo.setSeekParameters(androidx.media3.exoplayer.SeekParameters.CLOSEST_SYNC)
-  val pool=FtpPool(ready).also{streams=it}
-  val source=ProgressiveMediaSource.Factory(FtpDataSource.Factory(pool))
+  // Minutes of video are fetched ahead to disk, beyond what fits in memory.
+  val cache=EpisodeCache(FtpPool(ready),java.io.File(cacheDir,"freebox_ahead/"+System.nanoTime())).also{streams=it}
+  val source=ProgressiveMediaSource.Factory(AheadDataSource.Factory(cache))
   // The whole folder is queued, so the next episode follows on its own.
   val items=videos.map{source.createMediaSource(MediaItem.Builder().setMediaId(it).setUri(Uri.Builder().scheme("ftp").authority("freebox").path(it).build()).build())}
   playing=path
@@ -331,11 +398,20 @@ class FreeboxActivity:Activity(){
   screen.keepScreenOn=true
   view=screen
   window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-  val bar=skipBar(exo)
-  screen.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener{bar.visibility=it})
+  val notice=TextView(this).apply{textSize=18f;setTextColor(android.graphics.Color.WHITE);setPadding(24,0,24,0)}
+  val cancel=Button(this).apply{text=getString(android.R.string.cancel);isAllCaps=false}
+  val card=LinearLayout(this).apply{
+   gravity=android.view.Gravity.CENTER_VERTICAL
+   setBackgroundColor(0xCC000000.toInt())
+   setPadding(12,12,12,12)
+   visibility=View.GONE
+   addView(notice)
+   addView(cancel)
+  }
+  countdown=card
   setContentView(FrameLayout(this).apply{
    addView(screen,FrameLayout.LayoutParams(-1,-1))
-   addView(bar,FrameLayout.LayoutParams(-2,-2,android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL))
+   addView(card,FrameLayout.LayoutParams(-2,-2,android.view.Gravity.BOTTOM or android.view.Gravity.END).apply{setMargins(32,32,32,160)})
   })
   screen.requestFocus()
   exo.prepare()
@@ -345,16 +421,43 @@ class FreeboxActivity:Activity(){
    var before=-1L
    var item=""
    var ticks=0
+   // Seconds left on the "next episode" notice, or -1 while it is hidden.
+   var wait=-1
+   var dismissed=false
+   fun hide(){wait=-1;card.visibility=View.GONE;screen.requestFocus()}
+   cancel.setOnClickListener{
+    dismissed=true
+    exo.pauseAtEndOfMediaItems=marks().outro==0
+    hide()
+   }
    while(isActive){
     delay(1000)
-    if(item!=playing){item=playing;before=-1}
+    if(item!=playing){
+     item=playing;before=-1;dismissed=false
+     exo.pauseAtEndOfMediaItems=false
+     if(wait>=0)hide()
+    }
     val position=exo.currentPosition
     val total=exo.duration.coerceAtLeast(0)
     length=total
-    if(exo.isPlaying && exo.hasNextMediaItem() && FreeboxSeries.reachedOutro(before,position,total,marks().outro)){
-     note(playing,FreeboxSeries.WATCHED)
-     playing=""
-     exo.seekToNextMediaItem()
+    val outro=marks().outro
+    if(wait<0 && !dismissed && exo.isPlaying && exo.hasNextMediaItem() &&
+     (FreeboxSeries.reachedOutro(before,position,total,outro) || outro==0 && total>0 && total-position in 1000..6000)){
+     wait=5
+     card.visibility=View.VISIBLE
+     cancel.requestFocus()
+    }
+    if(wait>=0 && exo.isPlaying){
+     notice.text=tr("Siguiente episodio en|Next episode in|Épisode suivant dans|الحلقة التالية خلال")+" $wait s"
+     if(wait==0){
+      hide()
+      // With no ending set, the video simply runs into the next one.
+      if(outro>0){
+       note(playing,FreeboxSeries.WATCHED)
+       playing=""
+       exo.seekToNextMediaItem()
+      }
+     }else wait--
     }
     before=position
     if(++ticks%10==0)keepPlace()
@@ -369,6 +472,7 @@ class FreeboxActivity:Activity(){
   ticker?.cancel()
   keepPlace()
   playing=""
+  countdown=null
   view?.player=null
   view=null
   player?.release()
@@ -380,7 +484,8 @@ class FreeboxActivity:Activity(){
 
  override fun dispatchKeyEvent(event:KeyEvent):Boolean{
   val screen=view
-  if(screen!=null && event.keyCode!=KeyEvent.KEYCODE_BACK && screen.dispatchMediaKeyEvent(event))return true
+  // While the notice is up, OK belongs to its Cancel button.
+  if(screen!=null && countdown?.visibility!=View.VISIBLE && event.keyCode!=KeyEvent.KEYCODE_BACK && screen.dispatchMediaKeyEvent(event))return true
   return super.dispatchKeyEvent(event)
  }
 
@@ -418,6 +523,7 @@ class FreeboxActivity:Activity(){
 
  override fun onDestroy(){
   stopVideo()
+  stopCovers()
   scope.cancel()
   val old=browser
   val closing=isFinishing

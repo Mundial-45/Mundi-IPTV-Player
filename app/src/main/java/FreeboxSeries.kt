@@ -6,7 +6,25 @@ internal data class SkipMarks(val intro:Int=0,val outro:Int=0)
 /** Where each episode was left. [WATCHED] marks a finished one; the newest entry is last. */
 internal object FreeboxSeries{
  const val WATCHED=-1L
- val choices=listOf(0,5,15,30,60,90,120,180,300)
+ /** "90" or "1:30" as seconds, up to 15 minutes. Empty means none. */
+ fun seconds(text:String):Int?{
+  val clean=text.trim()
+  if(clean.isEmpty())return 0
+  val parts=clean.split(':').map{it.toIntOrNull() ?: return null}
+  val value=when{
+   parts.size==1->parts[0]
+   parts.size==2 && parts[1] in 0..59->parts[0]*60+parts[1]
+   else->return null
+  }
+  return value.takeIf{it in 0..900}
+ }
+
+ /** The episode to continue with: the last one seen, or the next if it was finished. */
+ fun resume(videos:List<String>,last:String,watched:Boolean):String?{
+  val at=videos.indexOf(last)
+  if(at<0)return null
+  return if(watched)videos.getOrElse(at+1){last} else last
+ }
 
  fun readProgress(text:String):LinkedHashMap<String,Long>{
   val map=LinkedHashMap<String,Long>()
