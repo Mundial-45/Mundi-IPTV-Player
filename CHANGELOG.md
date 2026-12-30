@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.87 · Mi Freebox: sin subtítulos.
 - 0.1.86 · Mi Freebox: subtítulos en archivo aparte (.srt, .vtt, .ass) y temporizador para parar la reproducción.
 - 0.1.85 · Mi Freebox: un solo botón en el menú; marcar visto y no visto; opciones de imagen, orden y siguiente automático; recuerda el idioma de audio y subtítulos.
 - 0.1.84 · Mi Freebox: Seguir viendo en el menú, descarga por adelantado en el disco, aviso de siguiente episodio con Cancelar, carátulas, y duración de intro y final por temporada (sin botones de +5 s).

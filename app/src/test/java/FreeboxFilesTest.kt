@@ -12,8 +12,6 @@ class FreeboxFilesTest {
   assertTrue(isVideoName("Serie S01E02.MKV"))
   assertFalse(isVideoName("notas.txt"))
   assertFalse(isVideoName("mkv"))
-  val found=subtitlesFor("Serie 01.mkv",listOf("Serie 01.srt","serie 01.es.srt","Serie 010.srt","Serie 02.srt","Serie 01.txt"))
-  assertEquals(listOf("Serie 01.srt" to null,"serie 01.es.srt" to "es"),found)
  }
  @Test fun episodesKeepNumericOrder(){
   assertEquals(listOf("Serie E2.mp4","serie E10.mp4","Serie E100.mp4"),

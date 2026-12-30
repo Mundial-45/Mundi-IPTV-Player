@@ -15,21 +15,6 @@ internal data class FtpEntry(val name:String,val folder:Boolean,val size:Long)
 
 private val videoTypes=setOf("mp4","mkv","avi","mov","m4v","webm","ts","m2ts","mpg","mpeg","flv")
 internal fun isImageName(name:String)=name.substringAfterLast('.',"").lowercase() in setOf("jpg","jpeg","png","webp")
-internal fun isSubtitleName(name:String)=name.substringAfterLast('.',"").lowercase() in setOf("srt","vtt","ass","ssa")
-
-/** Subtitle files of one video: "Name.srt" or "Name.es.srt", with the language when it is written. */
-internal fun subtitlesFor(video:String,names:List<String>):List<Pair<String,String?>>{
- val base=video.substringBeforeLast('.').lowercase()
- return names.filter(::isSubtitleName).mapNotNull{name->
-  val stem=name.substringBeforeLast('.').lowercase()
-  val rest=stem.removePrefix(base)
-  when{
-   stem==base->name to null
-   stem.startsWith(base) && rest.length in 3..4 && rest[0] in "._- "->name to rest.drop(1)
-   else->null
-  }
- }
-}
 internal fun isVideoName(name:String)=name.substringAfterLast('.',"").lowercase() in videoTypes
 internal fun childPath(folder:String,name:String)=folder.trimEnd('/')+"/"+name
 internal fun parentPath(folder:String)=folder.trimEnd('/').substringBeforeLast('/',"").ifEmpty{"/"}
@@ -92,7 +77,7 @@ internal class FtpBrowser(private val account:FtpAccount){
   if(!org.apache.commons.net.ftp.FTPReply.isPositiveCompletion(ftp.replyCode))throw IOException("FTP list")
   return files.filter{it!=null && it.name!="." && it.name!=".." && !it.name.startsWith(".")}
    .map{FtpEntry(it.name,it.isDirectory,it.size)}
-   .filter{it.folder || isVideoName(it.name) || isImageName(it.name) || isSubtitleName(it.name)}
+   .filter{it.folder || isVideoName(it.name) || isImageName(it.name)}
    .sortedWith(compareBy<FtpEntry>{!it.folder}.thenBy(naturalOrder){it.name})
  }
 
@@ -260,43 +245,5 @@ internal class AheadDataSource(private val cache:EpisodeCache):BaseDataSource(tr
 
  class Factory(private val cache:EpisodeCache):DataSource.Factory{
   override fun createDataSource()=AheadDataSource(cache)
- }
-}
-
-/** Videos come from the read-ahead; a subtitle file is small and is fetched whole. */
-internal class FreeboxSource(private val cache:EpisodeCache,private val pool:FtpPool):androidx.media3.datasource.DataSource{
- private var active:androidx.media3.datasource.DataSource?=null
- private val listeners=ArrayList<androidx.media3.datasource.TransferListener>()
-
- override fun addTransferListener(listener:androidx.media3.datasource.TransferListener){listeners.add(listener)}
-
- override fun open(dataSpec:DataSpec):Long{
-  val path=dataSpec.uri.path ?: throw IOException("FTP path")
-  val source=if(isSubtitleName(path))androidx.media3.datasource.ByteArrayDataSource(whole(path)) else AheadDataSource(cache)
-  listeners.forEach(source::addTransferListener)
-  active=source
-  return source.open(dataSpec)
- }
-
- private fun whole(path:String):ByteArray{
-  val bytes=java.io.ByteArrayOutputStream()
-  pool.stream(path,0).use{input->
-   val chunk=ByteArray(16384)
-   while(bytes.size()<(8 shl 20)){
-    val count=input.read(chunk)
-    if(count<0)break
-    bytes.write(chunk,0,count)
-   }
-  }
-  if(bytes.size()==0)throw IOException("empty subtitle")
-  return bytes.toByteArray()
- }
-
- override fun read(buffer:ByteArray,offset:Int,length:Int)=active!!.read(buffer,offset,length)
- override fun getUri()=active?.uri
- override fun close(){active?.close();active=null}
-
- class Factory(private val cache:EpisodeCache,private val pool:FtpPool):androidx.media3.datasource.DataSource.Factory{
-  override fun createDataSource()=FreeboxSource(cache,pool)
  }
 }

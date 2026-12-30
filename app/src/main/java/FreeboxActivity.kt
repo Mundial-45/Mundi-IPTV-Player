@@ -16,6 +16,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.ui.PlayerView
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
 import kotlinx.coroutines.*
@@ -40,7 +41,6 @@ class FreeboxActivity:Activity(){
  private var coverPool:FtpPool?=null
  private var resume=false
  private var countdown:View?=null
- private var sidecars=emptyList<String>()
  // Minutes until playback stops by itself; 0 means never. Not kept between visits.
  private var sleepMinutes=0
  private var sleepAt=0L
@@ -295,7 +295,6 @@ class FreeboxActivity:Activity(){
   // Episodes are always queued in order; only the list can be shown newest first.
   val shown=if(saved.getBoolean("reverse",false))listed.filter{it.folder}+listed.filter{!it.folder}.reversed() else listed
   val videoPaths=listed.filter{!it.folder}.map{childPath(here,it.name)}
-  sidecars=entries.filter{!it.folder && isSubtitleName(it.name)}.map{it.name}
   val seen=progress()
   val last=seen.keys.lastOrNull{parentPath(it)==here}
   if(resume){
@@ -443,23 +442,14 @@ class FreeboxActivity:Activity(){
   // The language picked last time applies to the next episodes.
   exo.trackSelectionParameters=exo.trackSelectionParameters.buildUpon()
    .setPreferredAudioLanguage(saved.getString("audio",null))
-   .setPreferredTextLanguage(saved.getString("subtitles",null)).build()
+   .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_TEXT,true).build()
   val auto=saved.getBoolean("autonext",true)
   exo.pauseAtEndOfMediaItems=!auto
   // Minutes of video are fetched ahead to disk, beyond what fits in memory.
-  val pool=FtpPool(ready)
-  val cache=EpisodeCache(pool,java.io.File(cacheDir,"freebox_ahead/"+System.nanoTime())).also{streams=it}
-  val source=androidx.media3.exoplayer.source.DefaultMediaSourceFactory(FreeboxSource.Factory(cache,pool))
-  fun address(file:String)=Uri.Builder().scheme("ftp").authority("freebox").path(file).build()
+  val cache=EpisodeCache(FtpPool(ready),java.io.File(cacheDir,"freebox_ahead/"+System.nanoTime())).also{streams=it}
+  val source=ProgressiveMediaSource.Factory(AheadDataSource.Factory(cache))
   // The whole folder is queued, so the next episode follows on its own.
-  val items=videos.map{video->
-   val extra=subtitlesFor(video.substringAfterLast('/'),sidecars).map{(name,language)->
-    val type=when(name.substringAfterLast('.').lowercase()){"vtt"->androidx.media3.common.MimeTypes.TEXT_VTT;"srt"->androidx.media3.common.MimeTypes.APPLICATION_SUBRIP;else->androidx.media3.common.MimeTypes.TEXT_SSA}
-    MediaItem.SubtitleConfiguration.Builder(address(childPath(folder,name))).setMimeType(type).setLanguage(language).setLabel(name)
-     .setSelectionFlags(androidx.media3.common.C.SELECTION_FLAG_DEFAULT).build()
-   }
-   source.createMediaSource(MediaItem.Builder().setMediaId(video).setUri(address(video)).setSubtitleConfigurations(extra).build())
-  }
+  val items=videos.map{source.createMediaSource(MediaItem.Builder().setMediaId(it).setUri(Uri.Builder().scheme("ftp").authority("freebox").path(it).build()).build())}
   playing=path
   length=0
   exo.setMediaSources(items,videos.indexOf(path),FreeboxSeries.startAt(progress()[path],marks().intro))
@@ -478,13 +468,9 @@ class FreeboxActivity:Activity(){
    }
    override fun onTracksChanged(tracks:androidx.media3.common.Tracks){
     if(tracks.isEmpty)return
-    fun chosen(type:Int)=tracks.groups.firstOrNull{it.type==type && it.isSelected}?.let{group->
-     (0 until group.length).firstOrNull{group.isTrackSelected(it)}?.let{group.getTrackFormat(it).language}
-    }
-    val edit=saved.edit()
-    chosen(androidx.media3.common.C.TRACK_TYPE_AUDIO)?.let{edit.putString("audio",it)}
-    chosen(androidx.media3.common.C.TRACK_TYPE_TEXT)?.let{edit.putString("subtitles",it)}
-    edit.apply()
+    val audio=tracks.groups.firstOrNull{it.type==androidx.media3.common.C.TRACK_TYPE_AUDIO && it.isSelected} ?: return
+    val language=(0 until audio.length).firstOrNull{audio.isTrackSelected(it)}?.let{audio.getTrackFormat(it).language} ?: return
+    saved.edit().putString("audio",language).apply()
    }
    override fun onPlaybackStateChanged(state:Int){
     if(state==Player.STATE_ENDED && playing.isNotEmpty())note(playing,FreeboxSeries.WATCHED)
@@ -498,7 +484,6 @@ class FreeboxActivity:Activity(){
   val screen=PlayerView(this)
   screen.player=exo
   screen.keepScreenOn=true
-  screen.setShowSubtitleButton(true)
   screen.resizeMode=listOf(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT,
    androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
    androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL)[saved.getInt("aspect",0).coerceIn(0,2)]
