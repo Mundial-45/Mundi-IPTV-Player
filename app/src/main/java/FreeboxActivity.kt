@@ -593,10 +593,6 @@ class FreeboxActivity:Activity(){
 
  /** Opens one video in Nova Video Player. False when it cannot, so Mundi plays it. */
  private fun playWithNova(ready:FtpAccount,path:String):Boolean{
-  if(packageManager.getLaunchIntentForPackage(NOVA)==null && packageManager.getLeanbackLaunchIntentForPackage(NOVA)==null){
-   tell(tr("Nova no está instalado. Instálalo para usarlo.|Nova is not installed.|Nova n’est pas installé.|Nova غير مثبت"))
-   return false
-  }
   release()
   stopCovers()
   val cache=shared ?: EpisodeCache(FtpPool(ready),java.io.File(cacheDir,"freebox_ahead/"+System.nanoTime())).also{shared=it}
@@ -611,10 +607,26 @@ class FreeboxActivity:Activity(){
    // Shown as the last one played, whatever Nova reports on return.
    note(path,progress()[path] ?: at)
    true
+  }catch(e:android.content.ActivityNotFoundException){
+   installNova()
+   true
   }catch(e:Exception){
    tell(tr("No se pudo abrir Nova|Could not open Nova|Impossible d’ouvrir Nova|تعذر فتح Nova"))
    false
   }
+ }
+
+ private fun installNova(){
+  AlertDialog.Builder(this)
+   .setMessage(tr("Nova Video Player no está instalado en este aparato.|Nova Video Player is not installed on this device.|Nova Video Player n’est pas installé sur cet appareil.|Nova غير مثبت على هذا الجهاز"))
+   .setPositiveButton(tr("Instalar Nova|Install Nova|Installer Nova|تثبيت Nova")){_,_->
+    runCatching{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("market://details?id=$NOVA")))}
+     .onFailure{tell(tr("Busca Nova Video Player en la tienda de aplicaciones|Search Nova Video Player in your app store|Cherchez Nova Video Player dans la boutique|ابحث عن Nova في المتجر"))}
+   }
+   .setNeutralButton(tr("Usar Mundi|Use Mundi|Utiliser Mundi|استخدام Mundi")){_,_->
+    saved.edit().putBoolean("nova",false).apply()
+   }
+   .setNegativeButton(android.R.string.cancel,null).show()
  }
 
  /** Keeps the place, when the other player says where it stopped. */
