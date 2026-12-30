@@ -41,6 +41,7 @@ class FreeboxActivity:Activity(){
  private var coverPool:FtpPool?=null
  private var resume=false
  private var countdown:View?=null
+ private var controls:FreeboxControls?=null
  // Minutes until playback stops by itself; 0 means never. Not kept between visits.
  private var sleepMinutes=0
  private var sleepAt=0L
@@ -434,7 +435,7 @@ class FreeboxActivity:Activity(){
    setEnableDecoderFallback(true)
   }
   // Start and resume sooner than the default, which waits for several seconds of video.
-  val buffer=androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(30000,60000,1500,3000).build()
+  val buffer=androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(30000,60000,800,2000).setBackBuffer(30000,true).build()
   val exo=ExoPlayer.Builder(this,factory).setLoadControl(buffer)
    .setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT,true).setSeekBackIncrementMs(10000).setSeekForwardIncrementMs(30000).build()
   // A jump lands on the nearest key frame, without reading everything before the exact instant.
@@ -484,9 +485,20 @@ class FreeboxActivity:Activity(){
   val screen=PlayerView(this)
   screen.player=exo
   screen.keepScreenOn=true
-  screen.resizeMode=listOf(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT,
+  screen.useController=false
+  val modes=intArrayOf(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT,
    androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
-   androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL)[saved.getInt("aspect",0).coerceIn(0,2)]
+   androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL)
+  screen.resizeMode=modes[saved.getInt("aspect",0).coerceIn(0,2)]
+  val pad=FreeboxControls(this,exo,{playing.substringAfterLast('/')}){
+   val next=(saved.getInt("aspect",0)+1)%3
+   saved.edit().putInt("aspect",next).apply()
+   screen.resizeMode=modes[next]
+   tell(tr("Imagen|Picture|Image|الصورة")+": "+aspectName(next))
+  }
+  controls=pad
+  screen.isFocusable=true
+  screen.setOnClickListener{pad.toggleShown()}
   view=screen
   window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
   val notice=TextView(this).apply{textSize=18f;setTextColor(android.graphics.Color.WHITE);setPadding(24,0,24,0)}
@@ -502,7 +514,8 @@ class FreeboxActivity:Activity(){
   countdown=card
   setContentView(FrameLayout(this).apply{
    addView(screen,FrameLayout.LayoutParams(-1,-1))
-   addView(card,FrameLayout.LayoutParams(-2,-2,android.view.Gravity.BOTTOM or android.view.Gravity.END).apply{setMargins(32,32,32,160)})
+   addView(pad.view,FrameLayout.LayoutParams(-1,-2,android.view.Gravity.BOTTOM))
+   addView(card,FrameLayout.LayoutParams(-2,-2,android.view.Gravity.BOTTOM or android.view.Gravity.END).apply{setMargins(32,32,32,(170*resources.displayMetrics.density).toInt())})
   })
   screen.requestFocus()
   exo.prepare()
@@ -570,6 +583,8 @@ class FreeboxActivity:Activity(){
   keepPlace()
   playing=""
   countdown=null
+  controls?.release()
+  controls=null
   view?.player=null
   view=null
   player?.release()
@@ -582,12 +597,13 @@ class FreeboxActivity:Activity(){
  override fun dispatchKeyEvent(event:KeyEvent):Boolean{
   val screen=view
   // While the notice is up, OK belongs to its Cancel button.
-  if(screen!=null && countdown?.visibility!=View.VISIBLE && event.keyCode!=KeyEvent.KEYCODE_BACK && screen.dispatchMediaKeyEvent(event))return true
+  if(screen!=null && countdown?.visibility!=View.VISIBLE && event.keyCode!=KeyEvent.KEYCODE_BACK && controls?.key(event)==true)return true
   return super.dispatchKeyEvent(event)
  }
 
  @Deprecated("Deprecated in Java") override fun onBackPressed(){
   when{
+   controls?.shown==true->controls?.dismiss()
    player!=null->{stopVideo();open(folder)}
    entry!=null && folder!=entry->open(parentPath(folder))
    entry!=null && account!=null->home()

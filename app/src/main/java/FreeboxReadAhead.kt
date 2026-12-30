@@ -10,7 +10,8 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-private const val NEAR=1L shl 20
+// Waiting for a short stretch is quicker than starting a new transfer.
+private const val NEAR=4L shl 20
 
 /**
  * Downloads a file ahead of the reader into pieces on disk, so playback rides out a slow or cut link.
@@ -32,6 +33,8 @@ internal class ReadAhead(private val dir:File,private var size:Long,private val 
  private var names=0
  private var error:IOException?=null
  private var closed=false
+ // The piece being read stays open: the player asks for many small blocks.
+ private var reading:Pair<Part,RandomAccessFile>?=null
 
  init{
   dir.mkdirs()
@@ -54,10 +57,12 @@ internal class ReadAhead(private val dir:File,private var size:Long,private val 
     // Keep fetching from where this unbroken run of bytes stops.
     if(edge<size && head!=edge && error==null)aim(edge)
     changed.signalAll()
-    return@withLock RandomAccessFile(part.file,"r").use{
-     it.seek(position-part.start)
-     it.read(buffer,offset,minOf(length.toLong(),part.end-position).toInt())
+    val handle=reading?.takeIf{it.first===part}?.second ?: run{
+     reading?.second?.close()
+     RandomAccessFile(part.file,"r").also{reading=part to it}
     }
+    handle.seek(position-part.start)
+    return@withLock handle.read(buffer,offset,minOf(length.toLong(),part.end-position).toInt())
    }
    error?.let{error=null;throw it}
    if(head<0 || position<head || position-head>NEAR)aim(position)
@@ -140,12 +145,21 @@ internal class ReadAhead(private val dir:File,private var size:Long,private val 
    drop(parts.filter{it!==keep && !(want>=it.start && want<it.end)}.maxByOrNull{kotlin.math.abs(it.start-want)} ?: break)
   }
  }
- private fun drop(part:Part){parts.remove(part);part.file.delete()}
+ private fun drop(part:Part){
+  if(reading?.first===part)forget()
+  parts.remove(part)
+  part.file.delete()
+ }
+ private fun forget(){
+  runCatching{reading?.second?.close()}
+  reading=null
+ }
 
  fun close(){
   lock.withLock{
    closed=true
    turn++
+   forget()
    parts.clear()
    changed.signalAll()
   }
