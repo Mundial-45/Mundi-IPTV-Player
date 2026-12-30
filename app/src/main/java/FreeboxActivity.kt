@@ -32,6 +32,7 @@ class FreeboxActivity:Activity(){
  private val saved by lazy{getSharedPreferences("freebox$profile",0)}
  private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main)
  private var account:FtpAccount?=null
+ private var browser:FtpBrowser?=null
  private var folder="/"
  private var atHome=false
  private var player:ExoPlayer?=null
@@ -135,7 +136,9 @@ class FreeboxActivity:Activity(){
      FreeboxTunnel.up(this@FreeboxActivity,FreeboxTunnel.limited(read("config"),host,packageName))
      FtpAccount(host,read("port").toInt(),read("user"),read("password"))
     }
+    release()
     account=ready
+    browser=FtpBrowser(ready)
     if(folder=="/" && shortcuts().isNotEmpty())home() else open(folder)
    }catch(e:CancellationException){throw e}
    catch(e:Exception){failed("VPN · "+e.javaClass.simpleName)}
@@ -143,7 +146,7 @@ class FreeboxActivity:Activity(){
  }
 
  private fun open(path:String){
-  val ready=account ?: return
+  val ready=browser ?: return
   atHome=false
   waiting(path)
   listing?.cancel()
@@ -154,8 +157,9 @@ class FreeboxActivity:Activity(){
      var tries=0
      var result:List<FtpEntry>?=null
      while(result==null){
-      try{result=ftpList(ready,path)}
+      try{result=ready.list(path)}
       catch(e:java.net.SocketException){if(++tries==3)throw e;delay(1500)}
+      catch(e:java.net.SocketTimeoutException){if(++tries==2)throw e;delay(3000)}
      }
      result
     }
@@ -218,6 +222,8 @@ class FreeboxActivity:Activity(){
 
  private fun play(path:String,entries:List<FtpEntry>){
   val ready=account ?: return
+  // Leave the server one free session for the video.
+  release()
   val videos=entries.filter{!it.folder}.map{childPath(folder,it.name)}
   val factory=NextRenderersFactory(this).apply{
    setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
@@ -244,6 +250,9 @@ class FreeboxActivity:Activity(){
   exo.prepare()
   exo.play()
  }
+
+ // Network work cannot run on the screen thread.
+ private fun release(){browser?.let{old->Thread{old.close()}.start()}}
 
  private fun stopVideo(){
   view?.player=null
@@ -292,7 +301,10 @@ class FreeboxActivity:Activity(){
  override fun onDestroy(){
   stopVideo()
   scope.cancel()
-  if(isFinishing)FreeboxTunnel.down()
+  val old=browser
+  val closing=isFinishing
+  // Say goodbye to the server while the tunnel is still up.
+  Thread{old?.close();if(closing)FreeboxTunnel.down()}.start()
   db.close()
   super.onDestroy()
  }

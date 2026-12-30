@@ -50,17 +50,40 @@ internal fun ftpConnect(account:FtpAccount):FTPClient{
  }catch(e:Exception){ftpClose(client);throw e}
 }
 
-internal fun ftpClose(client:FTPClient){runCatching{client.disconnect()}}
+// QUIT frees the session on the server; dropping the socket alone can leave it counted.
+internal fun ftpClose(client:FTPClient){
+ runCatching{if(client.isConnected){client.soTimeout=2000;client.logout()}}
+ runCatching{client.disconnect()}
+}
 
-internal fun ftpList(account:FtpAccount,folder:String):List<FtpEntry>{
- val client=ftpConnect(account)
- try{
-  if(!client.changeWorkingDirectory(folder))throw IOException("FTP folder")
-  return client.listFiles().filter{it!=null && it.name!="." && it.name!=".." && !it.name.startsWith(".")}
+/** One control connection for browsing, reused from folder to folder. */
+internal class FtpBrowser(private val account:FtpAccount){
+ private var client:FTPClient?=null
+
+ @Synchronized fun list(folder:String):List<FtpEntry>{
+  // The server may have dropped an idle session: try it, then open a fresh one.
+  client?.let{open->
+   runCatching{read(open,folder)}.onSuccess{return it}
+   close()
+  }
+  val fresh=ftpConnect(account).also{client=it}
+  return try{read(fresh,folder)}catch(e:Exception){close();throw e}
+ }
+
+ private fun read(ftp:FTPClient,folder:String):List<FtpEntry>{
+  if(!ftp.changeWorkingDirectory(folder))throw IOException("FTP folder")
+  val files=ftp.listFiles()
+  if(!org.apache.commons.net.ftp.FTPReply.isPositiveCompletion(ftp.replyCode))throw IOException("FTP list")
+  return files.filter{it!=null && it.name!="." && it.name!=".." && !it.name.startsWith(".")}
    .map{FtpEntry(it.name,it.isDirectory,it.size)}
    .filter{it.folder || isVideoName(it.name)}
    .sortedWith(compareBy<FtpEntry>{!it.folder}.thenBy(naturalOrder){it.name})
- }finally{ftpClose(client)}
+ }
+
+ @Synchronized fun close(){
+  client?.let(::ftpClose)
+  client=null
+ }
 }
 
 /** Media3 source over FTP. Seeking opens a new transfer at the requested byte. */

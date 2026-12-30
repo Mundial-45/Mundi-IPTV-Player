@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.81 · Mi Freebox: una sola conexión FTP para navegar y cierre correcto de las sesiones, para que al entrar en carpetas no deje de responder.
 - 0.1.80 · Mi Freebox: reintenta la conexión y muestra la causa del fallo y el tráfico de la VPN.
 - 0.1.79 · Mi Freebox: accesos directos a carpetas, por ejemplo una por temporada, y episodios en orden numérico.
 - 0.1.78 · Mi Freebox (Ajustes > Sistema): videos del disco de la Freebox desde cualquier red, por FTP a través de un túnel WireGuard integrado. Los datos se escriben una vez y se guardan cifrados en el aparato. Todavía sin probar en televisor.
