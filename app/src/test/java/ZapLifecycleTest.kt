@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ZapLifecycleTest {
+ @Test fun backStopsLiveByDefault(){
+  assertTrue(stopOnBack(0,true,true))
+  assertTrue(stopOnBack(0,true,false))
+  assertFalse(stopOnBack(0,false,true))
+  assertTrue(stopOnBack(1,false,true))
+  assertFalse(stopOnBack(2,true,true))
+  assertFalse(stopOnBack(3,true,true))
+  assertTrue(stopOnBack(3,true,false))
+ }
  @Test fun onlyHealthyNextLibZapsKeepTheOutput(){
   assertTrue(keepNextLibOutput(NEXTLIB,NEXTLIB,true,true,true,0,0,true))
   assertFalse(keepNextLibOutput(FAST,NEXTLIB,true,true,true,0,0,true))

@@ -262,6 +262,7 @@ class ReaderDialog(private val host:Main,val engine:Int):
  var beforeSwitch:()->Unit={dismiss()}
  // Detach native outputs before Android removes their SurfaceView.
  override fun onBackPressed(){
+  if(!toolbarVisible())host.cancelPendingTune()
   if(toolbarVisible())toggleBar()
   else if(engine==2 || engine==MPV)beforeSwitch()
   else super.onBackPressed()

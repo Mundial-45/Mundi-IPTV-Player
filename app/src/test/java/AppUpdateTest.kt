@@ -47,6 +47,18 @@ class AppUpdateTest {
   assertTrue(runCatching{parseLatestRelease("{",lite=false)}.exceptionOrNull() is UpdateException)
  }
 
+ @Test fun installedApksAreRemovedWithoutTouchingOtherCache(){
+  val root=java.nio.file.Files.createTempDirectory("mundi-update").toFile()
+  try{
+   val other=File(root,"other.apk").apply{writeText("keep")}
+   val dir=updateDir(root)
+   for(name in listOf(FULL_APK,LITE_APK)) File(dir,name).writeText("apk")
+   cachedUpdateVersionFile(root).writeText("0.1.71")
+   repeat(2){cleanupUpdateCache(root,"0.1.71")}
+   assertFalse(dir.exists())
+   assertEquals("keep",other.readText())
+  }finally{root.deleteRecursively()}
+ }
  @Test fun cleanupRemovesStaleAndInstalledUpdates(){
   val root=File.createTempFile("mundi-cache","dir").apply{delete();mkdirs()}
   try{

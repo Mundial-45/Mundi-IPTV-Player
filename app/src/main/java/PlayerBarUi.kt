@@ -75,6 +75,7 @@ fun Main.controls(){
  strip.addView(tab("★ "+w[2]){val id=current;work{db.exec("UPDATE media SET fav=1-fav WHERE id=?",id)}})
  strip.addView(tab(androidLabel){androidPlayback(current)})
  if(!BuildConfig.LITE)strip.addView(tab(vlcLabel){vlcPlayback(current)})
+ if(!movieNow && activeDsp!=null)strip.addView(tab(levelTitle){levelMenu()})
  strip.addView(tab(equalizerTitle){audio()})
  strip.addView(tab(engineTitle){chooseEngine(current)})
  strip.addView(tab("×"){hidePlayerBar()})

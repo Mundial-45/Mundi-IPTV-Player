@@ -40,6 +40,7 @@ class Main:Activity() {
  var previewJob:Job?=null
  var listening=false
  lateinit var clockView:TextClock
+ internal lateinit var levelNotice:LevelNotice
  var volumePercent=100
  var muted=false
  var pendingZap:Job?=null
@@ -264,7 +265,9 @@ class Main:Activity() {
   clockView=TextClock(this).apply{
    visibility=View.GONE
    setTextColor(Color.WHITE)
-   setBackgroundColor(0x99000000.toInt())
+   setBackgroundColor(Color.TRANSPARENT)
+   typeface=android.graphics.Typeface.DEFAULT_BOLD
+   setShadowLayer(dp(2).coerceAtLeast(1).toFloat(),0f,dp(1).toFloat(),Color.BLACK)
    setPadding(dp(8),dp(3),dp(8),dp(3))
   }
   qualityView=TextView(this).apply{
@@ -275,6 +278,7 @@ class Main:Activity() {
   }
   root.addView(qualityView,FrameLayout.LayoutParams(-2,-2))
   root.addView(clockView,FrameLayout.LayoutParams(-2,-2))
+  levelNotice=LevelNotice(this,root)
   status=TextView(this).apply{textSize=18f;setTextColor(mint);text="◉   Mundi IPTV Player"}
   panel.addView(status)
   val wide=leftBar()
@@ -918,11 +922,13 @@ class Main:Activity() {
     val liveItem=!movieItem && archive==null
     val manager=getSystemService(ActivityManager::class.java)
     val ram=ActivityManager.MemoryInfo().also(manager::getMemoryInfo)
-    val low=manager.isLowRamDevice || ram.totalMem<=2147483648L
+    val low=BuildConfig.TCL || manager.isLowRamDevice || ram.totalMem<=2147483648L
     val selectedBuffer=bufferSeconds[if(movieItem && opt("vodBuffer")!=0)opt("vodBuffer") else opt("buffer")]
     val buffer=if(liveItem)liveBufferSeconds(selectedBuffer,low) else selectedBuffer.takeIf{it>0}?:if(low)8 else 12
     val toneChoice=tone(info[5].toInt().takeIf{it>=0}?:prefs.getInt("tone",0))
-    val clean=tiviDspBypass(engine,toneChoice==presets.first(),enabled("clean") || (attempt>0 && !(liveItem && engine==NEXTLIB && decoderPass==0)))
+    val automatic=liveItem && enabled("autoLevel")
+    val trim=if(liveItem)channelTrim(id) else 0
+    val clean=tiviDspBypass(engine,toneChoice==presets.first() && !automatic && trim==0,enabled("clean") || (attempt>0 && !(liveItem && engine==NEXTLIB && decoderPass==0)))
     val ottnSoft=engine==OTTN && ottnSoftwareFallback
     val passPrefer=preferSoftware || ottnSoft || decoderPassPreferSoftware(engine,enabled("softAudio"),decoderPass,preferSoftware || ottnSoft)
     val nextKey=PlayerReuseKey(engine,clean,passPrefer,enabled("software"),enabled("softAudio"),true,opt("buffer"),opt("vodBuffer"),opt("step"),movieItem,enabled("listenOff"),liveItem,archive!=null)
@@ -971,7 +977,7 @@ class Main:Activity() {
      activeDsp?.tone=toneChoice
      existing
     }else{
-     val dsp=if(clean)null else Dsp().also{it.tone=toneChoice;activeDsp=it}
+     val dsp=if(clean)null else Dsp(liveItem).also{it.tone=toneChoice;it.automatic=automatic;it.trimDb=trim;activeDsp=it}
      val renderer=when {
       engine==TIVI -> TiviRender(this@Main,dsp)
       clean -> io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory(this@Main)
@@ -1222,6 +1228,7 @@ class Main:Activity() {
    val check=FrameWatch(listOf(10,20,30,60)[opt("stall")],(LIVE_FREEZE_MS/LIVE_FREEZE_TICK_MS).toInt())
    val freeze=FreezeWatch()
    val audioWatch=FreezeWatch(12000L)
+   val gainGate=GainNoticeGate()
    val loading=BufferProgress(listOf(10L,20L,30L,60L)[opt("stall")]*1000L)
    val nextLive=activeReader==NEXTLIB && !movie && archive==null
    var hadAudio=false
@@ -1230,6 +1237,9 @@ class Main:Activity() {
     if(player!==p || !sessionActive(session))break
     ticks++
     if(ticks%2==0)showQuality()
+    val gain=activeDsp?.reportedGain?:0.0
+    val visible=panel.visibility==View.GONE && gain>0 && p.isPlaying && p.volume>0f && !readerBusy() && enabled("levelNotice")
+    gainGate.read(if(visible)gain else 0.0,SystemClock.elapsedRealtime())?.let{levelNotice.show(it)}
     val buffering=p.playbackState==Player.STATE_BUFFERING
     if(p.playbackState==Player.STATE_READY)ready=true
     if(nextLive){
@@ -1328,6 +1338,7 @@ class Main:Activity() {
  }
  @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
  fun release(keepOutput:Boolean=false){
+  levelNotice.clear()
   barJob?.cancel()
   barZoom=1f
   systemPlayback.close()
@@ -1414,19 +1425,22 @@ class Main:Activity() {
    val reader=alternative as? ReaderDialog
    if(reader!=null)reader.onBackPressed()
    else{
-    playbackJob?.cancel()
-    browse()
+    stopToCatalog()
    }
    return
   }
   if(backToGroups())return
   if(panel.visibility==View.GONE){
-    when(opt("backMode")){
-     1->{release();current="";browse()}
+    val back=opt("backMode")
+    if(stopOnBack(back,isLive(),enabled("preview"))){
+     stopToCatalog()
+     return
+    }
+    when(back){
      2->if(packageManager.hasSystemFeature("android.software.picture_in_picture") && !isInPictureInPictureMode){
       playerAction(17)
-      if(!isInPictureInPictureMode)browse()
-     }else browse()
+      if(!isInPictureInPictureMode){if(isLive())stopToCatalog() else browse()}
+     }else if(isLive())stopToCatalog() else browse()
      else->browse()
     }
    } else if(catalogGuide.listHasFocus()){

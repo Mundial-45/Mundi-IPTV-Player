@@ -40,6 +40,8 @@ fun Main.section(group:Int,selected:Int=0){
 }
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun Main.applyOptions(keys:Set<String>){
+ if("autoLevel" in keys || "levelNotice" in keys)levelNotice.clear()
+ if("autoLevel" in keys)activeDsp?.takeIf{it.live}?.automatic=enabled("autoLevel")
  if(keys.any{it in setOf("hideSD","preferHD","hideEvents","hideDelayed")})page=0
  if(keys.size==1){
   val quality=keys.first()

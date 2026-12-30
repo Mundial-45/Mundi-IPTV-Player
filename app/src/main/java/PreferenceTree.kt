@@ -20,7 +20,7 @@ private val pagesCache=LangCache{buildMap<String,Page>{
  page("player","Reproductor|Player|Lecteur|المشغل","engine fixedReader @audio @subtitles @codecs @scale frameRate screenMode zapDelay sleep keep pipHome backMode")
  page("network","Red y conexión|Network and connection|Réseau et connexion|الشبكة والاتصال","buffer vodBuffer startLimit retries retryWait stall skipBroken !agent")
  page("codecs","Preferencias de códecs|Codec preferences|Préférences de codecs|برامج فك الترميز","rememberEngine software fallback max bitrate"+if(BuildConfig.LITE)"" else " vlcQuality")
- page("audio",words[6],"#6 audioLang volumeStep listenOff mono softAudio clean"+if(BuildConfig.LITE)"" else " vlcDelay")
+ page("audio",words[6],"#6 autoLevel levelNotice audioLang volumeStep listenOff mono softAudio clean"+if(BuildConfig.LITE)"" else " vlcDelay")
  page("remote","Mando y gestos|Remote and gestures|Télécommande et gestes|الريموت والإيماءات","tap swipes pinch zones "+remoteOrder.joinToString(" "){"key$it"}+" systemDigits @letters !resetRemote")
  page("letters","Teclado A–Z|Keyboard A–Z|Clavier A–Z|لوحة المفاتيح A–Z",('A'..'Z').joinToString(" "){"letter$it"})
  page("subtitles","Subtítulos|Subtitles|Sous-titres|الترجمة","cc ccStyle ccSize ccMargin")

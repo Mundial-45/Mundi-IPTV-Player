@@ -11,6 +11,7 @@ import java.io.File
 import kotlinx.coroutines.*
 
 class MundiApplication:Application(){
+ internal val updateCleanup=java.util.concurrent.CompletableFuture<Unit>()
  override fun attachBaseContext(base:android.content.Context){
   super.attachBaseContext(AppLocale.wrap(base))
  }
@@ -18,7 +19,9 @@ class MundiApplication:Application(){
   super.onCreate()
   recordLastCrash()
   AppLocale.apply(AppLocale.resolve(AppLocale.saved(this),AppLocale.deviceLocale()))
-  Thread({runCatching{cleanupInstalledUpdates(this)}},"update-cache").start()
+  Thread({
+   try{runCatching{cleanupInstalledUpdates(this)}}finally{updateCleanup.complete(Unit)}
+  },"update-cache").start()
  }
 }
 fun Main.chooseLanguage(back:()->Unit){
