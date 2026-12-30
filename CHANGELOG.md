@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.82 · Mi Freebox: al avanzar o retroceder se reutiliza la conexión, el salto va al fotograma clave más cercano y el vídeo arranca antes.
 - 0.1.81 · Mi Freebox: una sola conexión FTP para navegar y cierre correcto de las sesiones, para que al entrar en carpetas no deje de responder.
 - 0.1.80 · Mi Freebox: reintenta la conexión y muestra la causa del fallo y el tráfico de la VPN.
 - 0.1.79 · Mi Freebox: accesos directos a carpetas, por ejemplo una por temporada, y episodios en orden numérico.

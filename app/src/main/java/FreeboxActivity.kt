@@ -33,6 +33,7 @@ class FreeboxActivity:Activity(){
  private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main)
  private var account:FtpAccount?=null
  private var browser:FtpBrowser?=null
+ private var streams:FtpPool?=null
  private var folder="/"
  private var atHome=false
  private var player:ExoPlayer?=null
@@ -229,8 +230,13 @@ class FreeboxActivity:Activity(){
    setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
    setEnableDecoderFallback(true)
   }
-  val exo=ExoPlayer.Builder(this,factory).setSeekBackIncrementMs(10000).setSeekForwardIncrementMs(30000).build()
-  val source=ProgressiveMediaSource.Factory(FtpDataSource.Factory(ready))
+  // Start and resume sooner than the default, which waits for several seconds of video.
+  val buffer=androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(30000,60000,1500,3000).build()
+  val exo=ExoPlayer.Builder(this,factory).setLoadControl(buffer).setSeekBackIncrementMs(10000).setSeekForwardIncrementMs(30000).build()
+  // A jump lands on the nearest key frame, without reading everything before the exact instant.
+  exo.setSeekParameters(androidx.media3.exoplayer.SeekParameters.CLOSEST_SYNC)
+  val pool=FtpPool(ready).also{streams=it}
+  val source=ProgressiveMediaSource.Factory(FtpDataSource.Factory(pool))
   // The whole folder is queued, so the next episode follows on its own.
   exo.setMediaSources(videos.map{source.createMediaSource(MediaItem.fromUri(Uri.Builder().scheme("ftp").authority("freebox").path(it).build()))},videos.indexOf(path),0L)
   exo.addListener(object:Player.Listener{
@@ -258,6 +264,8 @@ class FreeboxActivity:Activity(){
   view?.player=null
   view=null
   player?.release()
+  streams?.let{old->Thread{old.close()}.start()}
+  streams=null
   player=null
   window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
  }

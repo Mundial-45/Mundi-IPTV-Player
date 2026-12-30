@@ -86,8 +86,39 @@ internal class FtpBrowser(private val account:FtpAccount){
  }
 }
 
-/** Media3 source over FTP. Seeking opens a new transfer at the requested byte. */
-internal class FtpDataSource(private val account:FtpAccount):BaseDataSource(true){
+/** Logged-in connections kept between transfers, so a seek does not sign in again. */
+internal class FtpPool(private val account:FtpAccount){
+ private val idle=ArrayDeque<FTPClient>()
+ private var closed=false
+
+ @Synchronized fun take():FTPClient?=idle.removeLastOrNull()
+ fun connect()=ftpConnect(account)
+
+ fun give(client:FTPClient){
+  val kept=synchronized(this){if(!closed && idle.size<2)idle.add(client) else false}
+  if(!kept)ftpClose(client)
+ }
+
+ fun close(){
+  val old=synchronized(this){closed=true;idle.toList().also{idle.clear()}}
+  old.forEach(::ftpClose)
+ }
+}
+
+/** Stops the current transfer and leaves the control connection ready for the next command. */
+private fun ftpSettle(client:FTPClient):Boolean=runCatching{
+ client.soTimeout=5000
+ client.completePendingCommand()
+ // A cut transfer can answer twice: read until the reply to NOOP arrives.
+ var code=client.sendCommand("NOOP")
+ var extra=0
+ while(code!=200 && extra++<2)code=client.getReply()
+ client.soTimeout=20000
+ code==200
+}.getOrDefault(false)
+
+/** Media3 source over FTP. Seeking starts a new transfer at the requested byte. */
+internal class FtpDataSource(private val pool:FtpPool):BaseDataSource(true){
  private var client:FTPClient?=null
  private var input:InputStream?=null
  private var uri:Uri?=null
@@ -98,10 +129,20 @@ internal class FtpDataSource(private val account:FtpAccount):BaseDataSource(true
   uri=dataSpec.uri
   transferInitializing(dataSpec)
   val path=dataSpec.uri.path ?: throw IOException("FTP path")
-  val ftp=ftpConnect(account).also{client=it}
-  val size=if(ftp.sendCommand("SIZE",path)==213)ftp.replyString.trim().substringAfter(' ').trim().toLongOrNull() else null
-  ftp.restartOffset=dataSpec.position
-  input=ftp.retrieveFileStream(path) ?: throw IOException("FTP file")
+  var size:Long?=null
+  fun start(ftp:FTPClient):InputStream{
+   size=if(ftp.sendCommand("SIZE",path)==213)ftp.replyString.trim().substringAfter(' ').trim().toLongOrNull() else null
+   ftp.restartOffset=dataSpec.position
+   return ftp.retrieveFileStream(path) ?: throw IOException("FTP file")
+  }
+  // A kept connection may have expired: fall back to a new one.
+  pool.take()?.let{kept->
+   runCatching{start(kept)}.onSuccess{client=kept;input=it}.onFailure{ftpClose(kept)}
+  }
+  if(input==null){
+   val fresh=pool.connect().also{client=it}
+   input=start(fresh)
+  }
   left=when{
    dataSpec.length!=C.LENGTH_UNSET.toLong()->dataSpec.length
    size!=null->(size-dataSpec.position).coerceAtLeast(0)
@@ -130,15 +171,17 @@ internal class FtpDataSource(private val account:FtpAccount):BaseDataSource(true
 
  override fun close(){
   uri=null
-  // Dropping the control connection also stops a transfer that was not read to the end.
-  client?.let(::ftpClose)
-  runCatching{input?.close()}
-  input=null
+  val ftp=client
+  val stream=input
   client=null
+  input=null
+  // Closing the data socket first stops a transfer that was not read to the end.
+  runCatching{stream?.close()}
+  if(ftp!=null){if(stream!=null && ftpSettle(ftp))pool.give(ftp) else ftpClose(ftp)}
   if(started){started=false;transferEnded()}
  }
 
- class Factory(private val account:FtpAccount):DataSource.Factory{
-  override fun createDataSource()=FtpDataSource(account)
+ class Factory(private val pool:FtpPool):DataSource.Factory{
+  override fun createDataSource()=FtpDataSource(pool)
  }
 }
