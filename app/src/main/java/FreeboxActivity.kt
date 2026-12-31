@@ -56,6 +56,7 @@ class FreeboxActivity:Activity(){
  // Folder opened from the first screen, or null while that screen is shown.
  private var entry:String?=null
  private var player:ExoPlayer?=null
+ private var resumeAfterNotice=false
  private var view:PlayerView?=null
  private var listing:Job?=null
  private var configField:EditText?=null
@@ -680,8 +681,14 @@ class FreeboxActivity:Activity(){
 
  override fun onStop(){
   keepPlace()
+  resumeAfterNotice=Athan.showing && player?.playWhenReady==true
   player?.pause()
   super.onStop()
+ }
+
+ override fun onStart(){
+  super.onStart()
+  if(resumeAfterNotice){resumeAfterNotice=false;player?.play()}
  }
 
  override fun onDestroy(){

@@ -6,7 +6,7 @@ import kotlinx.coroutines.*
 data class Page(val title:String,val rows:List<String>)
 private val pagesCache=LangCache{buildMap<String,Page>{
  fun page(id:String,title:String,rows:String){put(id,Page(tr(title),rows.split(" ")))}
- page("root",settingsTitle,"#5 @style @lists @player @interface @network @guide @media @privacy @system")
+ page("root",settingsTitle,"#5 @style @lists @player @interface @network @guide @media @privacy @system !athan")
  page("style","Apariencia|Appearance|Apparence|المظهر","@home theme accent !wallpaper #44 shadow focusLight catalogZoom bold textColor animation opacity inset density")
  page("lists","Canales y categorías|Channels and categories|Chaînes et catégories|القنوات والفئات","@logos @channels @categories @layout @sort @description @provider @manage channelText categoryText cardWidth preview focusPreview previewReader previewSound pageKeys")
  page("description","Descripción del elemento|Item description|Description de l’élément|وصف العنصر","description upcoming now next groups sources")
@@ -56,6 +56,7 @@ private val actionsCache=LangCache{mapOf(
  "unused" to tr("Limpiar datos huérfanos|Clean orphaned data|Nettoyer les données orphelines|مسح البيانات اليتيمة"),
  "recent" to (words[14]+" · "+words[3]),"resume" to (words[14]+" · "+words[42]),
  "freebox" to "Mi Freebox",
+ "athan" to athanTitle,
  "exportList" to tr("Descargar lista M3U|Download M3U list|Télécharger la liste M3U|تنزيل قائمة M3U"),
  "update" to updateActionLabel())}
 val actions get()=actionsCache.get()
@@ -102,6 +103,7 @@ fun Main.showPage(id:String,selected:Int=0,back:(()->Unit)?=null){
 private fun Main.action(key:String,back:()->Unit){
  when(key){
   "epgSources"->chooseEpg(back)
+  "athan"->athanSettings(back)
   "resetRemote"->AlertDialog.Builder(this).setTitle(actions.getValue(key)+"?")
    .setPositiveButton("OK"){_,_->
     val edit=prefs.edit().remove("opt.systemDigits")

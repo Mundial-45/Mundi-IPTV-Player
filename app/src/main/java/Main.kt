@@ -1693,13 +1693,13 @@ class Main:Activity() {
   wasStopped=true
   catalogGuide.close()
   previewJob?.cancel()
-  if(systemPlayback.keepAudio()){
+  if(!Athan.showing && systemPlayback.keepAudio()){
    listening=true
    player?.let{it.trackSelectionParameters=it.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO,true).build()}
    return
   }
   alternative?.dismiss()
-  if(unlocked && !isChangingConfigurations && !isFinishing)lockNow()
+  if(unlocked && !Athan.showing && !isChangingConfigurations && !isFinishing)lockNow()
   tune?.cancel()
   digits=""
   playbackJob?.cancel()

@@ -17,6 +17,7 @@ class MundiApplication:Application(){
  override fun onCreate(){
   super.onCreate()
   recordLastCrash()
+  Athan.watch(this)
   AppLocale.apply(AppLocale.resolve(AppLocale.saved(this),AppLocale.deviceLocale()))
   Thread({
    try{runCatching{cleanupInstalledUpdates(this)}}finally{updateCleanup.complete(Unit)}
