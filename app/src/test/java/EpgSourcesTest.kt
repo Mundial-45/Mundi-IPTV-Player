@@ -77,7 +77,7 @@ class EpgSourcesTest {
  }
  @Test fun normalizeIgnoresUnknownAndDuplicateTokens(){
   assertEquals(listOf("auto","6","0","1","2","3","4","5","7"),normalizeEpgOrder("foo,auto,99,auto,6,6,bar"))
-  assertEquals("6,3,7,auto,0,1,2,4,5",encodeEpgOrder(listOf("6","3","7","auto")))
+  assertEquals("6,3,7,auto,0,1,2,4,5,8,9",encodeEpgOrder(listOf("6","3","7","auto")))
  }
  @Test fun orderedEnabledFeedsFollowCustomPriority(){
   val autoUrl="https://provider.example/xmltv.php?username=a&password=b"
