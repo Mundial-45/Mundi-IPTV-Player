@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.119 · Cuenta atrás arriba a la izquierda los 5 minutos antes de cada rezo.
 - 0.1.118 · Aviso de athan en Ajustes: a la hora del rezo se detiene la reproducción hasta pulsar Cerrar; sin respuesta en 1 minuto se abre Saudi Quran. Fecha gregoriana y/o hégira junto al reloj del vídeo.
 - 0.1.117 · El diagnóstico guarda solo los 20 últimos registros.
 - 0.1.116 · En el menú del canal: «Hora de la guía» y «Fuente de la guía». El aviso del canal indica de qué fuente viene la guía.

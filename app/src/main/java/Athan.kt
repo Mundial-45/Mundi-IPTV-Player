@@ -51,6 +51,8 @@ internal object Athan{
  private var front:Activity?=null
  private var sheet:List<String>?=null
  private var fetching=false
+ const val COUNTDOWN_MS=5*60_000L
+ private var countdown:TextView?=null
 
  fun settings(context:Context)=context.applicationContext.getSharedPreferences("athan",Context.MODE_PRIVATE)
 
@@ -164,8 +166,57 @@ internal object Athan{
   override fun run(){
    val activity=front?:return
    runCatching{check(activity)}
-   handler.postDelayed(this,5000)
+   val counting=runCatching{paintCountdown(activity)}.getOrDefault(false)
+   handler.postDelayed(this,if(counting)1000 else 5000)
   }
+ }
+
+ private fun hideCountdown(){
+  countdown?.let{(it.parent as? android.view.ViewGroup)?.removeView(it)}
+  countdown=null
+ }
+
+ /** The next prayer and its time, while it is five minutes away or less. */
+ private fun next(context:Context,now:Long):Pair<String,Long>?{
+  if(!settings(context).getBoolean("on",false))return null
+  val place=place(context)?:return null
+  return (-1..1).flatMap{shift->
+   val c=local(place,now,shift)
+   day(context,place,c.get(Calendar.YEAR),c.get(Calendar.MONTH)+1,c.get(Calendar.DAY_OF_MONTH)).toList()
+  }.filter{it.second>now && it.second-now<=COUNTDOWN_MS}.minByOrNull{it.second}
+ }
+
+ /** Top left corner of whatever is on screen, an internal reader included. */
+ private fun paintCountdown(activity:Activity):Boolean{
+  val now=System.currentTimeMillis()
+  val coming=if(showing)null else next(activity,now)
+  if(coming==null){hideCountdown();return false}
+  val main=activity as? Main
+  val window=main?.alternative?.takeIf{it.isShowing}?.window?:activity.window
+  val root=window.findViewById<android.view.ViewGroup>(android.R.id.content)?:return false
+  fun dp(v:Int)=(v*activity.resources.displayMetrics.density).toInt()
+  if(countdown?.parent!==root){
+   hideCountdown()
+   countdown=TextView(activity).apply{
+    setTextColor(Color.WHITE);textSize=16f
+    typeface=android.graphics.Typeface.DEFAULT_BOLD
+    setPadding(dp(10),dp(5),dp(10),dp(5))
+    background=android.graphics.drawable.GradientDrawable().apply{setColor(0xcc2a1a4d.toInt());cornerRadius=dp(8).toFloat()}
+    isFocusable=false
+   }
+   root.addView(countdown,android.widget.FrameLayout.LayoutParams(-2,-2,Gravity.TOP or Gravity.LEFT))
+  }
+  val left=((coming.second-now+999)/1000).toInt()
+  countdown?.apply{
+   text="🕌 "+athanName(coming.first)+"  "+"%d:%02d".format(java.util.Locale.ROOT,left/60,left%60)
+   // Below the video clock when that sits in the same corner.
+   val clock=main?.clockView?.takeIf{it.isShown && main.opt("corner")==1}
+   val params=layoutParams as android.widget.FrameLayout.LayoutParams
+   val top=dp(12)+(clock?.let{it.height+dp(12)}?:0)
+   if(params.topMargin!=top || params.leftMargin!=dp(12)){params.setMargins(dp(12),top,0,0);layoutParams=params}
+   bringToFront()
+  }
+  return true
  }
 
  private fun check(activity:Activity){
@@ -205,7 +256,7 @@ internal object Athan{
     handler.postDelayed(tick,1500)
    }
    override fun onActivityPaused(activity:Activity){
-    if(front===activity){front=null;handler.removeCallbacks(tick)}
+    if(front===activity){front=null;handler.removeCallbacks(tick);hideCountdown()}
    }
    override fun onActivityCreated(activity:Activity,state:Bundle?){}
    override fun onActivityStarted(activity:Activity){}
