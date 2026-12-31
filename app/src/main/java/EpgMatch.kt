@@ -88,6 +88,12 @@ internal fun epgNameKey(text:String):String{
  if(key=="discovery")key="discoverychannel"
  if(key in rtve24hKeys)key="24horas"
  if(key=="clantve")key="clan"
+ // Lists write Planète with or without "+", and often keep the names from before 2022.
+ if(key.startsWith("planeteplus"))key="planete"+key.removePrefix("planeteplus")
+ when(key){
+  "planeteci","planetecandi","planetecrimeinvestigation"->key="planetecrime"
+  "planeteae","planeteaande","planeteactionandexperience"->key="planeteaventure"
+ }
  return key
 }
 
