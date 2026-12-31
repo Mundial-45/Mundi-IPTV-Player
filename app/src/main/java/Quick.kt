@@ -61,8 +61,10 @@ fun Main.diagnostics(){
   if(lastMpvAbi.isNotBlank())add(lastMpvAbi)
   if(lastVlcAbi.isNotBlank())add(lastVlcAbi)
   exitDetails().takeIf{it.isNotBlank()}?.let{add(it)}
+  ErrorLog.read().takeIf{it.isNotBlank()}?.let{add("\n"+tr("Registro|Log|Journal|السجل")+"\n"+it)}
  }.joinToString("\n")
  android.app.AlertDialog.Builder(this).setTitle(diagnosticsTitle).setMessage(report).setPositiveButton("OK",null)
+  .setNegativeButton(tr("Borrar registro|Clear log|Effacer le journal|مسح السجل")){_,_->ErrorLog.clear()}
   .setNeutralButton(android.R.string.copy){_,_->
    getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Mundi",report))
   }.show()

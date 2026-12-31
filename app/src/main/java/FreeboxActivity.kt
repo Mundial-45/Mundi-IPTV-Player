@@ -64,6 +64,7 @@ class FreeboxActivity:Activity(){
 
  override fun onCreate(state:Bundle?){
   super.onCreate(state)
+  ErrorLog.init(this)
   title="Mi Freebox"
   saved.edit().remove("tmdb").apply()
   screens++
@@ -165,7 +166,7 @@ class FreeboxActivity:Activity(){
     browser=FtpBrowser(ready)
     if(entry==null)home() else open(folder)
    }catch(e:CancellationException){throw e}
-   catch(e:Exception){failed("VPN · "+e.javaClass.simpleName)}
+   catch(e:Exception){ErrorLog.add("Mi Freebox","VPN",ErrorLog.cause(e));failed("VPN · "+e.javaClass.simpleName)}
   }
  }
 
@@ -192,7 +193,8 @@ class FreeboxActivity:Activity(){
     show(entries)
    }catch(e:CancellationException){throw e}
    catch(e:Exception){
-    // Shown on screen only: the cause and whether the tunnel received anything.
+    // The record keeps the cause and the tunnel bytes; the message stays on screen only.
+    ErrorLog.add("Mi Freebox","FTP",ErrorLog.cause(e),FreeboxTunnel.traffic())
     val full=if(e is org.apache.commons.net.ftp.FTPConnectionClosedException)tr("La Freebox ha cerrado la conexión. Puede tener demasiadas sesiones abiertas: espera unos minutos.|The Freebox closed the connection. It may have too many sessions open: wait a few minutes.|La Freebox a fermé la connexion. Attendez quelques minutes.|أغلقت Freebox الاتصال. انتظر بضع دقائق")+"\n" else ""
     failed(full+"FTP · "+e.javaClass.simpleName+"\n"+e.message.orEmpty()+"\n"+FreeboxTunnel.traffic())
    }

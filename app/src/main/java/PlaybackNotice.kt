@@ -32,6 +32,7 @@ internal fun Main.clearNotice(){
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal fun Main.liveError(id:String,engine:Int,code:String,attempt:Int,limit:Int){
+ ErrorLog.add("ERROR",logName,readerNames[engine],logKind,code,"intento $attempt/$limit")
  clearBanner()
  clearNotice()
  val reader=alternative as? ReaderDialog

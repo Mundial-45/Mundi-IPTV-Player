@@ -42,6 +42,10 @@ class Main:Activity() {
  val systemPlayback by lazy{SystemPlayback(this)}
  var previewJob:Job?=null
  var listening=false
+ // What the error record says about the channel on screen.
+ internal var logName=""
+ internal var logKind=""
+ private var openedAt=0L
  lateinit var clockView:TextClock
  internal lateinit var levelNotice:LevelNotice
  var volumePercent=100
@@ -233,6 +237,7 @@ class Main:Activity() {
  }
  override fun onCreate(state:Bundle?){
   super.onCreate(state)
+  ErrorLog.init(this)
   // The volume buttons always mean media volume, also before anything is playing.
   volumeControlStream=android.media.AudioManager.STREAM_MUSIC
   window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
@@ -858,6 +863,7 @@ class Main:Activity() {
   if(reopen){
    firstFrameRendered=false
    readyForFrameAt=0L
+   openedAt=SystemClock.elapsedRealtime()
   }
   clearNotice()
   if(id!=current && !previewOnly){
@@ -881,7 +887,7 @@ class Main:Activity() {
     withTimeoutOrNull(RELEASE_WAIT_MS){androidClosing?.join()}
     if(!sessionActive(session))return@launch
     val info=withContext(Dispatchers.IO){
-     val r=db.rows("""SELECT m.addr,agent,ref,movie,pos,tone,s.reader FROM media m JOIN sources s ON s.id=m.src
+     val r=db.rows("""SELECT m.addr,agent,ref,movie,pos,tone,s.reader,m.title FROM media m JOIN sources s ON s.id=m.src
       WHERE m.id=? AND enabled=1 AND hidden=0 ${limitSql()}""",id).first()
      r.take(3).map{db.open(it)}+r.drop(3)
     }
@@ -946,6 +952,8 @@ class Main:Activity() {
     val reuse=canReuseLivePlayer(playerKey,nextKey,attempt,player!=null && video.player===player,player?.playerError!=null)
     val agent=info[1].ifBlank{prefs.getString("agent","").orEmpty().ifBlank{"Mundi/0.1"}}
     val link=archive?:info[0]
+    logName=cleanLabel(info[7])
+    logKind=streamKind(link)
     val delivery=if(fastZapReader(engine) && liveItem && !hlsHint(link) && link.startsWith("http",true))
      TsDelivery(link.substringBefore('?').endsWith(".ts",true) || link.contains("output=ts",true)) else null
     val http=httpFactory(agent,info[2],liveItem,fast,liveItem && fastZapReader(engine) && (attempt>0 || decoderPass>0 || retryingChannel),delivery)
@@ -1064,6 +1072,8 @@ class Main:Activity() {
      override fun onRenderedFirstFrame(){
       if(player!==p || !sessionActive(session))return
       channelCurtain.visibility=View.GONE
+      if(!firstFrameRendered && openedAt>0)ErrorLog.add("Abierto",logName,readerNames[activeReader],logKind,"${SystemClock.elapsedRealtime()-openedAt} ms",
+       p.videoFormat?.let{"${it.sampleMimeType} ${it.width}x${it.height}"}.orEmpty())
       firstFrameRendered=true
       firstFrameJob?.cancel()
       firstFrameJob=null
