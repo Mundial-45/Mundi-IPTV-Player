@@ -31,7 +31,7 @@ class EpgSourcesTest {
   assertEquals("fr",feedCountry("https://xmltvfr.fr/xmltv/xmltv_fr.xml.gz"))
   assertEquals(10,guideFeeds.size)
   assertEquals("AR · Arabic EPG",guideFeeds[8].first)
-  assertEquals("AR · Amwaj",guideFeeds[9].first)
+  assertEquals("AR · EPGShare01",guideFeeds[9].first)
   assertEquals("FR · Free EPG",guideFeeds[0].first)
   assertEquals("ES · Free EPG",guideFeeds[1].first)
   assertEquals("FR · EPGShare01",guideFeeds[2].first)

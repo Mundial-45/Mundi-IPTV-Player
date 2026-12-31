@@ -61,9 +61,23 @@ private val rtve24hKeys=setOf(
 // Ids written as "AsharqDiscovery.sa@SD" carry a Latin name, also when the display name is only in Arabic.
 internal fun idNameKey(id:String)=if('@' in id)epgNameKey(id.substringBefore('@').substringBeforeLast('.')) else ""
 
+// Some guides list a channel twice: plain, and as "en:" or "ar:" taken from the operator. Where checked
+// against the picture, the second one was right and the plain one was not.
+internal fun isLocalisedId(id:String)=id.startsWith("en:") || id.startsWith("ar:")
+private fun bareName(name:String)=name.removePrefix("en: ").removePrefix("ar: ")
+
+/** Programme ids to keep from a guide. In a guide with operator entries, only those are trusted. */
+internal fun guideAllowedIds(live:List<LiveEpgChannel>,links:List<EpgLink>,xmltv:List<XmltvGuideChannel>):HashSet<String>{
+ val ids=epgFilterIds(live,links)
+ val localised=xmltv.any{isLocalisedId(it.id)}
+ // An id the person typed by hand is always honoured.
+ val chosen=live.filter{it.customEpg}.map{it.epg.trim()}.toSet()
+ return ids.filter{!localised || isLocalisedId(it) || it in chosen}.map{it.lowercase()}.toHashSet()
+}
+
 internal fun xmltvNameKeys(entry:XmltvGuideChannel):Set<String>{
  val keys=linkedSetOf(epgNameKey(entry.id))
- for(name in entry.names)keys+=epgNameKey(name)
+ for(name in entry.names)keys+=epgNameKey(bareName(name))
  keys+=idNameKey(entry.id)
  keys.remove("")
  return keys
@@ -94,6 +108,7 @@ internal fun epgNameKey(text:String):String{
  if(key=="clantve")key="clan"
  if(key=="discoveryid" || key=="discoveryidx")key="investigationdiscovery"
  if(key=="royatv")key="roya"
+ if(key=="abudhabinationalgeo" || key=="abudhabinatgeo" || key=="adnatgeo" || key=="adnationalgeo")key="natgeoabudhabi"
  // Lists write Planète with or without "+", and often keep the names from before 2022.
  if(key.startsWith("planeteplus"))key="planete"+key.removePrefix("planeteplus")
  when(key){
@@ -132,14 +147,16 @@ internal fun linkEpgChannels(
  val byExact=HashMap<String,MutableList<XmltvGuideChannel>>()
  val byNorm=HashMap<String,MutableList<XmltvGuideChannel>>()
  val byName=HashMap<String,MutableList<XmltvGuideChannel>>()
- for(entry in xmltv){
+ // English before Arabic; plain entries are left out when the guide has operator ones.
+ val entries=xmltv.filter{isLocalisedId(it.id)}.sortedBy{it.id.startsWith("ar:")}.ifEmpty{xmltv}
+ for(entry in entries){
   val id=entry.id.trim()
   if(id.isEmpty())continue
   byExact.getOrPut(id.lowercase()){mutableListOf()}.add(entry)
   val norm=normalizeTvgId(id)
   if(norm.isNotEmpty())byNorm.getOrPut(norm){mutableListOf()}.add(entry)
   val keys=linkedSetOf(epgNameKey(id),idNameKey(id))
-  for(name in entry.names)keys+=epgNameKey(name)
+  for(name in entry.names)keys+=epgNameKey(bareName(name))
   for(key in keys)if(key.isNotEmpty())byName.getOrPut(key){mutableListOf()}.add(entry)
  }
  val links=mutableListOf<EpgLink>()

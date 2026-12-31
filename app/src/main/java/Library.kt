@@ -258,11 +258,11 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    val country=job.country
    val filledKeys=filledEpgKeys(live,filled,originalEpg)
    var links=emptyList<EpgLink>()
-   var allowed=epgFilterIds(live,links).map{it.lowercase()}.toHashSet()
+   var allowed=guideAllowedIds(live,links,xmltv)
    var resolved=false
    fun resolve(){
     links=linkEpgChannels(live,xmltv,country,filled)
-    allowed=epgFilterIds(live,links).map{it.lowercase()}.toHashSet()
+    allowed=guideAllowedIds(live,links,xmltv)
     resolved=true
    }
    try{

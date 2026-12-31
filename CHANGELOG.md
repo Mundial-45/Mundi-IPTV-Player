@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.114 · Guía árabe más fiable: «AR · EPGShare01» sustituye a «AR · Amwaj» y usa la programación de la operadora.
 - 0.1.113 · Más canales árabes con guía (como Asharq Discovery y Roya), Discovery ID ya no sale en búlgaro y las horas ya no salen al revés con títulos en árabe.
 - 0.1.112 · En «Fuentes EPG» ya se ve el nombre de cada guía en el móvil, con casillas y flechas del tamaño de un emoji.
 - 0.1.111 · Dos guías árabes nuevas para elegir: «AR · Arabic EPG» y «AR · Amwaj».

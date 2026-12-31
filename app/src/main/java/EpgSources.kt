@@ -11,7 +11,7 @@ val guideFeeds=listOf(
  "ES · dobleM" to "https://raw.githubusercontent.com/davidmuma/EPG_dobleM/master/guiatv.xml.gz",
  "FR · XMLTV FR" to "https://xmltvfr.fr/xmltv/xmltv_fr.xml.gz",
  "AR · Arabic EPG" to "https://raw.githubusercontent.com/iimnm/arabic-epg/output/guide.xml.gz",
- "AR · Amwaj" to "https://raw.githubusercontent.com/bknbauer/amwaj-epg/main/arabic-tv.xml"
+ "AR · EPGShare01" to "https://epgshare01.online/epgshare01/epg_ripper_AE1.xml.gz"
 )
 fun selectedFeeds(mask:Int)=guideFeeds.filterIndexed{i,_->mask and (1 shl i)!=0}.map{it.second}
 
