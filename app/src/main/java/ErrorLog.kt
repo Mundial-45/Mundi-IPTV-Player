@@ -9,7 +9,7 @@ import java.io.File
  * and never the message of an exception, which often carries them.
  */
 internal object ErrorLog{
- private const val LIMIT=150
+ private const val LIMIT=20
  private var file:File?=null
  private var last=""
 
