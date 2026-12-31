@@ -92,6 +92,8 @@ internal fun epgNameKey(text:String):String{
  if(key=="discovery")key="discoverychannel"
  if(key in rtve24hKeys)key="24horas"
  if(key=="clantve")key="clan"
+ if(key=="discoveryid" || key=="discoveryidx")key="investigationdiscovery"
+ if(key=="royatv")key="roya"
  // Lists write Planète with or without "+", and often keep the names from before 2022.
  if(key.startsWith("planeteplus"))key="planete"+key.removePrefix("planeteplus")
  when(key){
@@ -104,6 +106,8 @@ internal fun epgNameKey(text:String):String{
 private fun targetCountry(xmltvId:String,feedCountry:String?)=idCountry(xmltvId)?:feedCountry
 
 private fun countriesAgree(channelCountry:String?,xmltvId:String,feedCountry:String?):Boolean{
+ // Arabic channels must not take the European version of a channel, listed in another language.
+ if(channelCountry=="ar" && xmltvId.contains("Europe."))return false
  val target=targetCountry(xmltvId,feedCountry)?:return true
  if(channelCountry==null)return true
  return channelCountry==target
