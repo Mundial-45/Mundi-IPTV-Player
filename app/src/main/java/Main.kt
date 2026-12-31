@@ -849,6 +849,8 @@ class Main:Activity() {
   previewJob?.cancel()
   firstFrameJob?.cancel()
   val retryingChannel=id==current && retryChannel!=null
+  // Read before it is cleared: an output that never showed a picture must not be kept for the next channel.
+  val pictureShown=firstFrameRendered
   val reopen=id!=current || attempt>0 || decoderPass>0 || archive!=null || previewOnly || player?.playerError!=null
   val session=if(reopen)beginPlaybackSession() else playSession
   if(reopen){
@@ -951,7 +953,7 @@ class Main:Activity() {
      val surface=video.videoSurfaceView as? android.view.SurfaceView
      val keepOutput=keepNextLibOutput(activeReader,engine,id!=current,
       liveItem && !movie && !inArchive && !previewOnly,
-      player?.isPlaying==true && video.player===player && player?.videoFormat!=null,
+      pictureShown && player?.isPlaying==true && video.player===player && player?.videoFormat!=null,
       attempt,decoderPass,surface?.holder?.surface?.isValid==true && surface.isShown)
      if(keepOutput)tsConnection?.abort()
      if(id!=current && !previewOnly){
@@ -1617,10 +1619,12 @@ class Main:Activity() {
   super.onStart()
   // A folder may have just been saved or removed in Mi Freebox.
   if(::tabs.isInitialized)refreshFreeboxTabs()
-  if(listening){listening=false;configurePlayer()}
+  // Back from the background the old video output can stay black while the sound plays.
+  if(listening){listening=false;configurePlayer();player?.let(::rebindVideoSurface)}
   updateGuide()
   if(current.isNotBlank() && player==null && panel.visibility==View.GONE){
    val saved=pausedArchive
+   reviveVideoSurface(true)
    if(saved!=null)play(current,saved.first,resumeAt=saved.third,mark=saved.second) else play(current)
   }
  }

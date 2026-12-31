@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.103 · Al volver a la app se rehace la salida de vídeo, para evitar que los canales suenen sin imagen.
 - 0.1.102 · 228 logos nuevos (noticias, deportes, documentales, Francia, España, infantil e islámicos) con fondos de tono medio.
 - 0.1.101 · 127 logos nuevos (árabes, Marruecos, noticias y Francia) con fondos de tono medio para la interfaz oscura.
 - 0.1.100 · Logotipos para canales y programas islámicos, con fondos adaptados para que se vean bien.
