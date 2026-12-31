@@ -1003,14 +1003,14 @@ class Main:Activity() {
       renderer.setMediaCodecSelector(MediaCodecSelector{mime,secure,tunnel->
        val codecs=MediaCodecSelector.DEFAULT.getDecoderInfos(mime,secure,tunnel)
        when {
-        tiviHardwareVideoOnly(engine) && mime.startsWith("video/") -> codecs.filter{!it.softwareOnly}
+        tiviHardwareVideoOnly(engine) && mime.startsWith("video/") -> codecs.sortedBy{it.softwareOnly}
         (videoSoft && mime.startsWith("video/")) || (audioSoft && mime.startsWith("audio/")) -> codecs.sortedByDescending{it.softwareOnly}
         else -> codecs
        }
       })
      }
      val step=seekSteps[opt("step")]*1000L
-     val plan=loadPlan(liveItem,fast,engine,buffer,low,quickTune=delivery!=null && attempt==0 && decoderPass==0 && !retryingChannel)
+     val plan=loadPlan(liveItem,fast,engine,buffer,low,quickTune=(delivery!=null || hlsHint(link)) && attempt==0 && decoderPass==0 && !retryingChannel)
      val load=DefaultLoadControl.Builder()
       .setBufferDurationsMs(plan.minBufferMs,plan.maxBufferMs,plan.bufferForPlaybackMs,plan.bufferForPlaybackAfterRebufferMs)
       .setTargetBufferBytes(plan.targetBufferBytes)

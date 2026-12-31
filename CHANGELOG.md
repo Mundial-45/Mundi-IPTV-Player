@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.105 · OttN y TiVi empiezan antes los canales HLS. TiVi recurre a un decodificador del sistema por software cuando el de hardware no puede.
 - 0.1.104 · Los botones de volumen cambian el volumen del móvil o la tele, no el interno de la app.
 - 0.1.103 · Al volver a la app se rehace la salida de vídeo, para evitar que los canales suenen sin imagen.
 - 0.1.102 · 228 logos nuevos (noticias, deportes, documentales, Francia, España, infantil e islámicos) con fondos de tono medio.
