@@ -41,7 +41,7 @@ fun Main.channelBanner(parent:FrameLayout,id:String){
   header.addView(channelName,LinearLayout.LayoutParams(0,-2,1f))
   header.addView(line(fmt.format(Date()),16,Color.WHITE))
   sheet.addView(header)
-  fun event(r:Row?)=if(r==null)tr("Sin programación|No guide data|Programme indisponible|لا توجد بيانات") else stamp(r[0])+" – "+stamp(r[1])+"    "+r[2]
+  fun event(r:Row?)=if(r==null)tr("Sin programación|No guide data|Programme indisponible|لا توجد بيانات") else timeMark()+stamp(r[0])+" – "+stamp(r[1])+"    "+r[2]
   val currentShow=data.second.now
   val currentText=event(currentShow)
   val resolutionJob=launch{

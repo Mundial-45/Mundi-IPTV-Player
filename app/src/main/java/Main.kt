@@ -508,7 +508,7 @@ class Main:Activity() {
      if((shelf==null || shelf.source=="0") && enabled("sources") && opt("providerName")==0)add(row[7])
     }.filter(String::isNotEmpty)
     val title=trimChannel(if(enabled("noCountry"))stripCountry(row[1]) else row[1],affix)
-    num+(if(row[3]=="1")"★  " else "")+channelLabel(title,row[7],opt("providerName"))+if(extra.isEmpty() || !enabled("description"))"" else "\n"+extra.joinToString("  ·  ")
+    num+(if(row[3]=="1")"★  " else "")+channelLabel(title,row[7],opt("providerName"))+if(extra.isEmpty() || !enabled("description"))"" else "\n"+timeMark()+extra.joinToString("  ·  ")
    }.toMutableList()
    if(enabled("animation"))list.startAnimation(android.view.animation.AlphaAnimation(.45f,1f).apply{duration=150})
    if(page>0) labels.add("‹ "+w[19])

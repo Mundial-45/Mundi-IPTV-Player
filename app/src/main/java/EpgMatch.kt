@@ -58,9 +58,13 @@ private val rtve24hKeys=setOf(
  "24h","24htve","tve24h","canal24h","canal24horas","24horastve","rtve24h","24hcanal"
 )
 
+// Ids written as "AsharqDiscovery.sa@SD" carry a Latin name, also when the display name is only in Arabic.
+internal fun idNameKey(id:String)=if('@' in id)epgNameKey(id.substringBefore('@').substringBeforeLast('.')) else ""
+
 internal fun xmltvNameKeys(entry:XmltvGuideChannel):Set<String>{
  val keys=linkedSetOf(epgNameKey(entry.id))
  for(name in entry.names)keys+=epgNameKey(name)
+ keys+=idNameKey(entry.id)
  keys.remove("")
  return keys
 }
@@ -130,7 +134,7 @@ internal fun linkEpgChannels(
   byExact.getOrPut(id.lowercase()){mutableListOf()}.add(entry)
   val norm=normalizeTvgId(id)
   if(norm.isNotEmpty())byNorm.getOrPut(norm){mutableListOf()}.add(entry)
-  val keys=linkedSetOf(epgNameKey(id))
+  val keys=linkedSetOf(epgNameKey(id),idNameKey(id))
   for(name in entry.names)keys+=epgNameKey(name)
   for(key in keys)if(key.isNotEmpty())byName.getOrPut(key){mutableListOf()}.add(entry)
  }

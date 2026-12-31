@@ -101,7 +101,7 @@ fun Main.timetable():AlertDialog{
      val finish=event[1].toLong()
      val part=segment(maxOf(begin,last),finish,start,end,axis)?:continue
      last=finish
-     val title=time.format(Date(begin+shift))+" – "+time.format(Date(finish+shift))+"   "+event[2]
+     val title=timeMark()+time.format(Date(begin+shift))+" – "+time.format(Date(finish+shift))+"   "+event[2]
      val cell=button(if(virtual)time.format(Date(begin+shift)) else event[2]){
       showProgramme(Programme(row,event),virtual=virtual){dialog.dismiss()}
      }.apply{
