@@ -46,6 +46,11 @@ class Main:Activity() {
  internal var logName=""
  internal var logKind=""
  private var openedAt=0L
+ private var pictureJob:Job?=null
+ private var pictureRepairs=0
+ private var pictureId=""
+ private var playingLive=false
+ private var justReturned=false
  lateinit var clockView:TextClock
  internal lateinit var levelNotice:LevelNotice
  var volumePercent=100
@@ -830,6 +835,48 @@ class Main:Activity() {
   video.visibility=View.VISIBLE
   video.setShowBuffering(if(enabled("hideBuffer"))PlayerView.SHOW_BUFFERING_NEVER else PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
  }
+ // Sound without picture leaves no error behind: count the frames that reach the screen.
+ @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+ private fun watchPicture(){
+  pictureJob?.cancel()
+  if(pictureId!=current){pictureId=current;pictureRepairs=0}
+  pictureJob=scope.launch{
+   var seen:ExoPlayer?=null
+   var frames=0
+   var bad=0
+   while(true){
+    delay(3000)
+    val p=player
+    if(p==null || listening){seen=null;bad=0;continue}
+    val count=p.videoDecoderCounters?.let{it.ensureUpdated();it.renderedOutputBufferCount}?:0
+    val advanced=if(p===seen)count>frames else count>0
+    seen=p
+    frames=count
+    val surface=video.videoSurfaceView as? android.view.SurfaceView
+    val surfaceReady=video.player===p && surface!=null && surface.isShown && surface.width>0 && surface.holder.surface.isValid
+    val groups=p.currentTracks.groups.filter{it.type==C.TRACK_TYPE_VIDEO}
+    val facts=arrayOf(logName,readerNames[activeReader],"pista de vídeo "+when{groups.isEmpty()->"no";groups.any{it.isSelected}->"sí";else->"sin elegir"},
+     if(advanced)"imágenes sí" else "imágenes no",if(surfaceReady)"pantalla sí" else "pantalla no")
+    if(justReturned){justReturned=false;ErrorLog.add("VUELTA",*facts)}
+    val playing=p.isPlaying
+    bad=if(playing && groups.isNotEmpty() && !(advanced && surfaceReady))bad+1 else 0
+    val repair=pictureRepair(playing,groups.isNotEmpty(),advanced,surfaceReady,bad,pictureRepairs)
+    if(repair==0)continue
+    ErrorLog.add("SIN VIDEO",*facts)
+    pictureRepairs+=1
+    bad=0
+    // A film or catch-up keeps its player, so the position is not lost.
+    if(repair==1 || !playingLive)rebindVideoSurface(p)
+    else{
+     val id=current
+     release()
+     reviveVideoSurface(true)
+     play(id)
+     return@launch
+    }
+   }
+  }
+ }
  @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
  fun rebindVideoSurface(p:ExoPlayer){
   if(player!==p)return
@@ -954,6 +1001,7 @@ class Main:Activity() {
     val link=archive?:if(info[3]=="0" && opt("streamFormat")==1)hlsForm(info[0]) else info[0]
     logName=cleanLabel(info[7])
     logKind=streamKind(link)
+    playingLive=!movie && archive==null
     val delivery=if(fastZapReader(engine) && liveItem && !hlsHint(link) && link.startsWith("http",true))
      TsDelivery(link.substringBefore('?').endsWith(".ts",true) || link.contains("output=ts",true)) else null
     val http=httpFactory(agent,info[2],liveItem,fast,liveItem && fastZapReader(engine) && (attempt>0 || decoderPass>0 || retryingChannel),delivery)
@@ -1040,6 +1088,7 @@ class Main:Activity() {
      created
     }
     systemPlayback.start(!movie && archive==null,engine)
+    watchPicture()
     readyAt=0L
     val analytics=object:androidx.media3.exoplayer.analytics.AnalyticsListener{
      override fun onAudioDecoderInitialized(eventTime:androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,decoderName:String,initializedTimestampMs:Long,initializationDurationMs:Long){
@@ -1612,6 +1661,7 @@ class Main:Activity() {
  }
  override fun onStop(){
   super.onStop()
+  pictureJob?.cancel()
   catalogGuide.close()
   previewJob?.cancel()
   if(systemPlayback.keepAudio()){
@@ -1632,7 +1682,8 @@ class Main:Activity() {
   // A folder may have just been saved or removed in Mi Freebox.
   if(::tabs.isInitialized)refreshFreeboxTabs()
   // Back from the background the old video output can stay black while the sound plays.
-  if(listening){listening=false;configurePlayer();player?.let(::rebindVideoSurface)}
+  if(current.isNotBlank())justReturned=true
+  if(listening){listening=false;configurePlayer();player?.let{rebindVideoSurface(it);watchPicture()}}
   updateGuide()
   if(current.isNotBlank() && player==null && panel.visibility==View.GONE){
    val saved=pausedArchive
