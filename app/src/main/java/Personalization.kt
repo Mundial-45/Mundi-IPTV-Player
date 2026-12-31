@@ -12,9 +12,8 @@ import kotlinx.coroutines.*
 
 class MundiApplication:Application(){
  internal val updateCleanup=java.util.concurrent.CompletableFuture<Unit>()
- override fun attachBaseContext(base:android.content.Context){
-  super.attachBaseContext(AppLocale.wrap(base))
- }
+ // Do not wrap the base context here: Android casts it when it delivers a broadcast,
+ // and a wrapper closes the app. Activities, services and receivers wrap their own.
  override fun onCreate(){
   super.onCreate()
   recordLastCrash()
