@@ -1,5 +1,7 @@
 # Mundi IPTV Player
 
+> **Aplicación personal.** Mundi IPTV Player es un proyecto hecho para uso propio. Se publica tal cual, sin soporte ni garantías.
+
 ## Descripción
 
 Mundi IPTV Player es un reproductor de listas IPTV para Android 8 o posterior, pensado para televisores Android TV y también usable en móvil. Reproduce contenido propio o autorizado a partir de las listas que aporta el usuario. La aplicación carece de canales incluidos, publicidad propia, suscripciones, servidores propios y grabación.

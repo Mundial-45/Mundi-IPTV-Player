@@ -51,4 +51,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd app/build/outputs/apk/release
-          gh release create "v0.1.$VERSION" --target "$GITHUB_SHA" --notes-file "$GITHUB_WORKSPACE/CHANGELOG.md" app-{universal,lite,arm64-v8a,armeabi-v7a}-release.apk SHA256SUMS
+          # Las notas llevan solo las novedades de esta versión.
+          notes="$RUNNER_TEMP/notas.md"
+          awk -v tag="- 0.1.$VERSION · " 'index($0,tag)==1{print "- " substr($0,length(tag)+1)}' "$GITHUB_WORKSPACE/CHANGELOG.md" > "$notes"
+          [[ -s "$notes" ]] || echo "Versión 0.1.$VERSION" > "$notes"
+          gh release create "v0.1.$VERSION" --target "$GITHUB_SHA" --notes-file "$notes" app-{universal,lite,arm64-v8a,armeabi-v7a}-release.apk SHA256SUMS
