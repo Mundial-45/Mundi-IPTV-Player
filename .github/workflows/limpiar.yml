@@ -1,0 +1,43 @@
+name: Limpiar versiones
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar:
+        description: "Escribe BORRAR para borrar versiones (no se puede deshacer)"
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  limpiar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dejar 10 versiones con sus novedades
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONFIRMAR: ${{ inputs.confirmar }}
+        run: |
+          set -euo pipefail
+          if [[ "$CONFIRMAR" != "BORRAR" ]]; then
+            echo "::error::No se ha escrito BORRAR. No se cambia nada."
+            exit 1
+          fi
+          keep="100 99 98 97 77 76 74 71 70 69"
+          all=$(gh release list --limit 500 --json tagName --jq '.[].tagName')
+          for v in $keep; do
+            grep -qx "v0.1.$v" <<<"$all" || { echo "::error::Falta v0.1.$v. No se cambia nada."; exit 1; }
+          done
+          # Las versiones posteriores a la 100 también se conservan.
+          for tag in $all; do
+            n=${tag#v0.1.}
+            if [[ " $keep " == *" $n "* ]] || { [[ "$n" =~ ^[0-9]+$ ]] && (( n > 100 )); }; then continue; fi
+            echo "Borrando $tag"
+            gh release delete "$tag" --yes
+          done
+          for v in $keep; do
+            notes="$RUNNER_TEMP/notas.md"
+            awk -v tag="- 0.1.$v · " 'index($0,tag)==1{print "- " substr($0,length(tag)+1)}' CHANGELOG.md > "$notes"
+            [[ -s "$notes" ]] && gh release edit "v0.1.$v" --notes-file "$notes"
+          done
+          gh release list --limit 50
