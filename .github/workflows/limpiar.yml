@@ -33,7 +33,12 @@ jobs:
             n=${tag#v0.1.}
             if [[ " $keep " == *" $n "* ]] || { [[ "$n" =~ ^[0-9]+$ ]] && (( n > 100 )); }; then continue; fi
             echo "Borrando $tag"
-            gh release delete "$tag" --yes
+            # GitHub devuelve a veces un error 500 pasajero: se reintenta.
+            for intento in 1 2 3 4 5; do
+              gh release delete "$tag" --yes && break
+              gh release view "$tag" >/dev/null 2>&1 || break
+              sleep $((intento * 10))
+            done
           done
           for v in $keep; do
             notes="$RUNNER_TEMP/notas.md"
