@@ -1,5 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
-- 0.1.112 · En «Fuentes EPG» ya se ve el nombre de cada guía en el móvil.
+- 0.1.112 · En «Fuentes EPG» ya se ve el nombre de cada guía en el móvil, con casillas y flechas más pequeñas.
 - 0.1.111 · Dos guías árabes nuevas para elegir: «AR · Arabic EPG» y «AR · Amwaj».
 - 0.1.110 · La guía reconoce los canales Planète con o sin «+» y con sus nombres antiguos (CI y A&E). Logos nuevos para 74 recitadores de Corán.
 - 0.1.109 · Al volver a la app se crea de nuevo la pantalla de vídeo, para que no quede en negro con el audio sonando.
