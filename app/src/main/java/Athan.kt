@@ -103,7 +103,7 @@ internal object Athan{
      c.set(Calendar.DAY_OF_MONTH,1);c.add(Calendar.MONTH,it)
      "%d-%02d.json".format(java.util.Locale.ROOT,c.get(Calendar.YEAR),c.get(Calendar.MONTH)+1)
     }
-    for((i,name) in (listOf("villes.json")+months+"hijri.json").withIndex()){
+    for((i,name) in (listOf("villes.json")+months).withIndex()){
      runCatching{
       File(dir,name).writeText(get(TABLES+name))
      }.onFailure{if(i<2)throw it}

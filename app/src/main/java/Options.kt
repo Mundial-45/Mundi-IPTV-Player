@@ -177,7 +177,6 @@ private val optionsCache=LangCache{buildList {
  addOption(1,"corner","Reloj en vídeo|Video clock|Horloge vidéo|ساعة الفيديو",corners)
  addOption(1,"dateGreg","Fecha junto al reloj|Date beside the clock|Date à côté de l’horloge|التاريخ بجانب الساعة")
  addOption(1,"dateHijri","Fecha árabe (hégira)|Hijri date|Date hégirienne|التاريخ الهجري")
- addOption(1,"hijriShift","Corregir la hégira|Hijri correction|Correction hégirienne|تصحيح الهجري",listOf("-2","-1","0","+1","+2"),2)
  addOption(1,"seconds","Mostrar segundos|Show seconds|Secondes|الثواني")
  addOption(1,"clockSize","Tamaño del reloj|Clock size|Taille de l’horloge|حجم الساعة",sizes.map{"$it sp"},1)
  addOption(1,"inset","Margen de pantalla|Screen inset|Marge écran|هامش الشاشة",screenInsets.map{"$it dp"})

@@ -15,7 +15,7 @@ private val pagesCache=LangCache{buildMap<String,Page>{
  page("sort","Ordenación|Sort order|Tri|الترتيب","sort favFirst !restoreOrder")
  page("channels","Canales|Channels|Chaînes|القنوات","providerName numbers position favNumbers unique noCountry wrap reverse")
  page("interface","Interfaz del reproductor|Player interface|Interface du lecteur|واجهة المشغل","@clock hudStyle @hud hideBuffer quality black")
- page("clock","Reloj durante el vídeo|Clock during playback|Horloge en lecture|ساعة الفيديو","corner seconds clockSize clock dateGreg dateHijri hijriShift")
+ page("clock","Reloj durante el vídeo|Clock during playback|Horloge en lecture|ساعة الفيديو","corner seconds clockSize clock dateGreg dateHijri")
  page("hud","Menú y controles en pantalla|Player menu and HUD|Menu et commandes|قائمة وأدوات المشغل","bannerType bannerTime keepHud hud menuStyle timeout")
  page("player","Reproductor|Player|Lecteur|المشغل","engine fixedReader @audio @subtitles @codecs @scale frameRate screenMode zapDelay sleep keep pipHome backMode")
  page("network","Red y conexión|Network and connection|Réseau et connexion|الشبكة والاتصال","streamFormat buffer vodBuffer startLimit retries retryWait stall skipBroken !agent")
