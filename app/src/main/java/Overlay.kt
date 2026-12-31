@@ -23,7 +23,7 @@ fun Main.overlay(){
    val m=inset+dp(12)
    setMargins(m,m,m,m)
   }
-  val pattern=clockPattern(opt("clock")==1,enabled("seconds"))
+  val pattern=clockPattern(opt("clock")==1,enabled("seconds"))+clockDates()
   clockView.format12Hour=pattern
   clockView.format24Hour=pattern
   clockView.textSize=sizes[opt("clockSize")].toFloat()

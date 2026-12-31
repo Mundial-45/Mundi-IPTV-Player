@@ -319,6 +319,7 @@ class Main:Activity() {
   }
   root.addView(qualityView,FrameLayout.LayoutParams(-2,-2))
   root.addView(clockView,FrameLayout.LayoutParams(-2,-2))
+  watchClockDate()
   levelNotice=LevelNotice(this,root)
   status=TextView(this).apply{textSize=18f;setTextColor(mint);text="◉   Mundi IPTV Player"}
   panel.addView(status)
