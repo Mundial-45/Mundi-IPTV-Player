@@ -58,41 +58,36 @@ fun Main.epgPicker(id:String,back:()->Unit){
      gravity=Gravity.CENTER
      minWidth=dp(28)
     })
-    val toggle=Button(this@epgPicker).apply{
+    // Icons the size of an emoji, with a background that shows where the TV remote is.
+    fun icon(symbol:String)=TextView(this@epgPicker).apply{
+     text=symbol
+     textSize=20f
+     gravity=Gravity.CENTER
+     isClickable=true
+     isFocusable=true
+     background=android.graphics.drawable.StateListDrawable().apply{
+      val mark=android.graphics.drawable.GradientDrawable().apply{setColor(0x55FFFFFF);cornerRadius=dp(6).toFloat()}
+      addState(intArrayOf(android.R.attr.state_focused),mark)
+      addState(intArrayOf(android.R.attr.state_pressed),mark)
+     }
+    }
+    val toggle=icon(if(enabled[key]==true)"\u2611\uFE0F" else "\u2B1C").apply{
      tag="toggle"
-     text=if(enabled[key]==true)"✓" else ""
-     textSize=15f
-     isAllCaps=false
-     minWidth=0
-     minimumWidth=0
-     minHeight=0
-     minimumHeight=0
-     setPadding(0,0,0,0)
      contentDescription=label(key)
      setOnClickListener{
       enabled[key]=enabled[key]!=true
       paint(key,"toggle")
      }
     }
-    // Small fixed buttons, so the name keeps its room on a narrow phone.
-    line.addView(toggle,LinearLayout.LayoutParams(dp(36),dp(36)))
+    line.addView(toggle,LinearLayout.LayoutParams(dp(36),dp(40)))
     line.addView(TextView(this@epgPicker).apply{
      text=label(key)
      textSize=14f
      setPadding(dp(8),0,dp(8),0)
      maxLines=2
     },LinearLayout.LayoutParams(0,-2,1f))
-    fun mover(tag:String,symbol:String,delta:Int,enabledMove:Boolean,description:String)=Button(this@epgPicker).apply{
+    fun mover(tag:String,symbol:String,delta:Int,enabledMove:Boolean,description:String)=icon(symbol).apply{
      this.tag=tag
-     text=symbol
-     textSize=12f
-     isAllCaps=false
-     // The button style has its own, wider minimum.
-     minWidth=0
-     minimumWidth=0
-     setPadding(0,0,0,0)
-     minHeight=0
-     minimumHeight=0
      isEnabled=enabledMove
      isFocusable=enabledMove
      alpha=if(enabledMove)1f else 0.35f
@@ -104,8 +99,8 @@ fun Main.epgPicker(id:String,back:()->Unit){
       paint(key,tag)
      }
     }
-    line.addView(mover("up","▲",-1,index>0,moveUp),LinearLayout.LayoutParams(dp(36),dp(36)))
-    line.addView(mover("down","▼",1,index<keys.lastIndex,moveDown),LinearLayout.LayoutParams(dp(36),dp(36)))
+    line.addView(mover("up","\u2B06\uFE0F",-1,index>0,moveUp),LinearLayout.LayoutParams(dp(36),dp(40)))
+    line.addView(mover("down","\u2B07\uFE0F",1,index<keys.lastIndex,moveDown),LinearLayout.LayoutParams(dp(36),dp(40)))
     list.addView(line)
     if(key==focusKey){
      val target=line.findViewWithTag<View>(focusTag)?:toggle
