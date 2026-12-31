@@ -135,3 +135,8 @@ fun deriveGuide(link:String):String?{
  if(xml==path)return null
  return prefix+xml+uri.rawQuery?.let{"?"+it}.orEmpty()
 }
+
+// Arabic EPG publishes the two Asharq channels three hours late (Riyadh time labelled as UTC).
+// Checked on 31/12/2026 against the programme name shown on the picture.
+internal fun feedCorrection(feed:String,channel:String):Long=
+ if("iimnm/arabic-epg" in feed && (channel.startsWith("AsharqDiscovery.") || channel.startsWith("AsharqDocumentary.")))-3*3600000L else 0L

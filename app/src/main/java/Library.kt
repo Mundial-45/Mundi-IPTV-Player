@@ -302,7 +302,8 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
      val start=runCatching{millis(p.getAttributeValue(null,"start"))}.getOrNull() ?: continue
      val end=runCatching{millis(p.getAttributeValue(null,"stop"))}.getOrNull() ?: continue
      var title=""
-     if(end<=start || end+shift<cutoff)continue
+     val moved=shift+feedCorrection(link,channel)
+     if(end<=start || end+moved<cutoff)continue
      var desc=""
      var year=""
      var age=""
@@ -319,8 +320,8 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
      }
      insert.bindString(1,src)
      insert.bindString(2,channel)
-     insert.bindLong(3,start+shift)
-     insert.bindLong(4,end+shift)
+     insert.bindLong(3,start+moved)
+     insert.bindLong(4,end+moved)
      insert.bindString(5,cleanEpg(title))
      insert.bindString(6,guideDetails(cleanEpg(desc),year,age))
      insert.executeInsert()
