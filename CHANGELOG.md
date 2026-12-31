@@ -1,5 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
-- 0.1.118 · Aviso de athan en Ajustes: a la hora del rezo se detiene la reproducción hasta pulsar Cerrar.
+- 0.1.118 · Aviso de athan en Ajustes: a la hora del rezo se detiene la reproducción hasta pulsar Cerrar; sin respuesta en 1 minuto se abre Saudi Quran.
 - 0.1.117 · El diagnóstico guarda solo los 20 últimos registros.
 - 0.1.116 · En el menú del canal: «Hora de la guía» y «Fuente de la guía». El aviso del canal indica de qué fuente viene la guía.
 - 0.1.115 · La guía de Asharq Discovery y Asharq Documentary ya no va 3 horas retrasada.

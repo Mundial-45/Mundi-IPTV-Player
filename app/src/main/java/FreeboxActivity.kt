@@ -688,6 +688,8 @@ class FreeboxActivity:Activity(){
 
  override fun onStart(){
   super.onStart()
+  // Unanswered notice: leave the video so Saudi Quran can open.
+  if(Athan.openQuran){resumeAfterNotice=false;finish();return}
   if(resumeAfterNotice){resumeAfterNotice=false;player?.play()}
  }
 

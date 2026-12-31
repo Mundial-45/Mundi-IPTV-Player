@@ -111,6 +111,7 @@ class Main:Activity() {
  var player:ExoPlayer?=null
  var liveWindow:Dialog?=null
  var alternative:Dialog?=null
+ internal var quranJob:Job?=null
  var vlcPlayer:org.videolan.libvlc.MediaPlayer?=null
  var cleanAudio=false
  var current=""
@@ -1689,6 +1690,7 @@ class Main:Activity() {
  }
  override fun onStop(){
   super.onStop()
+  quranJob?.cancel()
   pictureJob?.cancel()
   wasStopped=true
   catalogGuide.close()
@@ -1705,6 +1707,10 @@ class Main:Activity() {
   playbackJob?.cancel()
   if(inArchive && !panel.isShown && !restricted())archiveUrl?.let{pausedArchive=Triple(it,archiveMark,player?.currentPosition?:0L)}
   release()
+ }
+ override fun onUserInteraction(){
+  super.onUserInteraction()
+  quranJob?.cancel()
  }
  override fun onStart(){
   super.onStart()

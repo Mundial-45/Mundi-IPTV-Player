@@ -41,6 +41,9 @@ internal class AthanPlace(val name:String,val lat:Double,val lng:Double,val zone
 internal object Athan{
  /** True while the notice is on screen: playback must stop even with background audio enabled. */
  @Volatile var showing=false
+ /** Set when nobody closed the notice: Saudi Quran is opened instead of the previous channel. */
+ @Volatile var openQuran=false
+ const val UNANSWERED_MS=60_000L
  private const val TABLES="https://raw.githubusercontent.com/Mundial-45/athan/main/habous/"
  // How long after the hour the notice still appears if the app is opened late.
  private const val LATE_MS=3*60_000L
@@ -197,6 +200,7 @@ internal object Athan{
    override fun onActivityResumed(activity:Activity){
     if(activity is AthanActivity)return
     front=activity
+    if(openQuran && activity is Main){openQuran=false;activity.playSaudiQuran()}
     handler.removeCallbacks(tick)
     handler.postDelayed(tick,1500)
    }
@@ -213,6 +217,16 @@ internal object Athan{
 }
 
 class AthanActivity:Activity(){
+ private val handler=Handler(Looper.getMainLooper())
+ private val unanswered=Runnable{Athan.openQuran=true;finish()}
+ override fun onResume(){
+  super.onResume()
+  handler.postDelayed(unanswered,Athan.UNANSWERED_MS)
+ }
+ override fun onPause(){
+  handler.removeCallbacks(unanswered)
+  super.onPause()
+ }
  override fun attachBaseContext(base:Context)=super.attachBaseContext(AppLocale.wrap(base))
  override fun onCreate(state:Bundle?){
   super.onCreate(state)
@@ -303,6 +317,45 @@ internal fun Main.athanSettings(back:()->Unit){
    }
    5->Athan.show(this,"dhuhr",System.currentTimeMillis())
    else->again()
+  }
+ }
+}
+
+internal fun isSaudiQuran(title:String):Boolean{
+ val t=title.lowercase()
+ return (listOf("saudi","ksa","السعودية").any{it in t}) && listOf("quran","coran","القرآن","القران").any{it in t}
+}
+
+/** Tries the Saudi Quran channels one after another until one plays, starting with the last that did. */
+internal fun Main.playSaudiQuran(){
+ quranJob?.cancel()
+ quranJob=scope.launch{
+  val found=withContext(Dispatchers.IO){
+   db.rows("SELECT m.id,m.title FROM media m JOIN sources s ON s.id=m.src WHERE m.movie=0 AND m.hidden=0 AND s.enabled=1 ${limitSql()} ORDER BY m.src,m.ordinal")
+    .filter{isSaudiQuran(it[1])}.map{it[0]}
+  }
+  val prefs=Athan.settings(this@playSaudiQuran)
+  val last=prefs.getString("quran",null)
+  val ids=found.sortedByDescending{it==last}.take(12)
+  if(ids.isEmpty()){
+   message(tr("No hay canal Saudi Quran en la lista|No Saudi Quran channel in the list|Aucune chaîne Saudi Quran dans la liste|لا توجد قناة القرآن السعودية في القائمة"))
+   return@launch
+  }
+  for(id in ids){
+   play(id)
+   var opened=false
+   for(second in 1..15){
+    delay(1000)
+    if(current==id)opened=true
+    // Another channel was chosen meanwhile.
+    else if(opened)return@launch
+    val dialog=alternative as? ReaderDialog
+    val playing=if(dialog!=null)dialog.playing() else player?.isPlaying==true
+    if(opened && playing && second>=3){
+     prefs.edit().putString("quran",id).apply()
+     return@launch
+    }
+   }
   }
  }
 }

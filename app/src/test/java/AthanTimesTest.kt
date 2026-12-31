@@ -16,6 +16,12 @@ class AthanTimesTest {
   check(21.4225,39.8262,3.0,2027,9,1,"ummqura",4.766283,12.347125,15.760291,18.638842,20.138842)
   check(59.91,10.75,2.0,2027,6,21,"mwl",2.345983,13.312795,18.006847,22.746731,24.193651)
  }
+ @Test fun picksOnlySaudiQuranChannels(){
+  assertEquals(true,isSaudiQuran("AR| SAUDI QURAN HD"))
+  assertEquals(true,isSaudiQuran("AR-  ISLAM- Saudi Ch. For Quran"))
+  assertEquals(false,isSaudiQuran("┃AR┃ SAUDI SUNNAH"))
+  assertEquals(false,isSaudiQuran("AR - MISR QURAN KAREEM"))
+ }
  @Test fun mosqueSheetFollowsSummerTime(){
   val sheet=java.io.File("src/main/assets/mosque_murillo.txt").readLines()
   assertEquals(365,sheet.size)
