@@ -871,6 +871,7 @@ class Main:Activity() {
      val id=current
      release()
      reviveVideoSurface(true)
+     openedAt=SystemClock.elapsedRealtime()
      play(id)
      return@launch
     }
@@ -1688,6 +1689,7 @@ class Main:Activity() {
   if(current.isNotBlank() && player==null && panel.visibility==View.GONE){
    val saved=pausedArchive
    reviveVideoSurface(true)
+   openedAt=SystemClock.elapsedRealtime()
    if(saved!=null)play(current,saved.first,resumeAt=saved.third,mark=saved.second) else play(current)
   }
  }
