@@ -56,14 +56,15 @@ fun Main.epgPicker(id:String,back:()->Unit){
      text="${index+1}."
      textSize=16f
      gravity=Gravity.CENTER
-     minWidth=dp(36)
+     minWidth=dp(28)
     })
     val toggle=Button(this@epgPicker).apply{
      tag="toggle"
-     text=if(enabled[key]==true)"[✓]" else "[ ]"
-     textSize=16f
+     text=(if(enabled[key]==true)"[✓]  " else "[  ]  ")+label(key)
+     textSize=15f
+     gravity=Gravity.CENTER_VERTICAL or Gravity.START
+     maxLines=2
      isAllCaps=false
-     minWidth=dp(52)
      minHeight=dp(48)
      contentDescription=label(key)
      setOnClickListener{
@@ -71,19 +72,17 @@ fun Main.epgPicker(id:String,back:()->Unit){
       paint(key,"toggle")
      }
     }
-    line.addView(toggle)
-    line.addView(TextView(this@epgPicker).apply{
-     text=label(key)
-     textSize=15f
-     setPadding(dp(8),0,dp(8),0)
-     maxLines=2
-    },LinearLayout.LayoutParams(0,-2,1f))
+    // The name goes inside the button: a narrow phone left no room for a label beside it.
+    line.addView(toggle,LinearLayout.LayoutParams(0,-2,1f))
     fun mover(tag:String,symbol:String,delta:Int,enabledMove:Boolean,description:String)=Button(this@epgPicker).apply{
      this.tag=tag
      text=symbol
      textSize=16f
      isAllCaps=false
-     minWidth=dp(48)
+     // The button style has its own, wider minimum.
+     minWidth=0
+     minimumWidth=0
+     setPadding(0,0,0,0)
      minHeight=dp(48)
      isEnabled=enabledMove
      isFocusable=enabledMove
@@ -96,8 +95,8 @@ fun Main.epgPicker(id:String,back:()->Unit){
       paint(key,tag)
      }
     }
-    line.addView(mover("up","▲",-1,index>0,moveUp))
-    line.addView(mover("down","▼",1,index<keys.lastIndex,moveDown))
+    line.addView(mover("up","▲",-1,index>0,moveUp),LinearLayout.LayoutParams(dp(44),-2))
+    line.addView(mover("down","▼",1,index<keys.lastIndex,moveDown),LinearLayout.LayoutParams(dp(44),-2))
     list.addView(line)
     if(key==focusKey){
      val target=line.findViewWithTag<View>(focusTag)?:toggle
