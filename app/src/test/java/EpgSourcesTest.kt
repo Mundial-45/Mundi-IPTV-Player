@@ -76,7 +76,7 @@ class EpgSourcesTest {
   assertEquals(listOf("6","auto","3","0","1","2","4","5","7","8","9"),normalizeEpgOrder("6,auto,3"))
  }
  @Test fun normalizeIgnoresUnknownAndDuplicateTokens(){
-  assertEquals(listOf("auto","6","0","1","2","3","4","5","7"),normalizeEpgOrder("foo,auto,99,auto,6,6,bar"))
+  assertEquals(listOf("auto","6","0","1","2","3","4","5","7","8","9"),normalizeEpgOrder("foo,auto,99,auto,6,6,bar"))
   assertEquals("6,3,7,auto,0,1,2,4,5,8,9",encodeEpgOrder(listOf("6","3","7","auto")))
  }
  @Test fun orderedEnabledFeedsFollowCustomPriority(){
