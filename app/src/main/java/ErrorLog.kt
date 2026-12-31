@@ -54,6 +54,6 @@ internal fun cleanLabel(text:String):String{
 
 internal fun streamKind(link:String)=when{
  hlsHint(link)->"HLS"
- tsHint(link) || link.contains("output=ts",true)->"TS"
+ tsHint(link) || link.contains("output=ts",true) || link.contains("extension=ts",true)->"TS"
  else->"otro"
 }
