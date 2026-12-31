@@ -233,6 +233,8 @@ class Main:Activity() {
  }
  override fun onCreate(state:Bundle?){
   super.onCreate(state)
+  // The volume buttons always mean media volume, also before anything is playing.
+  volumeControlStream=android.media.AudioManager.STREAM_MUSIC
   window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
   prefs.edit().remove("opt.sleep").apply()
   if(!BuildConfig.LITE && !prefs.contains("vlcDefault21")){

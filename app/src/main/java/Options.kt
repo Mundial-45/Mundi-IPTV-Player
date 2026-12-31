@@ -59,7 +59,8 @@ val heldKeys=listOf(9,10,11,12,13,2,5,6,7,8,0,1,3,4,16,17,18,19,20,21,22,14,15)
 private val keyNamesCache=LangCache{shortNames+heldKeys.map{tr("Pulsación larga|Long press|Appui long|ضغط مطول")+" · "+shortNames[it]}}
 val keyNames get()=keyNamesCache.get()
 val remoteOrder=listOf(9,10,11,12,13,5,6,7,8,14,15,16,17,18,2,0,1,19,20,21,22,3,4)+heldKeys.indices.map{shortNames.size+it}
-val remoteDefaults=listOf(1,2,5,0,0,24,18,19,9,10,2,1,10,10,15,14,25,3,13,2,1,9,0,5,21,43,19,20,5)+List(heldKeys.size-6){0}
+// VOL −, VOL + and Mute (14, 15, 18) stay with the system: they move the volume of the phone or TV.
+val remoteDefaults=listOf(1,2,5,0,0,24,18,19,9,10,2,1,10,10,0,0,25,3,0,2,1,9,0,5,21,43,19,20,5)+List(heldKeys.size-6){0}
 val sleepTimes=listOf(0,15,30,45,60,90,120,180)
 val corrections=(-24..28).map{it*30}
 val seekSteps=listOf(5,10,15,30,60,120)
