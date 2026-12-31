@@ -94,7 +94,7 @@ fun Main.mpvPlayback(id:String,attempt:Int=0){
     db.rows("""SELECT m.addr,s.agent,s.ref,m.movie,m.pos FROM media m JOIN sources s ON m.src=s.id
      WHERE m.id=? AND s.enabled=1 AND m.hidden=0 ${limitSql()}""",id).firstOrNull()?.let{r->r.take(3).map(db::open)+r.drop(3)}
    }?:run{browse();return@launch message(w[41])}
-   val uri=Uri.parse(row[0])
+   val uri=Uri.parse(if(row[3]=="0" && opt("streamFormat")==1)hlsForm(row[0]) else row[0])
    require(uri.scheme?.lowercase() in listOf("https","http","rtsp","rtmp","udp","rtp"))
    isMovie=row[3]=="1"
    val resume=if(isMovie)resumePoint(row[4].toLong()) else 0L

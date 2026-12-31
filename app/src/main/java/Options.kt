@@ -146,6 +146,7 @@ private val optionsCache=LangCache{buildList {
  addOption(2,"rememberEngine","Recordar lector por canal|Remember player per channel|Mémoriser par chaîne|تذكر مشغل القناة",toggle,1)
  if(!BuildConfig.LITE)addOption(2,"vlcQuality","Calidad VLC|VLC quality|Qualité VLC|جودة VLC",listOf(auto,tr("Velocidad|Speed|Vitesse|السرعة"),tr("Calidad|Quality|Qualité|الجودة")))
  if(!BuildConfig.LITE)addOption(2,"vlcDelay","Sincronización de audio VLC|VLC audio delay|Décalage audio VLC|تأخير صوت VLC",audioOffsets.map{"$it ms"})
+ addOption(2,"streamFormat","Formato en directo|Live format|Format en direct|صيغة البث المباشر",listOf("Original","HLS (m3u8)"))
  addOption(2,"buffer","Búfer|Buffer|Tampon|المخزن المؤقت",listOf(auto)+bufferSeconds.drop(1).map{"$it s"})
  addOption(2,"fixedReader","Priorizar lector global sobre canal y proveedor|Override channel and provider player|Priorité au lecteur global|أولوية المشغل العام",toggle,1)
  addOption(2,"listenOff","Audio con pantalla apagada · Media3|Screen-off audio · Media3|Écran éteint · Media3|صوت مع إطفاء الشاشة · Media3")

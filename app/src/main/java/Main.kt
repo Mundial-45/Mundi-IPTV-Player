@@ -951,7 +951,7 @@ class Main:Activity() {
     val nextKey=PlayerReuseKey(engine,clean,passPrefer,enabled("software"),enabled("softAudio"),true,opt("buffer"),opt("vodBuffer"),opt("step"),movieItem,enabled("listenOff"),liveItem,archive!=null)
     val reuse=canReuseLivePlayer(playerKey,nextKey,attempt,player!=null && video.player===player,player?.playerError!=null)
     val agent=info[1].ifBlank{prefs.getString("agent","").orEmpty().ifBlank{"Mundi/0.1"}}
-    val link=archive?:info[0]
+    val link=archive?:if(info[3]=="0" && opt("streamFormat")==1)hlsForm(info[0]) else info[0]
     logName=cleanLabel(info[7])
     logKind=streamKind(link)
     val delivery=if(fastZapReader(engine) && liveItem && !hlsHint(link) && link.startsWith("http",true))

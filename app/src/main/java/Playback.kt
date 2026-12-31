@@ -39,7 +39,7 @@ fun freezeProgressToken(frames:Long,positionMs:Long)=if(frames>=0)frames else po
 
 fun hlsHint(link:String):Boolean {
  val path=link.substringBefore('?').lowercase()
- return path.endsWith(".m3u8") || link.contains("output=m3u8",true) || link.contains("format=m3u8",true)
+ return path.endsWith(".m3u8") || link.contains("output=m3u8",true) || link.contains("format=m3u8",true) || link.contains("extension=m3u8",true)
 }
 
 fun tsHint(link:String):Boolean {

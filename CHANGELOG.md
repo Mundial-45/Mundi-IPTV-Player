@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.107 · Nuevo ajuste en Red y conexión, «Formato en directo»: Original o HLS (m3u8), para proveedores que lo admitan.
 - 0.1.106 · Registro de errores en Diagnóstico, sin direcciones ni claves, para copiarlo y ver de dónde viene cada fallo.
 - 0.1.105 · OttN y TiVi empiezan antes los canales HLS. TiVi recurre a un decodificador del sistema por software cuando el de hardware no puede.
 - 0.1.104 · Los botones de volumen cambian el volumen del móvil o la tele, no el interno de la app.

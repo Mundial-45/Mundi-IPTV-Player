@@ -164,7 +164,7 @@ fun Main.androidPlayback(id:String,attempt:Int=0){
     if(pos>0)pos else if(view.isPlaying)1L else 0L
    })
    if(details[2].isNotBlank())headers["Referer"]=details[2]
-   if(liveSession())view.setVideoURI(Uri.parse(details[0]),headers)
+   if(liveSession())view.setVideoURI(Uri.parse(if(details[3]=="0" && opt("streamFormat")==1)hlsForm(details[0]) else details[0]),headers)
   }catch(e:CancellationException){
    runCatching{screen?.stopPlayback()}
    if(alternative==null && player==null && !isFinishing)browse()
