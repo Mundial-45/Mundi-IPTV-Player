@@ -16,7 +16,7 @@ fun Main.channelBanner(parent:FrameLayout,id:String){
   val now=guideTime()
   val data=withContext(Dispatchers.IO){
    val row=db.rows("SELECT title,src,epg FROM media WHERE id=? AND movie=0",id).firstOrNull()?:return@withContext null
-   row[0] to db.liveSchedule(row[1],row[2],now)
+   Triple(row[0],db.liveSchedule(row[1],row[2],now),db.guideNote(row[1],row[2]))
   }?:return@launch
   if(current!=id || !parent.isShown || liveWindow?.isShowing==true || (alternative as? ReaderDialog)?.toolbarVisible?.invoke()==true)return@launch
   val shift=corrections[opt("shift")]*60000L
@@ -73,6 +73,7 @@ fun Main.channelBanner(parent:FrameLayout,id:String){
    },-1,dp(8))
   }
   if(style !in listOf(1,3,4))data.second.next.firstOrNull()?.let{sheet.addView(line(event(it),14,0xffc7d7ec.toInt()))}
+  if(style!=3 && currentShow!=null && data.third.isNotEmpty())sheet.addView(line(data.third,10,0xff8fa3bf.toInt()).apply{gravity=Gravity.END},-1,-2)
   if(style==5){
    sheet.setBackgroundColor(0xe7081321.toInt())
    header.setBackgroundColor(0xff183655.toInt())

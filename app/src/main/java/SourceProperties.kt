@@ -72,6 +72,7 @@ fun Main.sourceActions(id:String){
        db.exec("DELETE FROM guide WHERE src=?",id)
        db.exec("DELETE FROM marks WHERE src=?",id)
        db.exec("DELETE FROM alerts WHERE src=?",id)
+       for(table in listOf("epgshift","epgpick","guidefrom"))db.exec("DELETE FROM $table WHERE src=?",id)
        db.exec("DELETE FROM sources WHERE id=?",id)
        sql.setTransactionSuccessful()
       }finally{sql.endTransaction()}

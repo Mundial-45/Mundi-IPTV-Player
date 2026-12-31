@@ -15,7 +15,7 @@ import javax.crypto.spec.SecretKeySpec
 import java.security.SecureRandom
 import org.xmlpull.v1.XmlPullParser
 
-class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,12),java.io.Closeable {
+class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,13),java.io.Closeable {
  private val prefs by lazy{ctx.getSharedPreferences("ui"+profile,0)}
  private val lockTable="CREATE TABLE locks(kind TEXT,value TEXT,PRIMARY KEY(kind,value))"
  override fun onCreate(db:SQLiteDatabase) {
@@ -30,6 +30,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
   db.execSQL("CREATE INDEX programs ON guide(src,epg,finish)")
   addFeeds(db)
   addEpgOrder(db)
+  createGuideTuning(db)
   createMarks(db)
  }
  private fun addFeeds(db:SQLiteDatabase){
@@ -49,6 +50,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
  }
  private fun indexQuality(db:SQLiteDatabase)=db.execSQL("CREATE INDEX IF NOT EXISTS quality ON media(src,title COLLATE NOCASE)")
  override fun onUpgrade(db:SQLiteDatabase,old:Int,new:Int){
+  if(old<13)createGuideTuning(db)
   if(old<12)addEpgOrder(db)
   if(old<11)addFeeds(db)
   if(old<10)createMarks(db)
@@ -226,6 +228,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    val progressive=rows("SELECT 1 FROM guide WHERE src=? LIMIT 1",src).isEmpty()
    val insert=db.compileStatement("INSERT INTO guide VALUES(?,?,?,?,?,?)")
    exec("DELETE FROM guide WHERE src=?",src)
+   exec("DELETE FROM guidefrom WHERE src=?",src)
    exec("UPDATE media SET guideLogo=NULL WHERE src=?",src)
    var filled=hashSetOf<String>()
    val loadedChannelIds=hashSetOf<String>()
@@ -243,25 +246,32 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
     filled=rows("SELECT id FROM media WHERE src=? AND movie=0 AND epg<>'' AND EXISTS(SELECT 1 FROM guide g WHERE g.src=media.src AND g.epg=media.epg)",src)
      .map{it[0]}.toHashSet()
    }
+   val picks=guidePicks(src,jobs.map{it.key}.toSet())
    for((position,job) in jobs.withIndex()){
    // Cascade: the next guide is downloaded only while some channel it could cover has none.
    val missing=rows("SELECT id,title,genre,epg FROM media WHERE src=? AND movie=0 AND hidden=0 AND instr(title,'$CHANNEL_SEPARATOR')=0",src)
     .filter{it[0] !in filled}.map{detectChannelCountry(it[1],it[2],it[3])}
-   if(job.url!=url && !feedNeeded(job.country,missing))continue
+   val pinned=picks.filterValues{it==job.key}.keys
+   if(job.url!=url && pinned.isEmpty() && !feedNeeded(job.country,missing))continue
    attempted++
    val link=job.url
    var stored:java.io.File?=null
    val base=rows("SELECT coalesce(max(rowid),0) FROM guide").single()[0].toLong()
    val icons=mutableMapOf<String,String>()
-   val live=liveChannels()
+   val live=feedChannels(liveChannels(),picks,job.key)
    val xmltv=mutableListOf<XmltvGuideChannel>()
    val country=job.country
-   val filledKeys=filledEpgKeys(live,filled,originalEpg)
+   val filledKeys=filledEpgKeys(live,filled-pinned,originalEpg)
    var links=emptyList<EpgLink>()
    var allowed=guideAllowedIds(live,links,xmltv)
    var resolved=false
    fun resolve(){
-    links=linkEpgChannels(live,xmltv,country,filled)
+    links=linkEpgChannels(live,xmltv,country,filled-pinned)
+    // The chosen guide replaces whatever another one stored under the same id.
+    for(link in links.filter{it.mediaId in pinned}){
+     exec("DELETE FROM guide WHERE src=? AND epg=?",src,link.xmltvId)
+     loadedChannelIds.remove(epgChannelKey(link.xmltvId))
+    }
     allowed=guideAllowedIds(live,links,xmltv)
     resolved=true
    }
@@ -333,6 +343,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    for(item in links)if(item.overwrite)exec("UPDATE media SET epg=? WHERE id=? AND coalesce(customEpg,0)=0",item.xmltvId,item.mediaId)
    for((key,icon) in icons)if(icon.isNotBlank() && key !in winningIcons)winningIcons[key]=icon
    applyGuideIcons(icons)
+   for(id in insertedThisFeed)exec("INSERT OR REPLACE INTO guidefrom VALUES(?,?,?)",src,id,job.key)
    rememberLoadedChannels(loadedChannelIds,insertedThisFeed)
    markFilled()
    rememberFilledEpgKeys(loadedChannelIds,liveChannels(),filled,originalEpg)
@@ -356,6 +367,7 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
    if(jobs.size>1)exec("DELETE FROM guide WHERE src=? AND rowid NOT IN (SELECT min(rowid) FROM guide WHERE src=? GROUP BY epg,beginAt,finish)",src,src)
    exec("DELETE FROM marks WHERE src=? AND stamp<?",src,System.currentTimeMillis()-90L*86400000L)
    shareGuide(src)
+   applyGuideShifts(src)
    applyGuideIcons(winningIcons)
    db.setTransactionSuccessful()
   } finally {db.endTransaction()}

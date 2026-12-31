@@ -561,8 +561,10 @@ class Main:Activity() {
  }
  fun context(row:Row){
   val id=row[0]
-  menu(row[1],listOf("★ "+w[2],w[7],w[15],if(mode==17)w[9]+" ↩" else w[16],w[37],w[49]+" XMLTV",numberTitle,categoryTitle,numberTitle+" ↺",lockChannel,lockGenre,androidLabel,vlcLabel,engineTitle)){
+  menu(row[1],listOf("★ "+w[2],w[7],w[15],if(mode==17)w[9]+" ↩" else w[16],w[37],w[49]+" XMLTV",numberTitle,categoryTitle,numberTitle+" ↺",lockChannel,lockGenre,androidLabel,vlcLabel,engineTitle,guideTimeTitle,guideSourceTitle)){
    when(it){
+    14->chooseGuideShift(id)
+    15->chooseGuideSource(id)
     0->work{db.exec("UPDATE media SET fav=1-fav WHERE id=?",id)}
     1->guide(row)
     11->androidPlayback(id)
