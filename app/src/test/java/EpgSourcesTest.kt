@@ -18,7 +18,7 @@ class EpgSourcesTest {
   assertEquals(listOf("https://raw.githubusercontent.com/davidmuma/EPG_dobleM/master/guiatv.xml.gz"),selectedFeeds(1 shl 6))
   assertEquals(listOf("https://xmltvfr.fr/xmltv/xmltv_fr.xml.gz"),selectedFeeds(1 shl 7))
   assertEquals(8,selectedFeeds(255).distinct().size)
-  assertEquals(guideFeeds.map{it.second},selectedFeeds(255))
+  assertEquals(guideFeeds.map{it.second},selectedFeeds(1023))
  }
  @Test fun countries(){
   assertEquals("fr",feedCountry("https://free-epg.de/api/epg/fr.xml.gz"))
@@ -29,7 +29,9 @@ class EpgSourcesTest {
   assertEquals("fr",feedCountry("https://www.open-epg.com/files/france.xml.gz"))
   assertEquals("es",feedCountry("https://raw.githubusercontent.com/davidmuma/EPG_dobleM/master/guiatv.xml.gz"))
   assertEquals("fr",feedCountry("https://xmltvfr.fr/xmltv/xmltv_fr.xml.gz"))
-  assertEquals(8,guideFeeds.size)
+  assertEquals(10,guideFeeds.size)
+  assertEquals("AR · Arabic EPG",guideFeeds[8].first)
+  assertEquals("AR · Amwaj",guideFeeds[9].first)
   assertEquals("FR · Free EPG",guideFeeds[0].first)
   assertEquals("ES · Free EPG",guideFeeds[1].first)
   assertEquals("FR · EPGShare01",guideFeeds[2].first)
@@ -69,9 +71,9 @@ class EpgSourcesTest {
   assertEquals(expected,defaultEpgOrder())
  }
  @Test fun normalizeCustomOrderMovesAutoAndAppendsMissingFeeds(){
-  assertEquals(listOf("6","3","7","auto","0","1","2","4","5"),normalizeEpgOrder("6,3,7,auto"))
-  assertEquals(listOf("auto","6","3","0","1","2","4","5","7"),normalizeEpgOrder("auto,6,3"))
-  assertEquals(listOf("6","auto","3","0","1","2","4","5","7"),normalizeEpgOrder("6,auto,3"))
+  assertEquals(listOf("6","3","7","auto","0","1","2","4","5","8","9"),normalizeEpgOrder("6,3,7,auto"))
+  assertEquals(listOf("auto","6","3","0","1","2","4","5","7","8","9"),normalizeEpgOrder("auto,6,3"))
+  assertEquals(listOf("6","auto","3","0","1","2","4","5","7","8","9"),normalizeEpgOrder("6,auto,3"))
  }
  @Test fun normalizeIgnoresUnknownAndDuplicateTokens(){
   assertEquals(listOf("auto","6","0","1","2","3","4","5","7"),normalizeEpgOrder("foo,auto,99,auto,6,6,bar"))
