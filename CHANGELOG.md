@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.99 · Logotipos nuevos para recitadores de Corán, anacheed y azkar.
 - 0.1.98 · Más logotipos propios, nombres enlazados con la colección y logotipos equivocados corregidos.
 - 0.1.97 · Logotipos propios para 47 canales de Corán con nombre de recitador.
 - 0.1.96 · Descargar la lista de canales en M3U, con o sin enlaces, para revisar logotipos.
