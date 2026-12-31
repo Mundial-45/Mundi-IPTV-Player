@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.109 · Al volver a la app se crea de nuevo la pantalla de vídeo, para que no quede en negro con el audio sonando.
 - 0.1.108 · Corregido el cierre de la app después de actualizar y al saltar un aviso o una sintonización programada. Si un canal suena sin imagen (lectores Media3), la app lo detecta, recupera el vídeo y lo anota en el registro.
 - 0.1.107 · Nuevo ajuste en Red y conexión, «Formato en directo»: Original o HLS (m3u8), para proveedores que lo admitan.
 - 0.1.106 · Registro de errores en Diagnóstico, sin direcciones ni claves, para copiarlo y ver de dónde viene cada fallo.

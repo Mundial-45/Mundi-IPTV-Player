@@ -51,6 +51,7 @@ class Main:Activity() {
  private var pictureId=""
  private var playingLive=false
  private var justReturned=false
+ private var wasStopped=false
  lateinit var clockView:TextClock
  internal lateinit var levelNotice:LevelNotice
  var volumePercent=100
@@ -240,19 +241,9 @@ class Main:Activity() {
  override fun attachBaseContext(newBase:Context){
   super.attachBaseContext(AppLocale.wrap(newBase))
  }
- override fun onCreate(state:Bundle?){
-  super.onCreate(state)
-  ErrorLog.init(this)
-  // The volume buttons always mean media volume, also before anything is playing.
-  volumeControlStream=android.media.AudioManager.STREAM_MUSIC
-  window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-  prefs.edit().remove("opt.sleep").apply()
-  if(!BuildConfig.LITE && !prefs.contains("vlcDefault21")){
-   prefs.edit().putBoolean("vlcDefault21",true).putInt("opt.engine",2).apply()
-  }
-  mode=listOf(0,1,2,3,42)[opt("start")]
-  val root=FrameLayout(this)
-  video=layoutInflater.inflate(R.layout.live_player,null) as PlayerView
+ @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+ private fun newVideoView():PlayerView{
+  val video=layoutInflater.inflate(R.layout.live_player,null) as PlayerView
   video.setKeepContentOnPlayerReset(false)
   video.setShutterBackgroundColor(Color.BLACK)
   // Cover the SurfaceView before the channel list closes, even during the DB lookup.
@@ -271,6 +262,40 @@ class Main:Activity() {
   video.blockDpadFocus()
   video.setOnLongClickListener{if(isLive())controls() else wheel();true}
   video.setOnClickListener{if(isLive() && panel.visibility==View.GONE)livePanel()}
+  return video
+ }
+ // After the background, the old screen can stay black although frames are still sent to it.
+ // A new one is the same fresh start the app gets when it is opened.
+ @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+ private fun renewVideoView(){
+  val old=video
+  val parent=old.parent as? ViewGroup?:return
+  val at=parent.indexOfChild(old)
+  val params=old.layoutParams
+  val shape=old.resizeMode
+  val focused=old.hasFocus()
+  old.player=null
+  parent.removeViewAt(at)
+  video=newVideoView()
+  video.resizeMode=shape
+  parent.addView(video,at,params)
+  videoAppearance()
+  overlay()
+  if(focused)video.requestFocus()
+ }
+ override fun onCreate(state:Bundle?){
+  super.onCreate(state)
+  ErrorLog.init(this)
+  // The volume buttons always mean media volume, also before anything is playing.
+  volumeControlStream=android.media.AudioManager.STREAM_MUSIC
+  window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+  prefs.edit().remove("opt.sleep").apply()
+  if(!BuildConfig.LITE && !prefs.contains("vlcDefault21")){
+   prefs.edit().putBoolean("vlcDefault21",true).putInt("opt.engine",2).apply()
+  }
+  mode=listOf(0,1,2,3,42)[opt("start")]
+  val root=FrameLayout(this)
+  video=newVideoView()
   root.setBackgroundColor(Color.BLACK)
   root.addView(video)
   panel=box()
@@ -1663,6 +1688,7 @@ class Main:Activity() {
  override fun onStop(){
   super.onStop()
   pictureJob?.cancel()
+  wasStopped=true
   catalogGuide.close()
   previewJob?.cancel()
   if(systemPlayback.keepAudio()){
@@ -1684,6 +1710,7 @@ class Main:Activity() {
   if(::tabs.isInitialized)refreshFreeboxTabs()
   // Back from the background the old video output can stay black while the sound plays.
   if(current.isNotBlank())justReturned=true
+  if(wasStopped){wasStopped=false;renewVideoView()}
   if(listening){listening=false;configurePlayer();player?.let{rebindVideoSurface(it);watchPicture()}}
   updateGuide()
   if(current.isNotBlank() && player==null && panel.visibility==View.GONE){
