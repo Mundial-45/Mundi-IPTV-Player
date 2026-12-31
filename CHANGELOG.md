@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.101 · 127 logos nuevos (árabes, Marruecos, noticias y Francia) con fondos de tono medio para la interfaz oscura.
 - 0.1.100 · Logotipos para canales y programas islámicos, con fondos adaptados para que se vean bien.
 - 0.1.99 · Logotipos nuevos para recitadores de Corán, anacheed y azkar.
 - 0.1.98 · Más logotipos propios, nombres enlazados con la colección y logotipos equivocados corregidos.
