@@ -20,6 +20,7 @@ class MundiApplication:Application(){
   // The VPN engine lives in :vpn. A native abort there must not take the UI with it.
   if(Ikev2Guard.isVpnProcess()){
    runCatching{ErrorLog.init(this)}
+   runCatching{Ikev2Diag.installVpnCrashHandler(this)}
    updateCleanup.complete(Unit)
    return
   }

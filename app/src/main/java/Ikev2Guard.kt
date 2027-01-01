@@ -2,20 +2,25 @@ package com.mundi.iptvplayer
 
 import android.app.ActivityManager
 import android.app.Application
+import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
 import java.io.File
 
-/** Pure crash-loop decision. A leftover start flag or a recent crash turns IKEv2 off. */
+/** Pure crash-loop decision. Auth or network errors do not turn IKEv2 off. */
 internal data class Ikev2GuardInput(
  val modeIkev2:Boolean,
  val startPending:Boolean,
  val lastCrashFresh:Boolean,
- val lastExitCrashed:Boolean
+ val lastExitCrashed:Boolean,
+ val vpnProcessAlive:Boolean=false
 )
 
 internal fun shouldDisableIkev2(input:Ikev2GuardInput)=
- input.modeIkev2 && (input.startPending || input.lastCrashFresh || input.lastExitCrashed)
+ shouldDisableIkev2AfterCrash(input.modeIkev2,input.lastCrashFresh || input.lastExitCrashed)
+
+internal fun shouldDisableIkev2AfterCrash(modeIkev2:Boolean,vpnCrashed:Boolean)=
+ modeIkev2 && vpnCrashed
 
 internal object Ikev2Guard{
  const val NOTICE_KEY="recover"
@@ -23,8 +28,13 @@ internal object Ikev2Guard{
  private const val HANDLED="ikev2-crash-handled"
 
  fun isVpnProcess():Boolean{
-  val name=if(Build.VERSION.SDK_INT>=28)Application.getProcessName() else ""
+  val name=processName()
   return name.endsWith(":vpn")
+ }
+
+ fun processName():String{
+  if(Build.VERSION.SDK_INT>=28)return Application.getProcessName()
+  return runCatching{File("/proc/self/cmdline").readText().trim('\u0000',' ','\n')}.getOrDefault("")
  }
 
  fun startFlag(context:Context)=File(context.applicationContext.noBackupFilesDir,START_FLAG)
@@ -32,22 +42,25 @@ internal object Ikev2Guard{
  fun clearStarting(context:Context){runCatching{startFlag(context).delete()}}
  fun startPending(context:Context)=startFlag(context).isFile
 
- /** Called in the UI process before any IKEv2 start. Turns a crash loop into Sin VPN. */
+ fun vpnProcessAlive(context:Context):Boolean{
+  return runCatching{
+   val am=context.getSystemService(ActivityManager::class.java)
+   am.runningAppProcesses?.any{it.processName.endsWith(":vpn")}==true
+  }.getOrDefault(false)
+ }
+
+ /** Called in the UI process before any IKEv2 start. Turns a real :vpn crash into Sin VPN. */
  fun recover(context:Context){
   runCatching{
    val app=context.applicationContext
    ErrorLog.init(app)
-   val crash=app.noBackupFilesDir.resolve("last-crash.txt")
    val handled=handledStamp(app)
-   val crashFresh=crash.isFile && crash.lastModified()>handled && System.currentTimeMillis()-crash.lastModified()<2L*24*60*60*1000
-   val exitCrash=recentCrashExit(app,handled)
-   val input=Ikev2GuardInput(
-    modeIkev2=Ikev2Store.mode(app)==Ikev2Store.MODE_IKEV2,
-    startPending=startPending(app),
-    lastCrashFresh=crashFresh,
-    lastExitCrashed=exitCrash
-   )
-   if(!shouldDisableIkev2(input))return
+   val crashFresh=vpnJavaCrashFresh(app,handled) || uiCrashDuringVpn(app,handled)
+   val exitCrash=recentVpnCrashExit(app,handled)
+   val pending=startPending(app)
+   val alive=vpnProcessAlive(app)
+   val crashed=crashFresh || exitCrash || (pending && !alive && startAgeMs(app)>8_000L && !recentEngineAlive(app))
+   if(!shouldDisableIkev2AfterCrash(Ikev2Store.mode(app)==Ikev2Store.MODE_IKEV2,crashed))return
    disable(app,"crash")
   }.onFailure{ErrorLog.add("VPN","recover",ErrorLog.cause(it))}
  }
@@ -70,12 +83,40 @@ internal object Ikev2Guard{
  private fun handledStamp(context:Context)=handledFile(context).takeIf{it.isFile}?.readText()?.toLongOrNull() ?: 0L
  private fun markHandled(context:Context){runCatching{handledFile(context).writeText(System.currentTimeMillis().toString())}}
 
- private fun recentCrashExit(context:Context,handled:Long):Boolean{
+ private fun startAgeMs(context:Context):Long{
+  val stamp=startFlag(context).takeIf{it.isFile}?.readText()?.toLongOrNull() ?: return Long.MAX_VALUE
+  return System.currentTimeMillis()-stamp
+ }
+
+ private fun vpnJavaCrashFresh(context:Context,handled:Long):Boolean{
+  val crash=File(context.noBackupFilesDir,VPN_JAVA_CRASH)
+  return crash.isFile && crash.lastModified()>handled && System.currentTimeMillis()-crash.lastModified()<2L*24*60*60*1000
+ }
+
+ private fun uiCrashDuringVpn(context:Context,handled:Long):Boolean{
+  val crash=context.noBackupFilesDir.resolve("last-crash.txt")
+  if(!crash.isFile || crash.lastModified()<=handled)return false
+  if(System.currentTimeMillis()-crash.lastModified()>=2L*24*60*60*1000)return false
+  val text=runCatching{crash.readText()}.getOrDefault("")
+  return text.contains("CharonVpnService") || text.contains("strongswan") || startPending(context)
+ }
+
+ private fun recentEngineAlive(context:Context):Boolean{
+  val status=File(context.noBackupFilesDir,VPN_STATUS_FILE)
+  return status.isFile && System.currentTimeMillis()-status.lastModified()<20_000L
+ }
+
+ private fun recentVpnCrashExit(context:Context,handled:Long):Boolean{
   if(Build.VERSION.SDK_INT<30)return false
   return runCatching{
-   val exits=context.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(context.packageName,0,12)
+   val exits=context.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(context.packageName,0,16)
    exits.any{exit->
-    exit.timestamp>handled && exit.reason in 4..6 && (exit.processName==context.packageName || exit.processName.endsWith(":vpn"))
+    exit.timestamp>handled && exit.processName.endsWith(":vpn") && exit.reason in setOf(
+     ApplicationExitInfo.REASON_CRASH,
+     ApplicationExitInfo.REASON_CRASH_NATIVE,
+     ApplicationExitInfo.REASON_ANR,
+     ApplicationExitInfo.REASON_SIGNALED
+    )
    }
   }.getOrDefault(false)
  }

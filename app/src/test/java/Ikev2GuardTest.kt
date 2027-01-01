@@ -5,12 +5,14 @@ import org.junit.Test
 import java.io.File
 
 class Ikev2GuardTest {
- @Test fun crashOrPendingStartTurnsIkev2Off(){
-  assertTrue(shouldDisableIkev2(Ikev2GuardInput(true,true,false,false)))
+ @Test fun crashTurnsIkev2OffButAuthFailureDoesNot(){
   assertTrue(shouldDisableIkev2(Ikev2GuardInput(true,false,true,false)))
   assertTrue(shouldDisableIkev2(Ikev2GuardInput(true,false,false,true)))
+  assertFalse(shouldDisableIkev2(Ikev2GuardInput(true,true,false,false)))
   assertFalse(shouldDisableIkev2(Ikev2GuardInput(true,false,false,false)))
   assertFalse(shouldDisableIkev2(Ikev2GuardInput(false,true,true,true)))
+  assertTrue(shouldDisableIkev2AfterCrash(true,true))
+  assertFalse(shouldDisableIkev2AfterCrash(true,false))
  }
 
  @Test fun uiProcessNeverLoadsTheVpnServiceClass(){
@@ -18,6 +20,16 @@ class Ikev2GuardTest {
   assertFalse(source.contains("CharonVpnService::class"))
   assertFalse(source.contains("import org.strongswan.android.logic.CharonVpnService"))
   assertTrue(source.contains("setClassName"))
+ }
+
+ @Test fun builderAdapterDoesNotTouchContextInItsConstructor(){
+  val service=read("org/strongswan/android/logic/CharonVpnService.java")
+  assertFalse(service.contains("public BuilderAdapter(){reset();}"))
+  assertTrue(service.contains("builder=new BuilderAdapter()"))
+  assertTrue(service.contains("onCreate()"))
+  assertFalse(service.contains("private final BuilderAdapter builder=new BuilderAdapter()"))
+  val adapter=service.substringAfter("public class BuilderAdapter")
+  assertFalse(adapter.contains("public BuilderAdapter()"))
  }
 
  @Test fun javaGlueKeepsEveryJniMethodStrongSwanLooksUp(){

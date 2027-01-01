@@ -1,5 +1,9 @@
 # Plan de implementación
 
+## 0.1.126 · IKEv2 sin cierre del proceso :vpn
+
+El cierre de `:vpn` al elegir IKEv2 era un `NullPointerException` de Java: `CharonVpnService` construía `BuilderAdapter` en un inicializador de campo y llamaba a `getPackageName()`, `new Intent(service, Main)` y `PendingIntent.getActivity()` antes de `attachBaseContext()`. El servicio nace con contexto nulo; el proceso `:vpn` moría, la interfaz seguía abierta y el guarda devolvía Sin VPN. El adaptador se crea ahora en `onCreate()`, como el frontend de strongSwan 6.2.0. El registro de charon va a `noBackupFilesDir`. El estado exige CHILD_SA arriba y una red `TRANSPORT_VPN` de esta aplicación. Un fallo de autenticación o de red no apaga IKEv2. Tras un cierre real, el aviso abre Diagnóstico VPN. 241 pruebas JVM en Full y en Lite, sin fallos. `check_native_packaging.py` correcto. APK universal sin firmar 86139181 bytes; Lite 22731357 bytes. Sin emulador en este entorno (no hay `/dev/kvm`).
+
 ## 0.1.125 · IKEv2 sin cierre en bucle
 
 El servicio Charon pasa al proceso `:vpn`, así un fallo nativo no tumba la interfaz. Al abrir, si el arranque anterior de IKEv2 no terminó o el proceso cayó, el modo vuelve a Sin VPN y se conservan cuenta, servidores, favoritos y listas. JNI de strongSwan 6.2.0 coincide con las clases Java presentes; VpnStateService, VpnProfile y Constants no los busca libandroidbridge sin BYOD. Las `.so` no piden `libcrypto`/`libssl` y están alineadas a 16 KB. 236 pruebas JVM en Full y en Lite, sin fallos. `check_native_packaging.py` correcto. APK universal sin firmar 86131345 bytes; Lite 22723245 bytes. Sin prueba en emulador ni en teléfono.

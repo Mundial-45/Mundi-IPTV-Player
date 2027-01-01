@@ -2,6 +2,11 @@
  * JNI host for strongSwan libandroidbridge. The native library looks up this
  * class, BuilderAdapter, SimpleFetcher, NetworkManager and Scheduler by name.
  * GPLv2 or later (strongSwan), used here under Mundi's GPLv3.
+ *
+ * Service field initializers run before attachBaseContext(). Context calls
+ * such as getPackageName() or PendingIntent.getActivity() must wait until
+ * onCreate(), matching upstream CharonVpnService which only builds the
+ * VpnService.Builder after the service is attached.
  */
 package org.strongswan.android.logic;
 
@@ -16,10 +21,12 @@ import android.os.Build;
 import android.os.ParcelFileDescriptor;
 
 import com.mundi.iptvplayer.ErrorLog;
+import com.mundi.iptvplayer.Ikev2Diag;
 import com.mundi.iptvplayer.Ikev2Guard;
 import com.mundi.iptvplayer.Ikev2Vpn;
 import com.mundi.iptvplayer.Main;
 
+import java.io.File;
 import java.security.KeyStore;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
@@ -42,9 +49,10 @@ public class CharonVpnService extends VpnService implements Runnable
 
  private static volatile CharonVpnService running;
  private static volatile boolean nativesLoaded;
- private final BuilderAdapter builder=new BuilderAdapter();
+ private BuilderAdapter builder;
  private Thread worker;
  private volatile boolean stop;
+ private volatile boolean charonUp;
  private String server="";
  private String remote="";
  private String user="";
@@ -68,9 +76,17 @@ public class CharonVpnService extends VpnService implements Runnable
 
  public static boolean isRunning(){return running!=null;}
 
+ @Override public void onCreate(){
+  super.onCreate();
+  builder=new BuilderAdapter();
+  Ikev2Diag.INSTANCE.installVpnCrashHandler(this);
+ }
+
  @Override public int onStartCommand(Intent intent,int flags,int startId){
   try{
    ErrorLog.INSTANCE.init(this);
+   Ikev2Diag.INSTANCE.installVpnCrashHandler(this);
+   if(builder==null)builder=new BuilderAdapter();
    if(intent==null){stopSelf();return START_NOT_STICKY;}
    server=intent.getStringExtra(EXTRA_SERVER);
    remote=intent.getStringExtra(EXTRA_REMOTE);
@@ -101,30 +117,35 @@ public class CharonVpnService extends VpnService implements Runnable
   stop=true;
   Thread t=worker;
   if(t!=null)t.interrupt();
-  try{if(t!=null)t.join(4000);}catch(InterruptedException ignored){}
+  try{if(t!=null)t.join(8000);}catch(InterruptedException ignored){}
   worker=null;
   if(running==this)running=null;
+  Ikev2Diag.INSTANCE.writeStatus(this,STATE_CHILD_SA_DOWN);
   broadcast(Ikev2Vpn.ACTION_DOWN,0);
   super.onDestroy();
  }
 
  @Override public void onRevoke(){
+  Ikev2Diag.INSTANCE.writeStatus(this,STATE_CHILD_SA_DOWN);
   broadcast(Ikev2Vpn.ACTION_REVOKED,0);
   stopSelf();
  }
 
  @Override public void run(){
   SimpleFetcher.enable();
+  File logDir=getNoBackupFilesDir();
+  File logFile=new File(logDir,"charon.log");
+  if(logFile.isFile() && logFile.length()>512*1024)logFile.delete();
   try{
-   if(!initializeCharon(builder,getFilesDir()+"/charon.log",getFilesDir().getAbsolutePath(),false,false)){
+   if(!initializeCharon(builder,logFile.getAbsolutePath(),logDir.getAbsolutePath(),false,false)){
     fail("init");
     updateStatus(STATE_GENERIC_ERROR);
     return;
    }
+   charonUp=true;
    broadcast(Ikev2Vpn.ACTION_READY,0);
    Ikev2Guard.INSTANCE.clearStarting(this);
-   String config=settings();
-   initiate(config);
+   initiate(settings());
    while(!stop && !Thread.currentThread().isInterrupted()){
     try{Thread.sleep(1000);}catch(InterruptedException e){break;}
    }
@@ -133,24 +154,29 @@ public class CharonVpnService extends VpnService implements Runnable
    updateStatus(STATE_GENERIC_ERROR);
   }finally{
    SimpleFetcher.disable();
-   try{deinitializeCharon();}catch(Throwable ignored){}
-   builder.close();
+   if(charonUp){
+    try{deinitializeCharon();}catch(Throwable ignored){}
+    charonUp=false;
+   }
+   if(builder!=null)builder.close();
+   pass="";
   }
  }
 
  private String settings(){
   return "global {\n"
-   +" language=en\n"
-   +" mtu=1400\n"
-   +" nat_keepalive=20\n"
+   +" language = en\n"
+   +" mtu = 1400\n"
+   +" nat_keepalive = 20\n"
    +"}\n"
    +"connection {\n"
-   +" type=ikev2-eap\n"
-   +" server=\""+escape(server)+"\"\n"
-   +" port=500\n"
-   +" username=\""+escape(user)+"\"\n"
-   +" password=\""+escape(pass)+"\"\n"
-   +" remote_id=\""+escape(remote)+"\"\n"
+   +" type = ikev2-eap\n"
+   +" server = \""+escape(server)+"\"\n"
+   +" port = 500\n"
+   +" username = \""+escape(user)+"\"\n"
+   +" password = \""+escape(pass)+"\"\n"
+   +" local_id = \""+escape(user)+"\"\n"
+   +" remote_id = \""+escape(remote)+"\"\n"
    +"}\n";
  }
 
@@ -159,7 +185,10 @@ public class CharonVpnService extends VpnService implements Runnable
  }
 
  /** Called from native code. */
- public void updateStatus(int status){broadcast(Ikev2Vpn.ACTION_STATUS,status);}
+ public void updateStatus(int status){
+  Ikev2Diag.INSTANCE.writeStatus(this,status);
+  broadcast(Ikev2Vpn.ACTION_STATUS,status);
+ }
  public void updateImcState(int value){}
  public void addRemediationInstruction(String xml){}
 
@@ -171,13 +200,16 @@ public class CharonVpnService extends VpnService implements Runnable
    Enumeration<String> aliases=store.aliases();
    while(aliases.hasMoreElements()){
     java.security.cert.Certificate cert=store.getCertificate(aliases.nextElement());
-    if(cert instanceof X509Certificate)certs.add(cert.getEncoded());
+    if(cert instanceof X509Certificate){
+     byte[] encoded=cert.getEncoded();
+     if(encoded!=null)certs.add(encoded);
+    }
    }
   }catch(Exception ignored){}
   return certs.toArray(new byte[certs.size()][]);
  }
 
- private byte[][] getUserCertificate(){return null;}
+ private byte[][] getUserCertificate(){return new byte[0][];}
  private java.security.PrivateKey getUserKey(){return null;}
 
  public native boolean initializeCharon(BuilderAdapter builder,String logfile,String appdir,boolean byod,boolean ipv6);
@@ -191,8 +223,6 @@ public class CharonVpnService extends VpnService implements Runnable
   private final ArrayList<String> dns=new ArrayList<>();
   private final ArrayList<String[]> routes=new ArrayList<>();
   private int mtu=1400;
-
-  public BuilderAdapter(){reset();}
 
   private void reset(){
    current=new Builder();
@@ -215,7 +245,11 @@ public class CharonVpnService extends VpnService implements Runnable
    return true;
   }
   public synchronized boolean addSearchDomain(String domain){
-   try{current.addSearchDomain(domain);return true;}catch(Exception e){return false;}
+   try{
+    if(current==null)reset();
+    current.addSearchDomain(domain);
+    return true;
+   }catch(Exception e){return false;}
   }
   public synchronized boolean setMtu(int value){mtu=value;return true;}
 
@@ -278,11 +312,13 @@ public class CharonVpnService extends VpnService implements Runnable
 
  private void fail(Throwable error){
   try{ErrorLog.INSTANCE.add("VPN","ikev2",ErrorLog.INSTANCE.cause(error));}catch(Throwable ignored){}
+  Ikev2Diag.INSTANCE.writeStatus(this,STATE_GENERIC_ERROR);
   broadcast(Ikev2Vpn.ACTION_STATUS,STATE_GENERIC_ERROR);
  }
 
  private void fail(String reason){
   try{ErrorLog.INSTANCE.add("VPN","ikev2",reason);}catch(Throwable ignored){}
+  Ikev2Diag.INSTANCE.writeStatus(this,STATE_GENERIC_ERROR);
   broadcast(Ikev2Vpn.ACTION_STATUS,STATE_GENERIC_ERROR);
  }
 }

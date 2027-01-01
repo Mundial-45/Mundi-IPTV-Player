@@ -1,5 +1,9 @@
 # Guía de ajustes de Mundi IPTV Player
 
+## VPN en 0.1.126
+
+En **Ajustes → Red y conexión → VPN → Diagnóstico VPN** se ve si el túnel está realmente conectado, el servidor, la IP fijada, la IP de salida, el último estado de charon, el final del registro y el último cierre del proceso VPN. **Copiar** deja el informe en el portapapeles, sin la contraseña. Un error de usuario, de red o de certificado no cambia el modo. Si el proceso VPN se cierra, el modo vuelve a Sin VPN y el aviso abre ese diagnóstico.
+
 ## VPN en 0.1.125
 
 Si IKEv2 no llega a arrancar o la aplicación se cierra, al abrir de nuevo el modo pasa a **Sin VPN**. La cuenta y la lista de servidores se conservan. Un aviso indica que la VPN se apagó porque falló.
