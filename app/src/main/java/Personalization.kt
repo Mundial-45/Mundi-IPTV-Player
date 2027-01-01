@@ -19,6 +19,8 @@ class MundiApplication:Application(){
   recordLastCrash()
   Athan.watch(this)
   OpenVpn.watch(this)
+  Ikev2Vpn.onProcessStart(this)
+  Ikev2Vpn.watch(this)
   AppLocale.apply(AppLocale.resolve(AppLocale.saved(this),AppLocale.deviceLocale()))
   Thread({
    try{runCatching{cleanupInstalledUpdates(this)}}finally{updateCleanup.complete(Unit)}

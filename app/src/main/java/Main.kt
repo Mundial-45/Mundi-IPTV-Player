@@ -288,6 +288,7 @@ class Main:Activity() {
   super.onCreate(state)
   ErrorLog.init(this)
   watchVpn()
+  if(Ikev2Vpn.active(this))askIkev2Permission()
   // The volume buttons always mean media volume, also before anything is playing.
   volumeControlStream=android.media.AudioManager.STREAM_MUSIC
   window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
@@ -628,6 +629,7 @@ class Main:Activity() {
  override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
   super.onActivityResult(requestCode,resultCode,data)
   if(requestCode==OpenVpn.CONSENT || requestCode==OpenVpn.SYSTEM_CONSENT){if(resultCode==RESULT_OK)vpnSetUp();return}
+  if(requestCode==Ikev2Vpn.CONSENT){if(resultCode==RESULT_OK)Ikev2Vpn.plan();return}
   if(requestCode==QR_CAMERA){if(resultCode==RESULT_OK)cameraPlaylist(data);return}
   if(requestCode==QR_IMAGE && resultCode!=RESULT_OK)return
   if(requestCode==901){
@@ -935,15 +937,17 @@ class Main:Activity() {
   reader?.dismiss()
   release()
   message(tr("Sin VPN: esperando conexión|No VPN: waiting for it|Pas de VPN : en attente|لا يوجد VPN: في الانتظار"))
-  OpenVpn.ensure(this)
+  VpnGate.ensure(this)
   vpnHeld=scope.launch{
-   while(!OpenVpn.ready(this@Main) || wasStopped){delay(500);if(!wasStopped)OpenVpn.ensure(this@Main)}
+   while(!VpnGate.ready(this@Main) || wasStopped){delay(500);if(!wasStopped)VpnGate.ensure(this@Main)}
    vpnHeld=null
    retry()
   }
  }
  private fun checkVpn(){
-  if(isDestroyed || !OpenVpn.enabled(this) || OpenVpn.overVpn(this))return
+  val switched=Ikev2Vpn.takeNotice()
+  if(switched.isNotBlank())message(tr("VPN: servidor|VPN: server|VPN : serveur|VPN: الخادم")+" "+switched)
+  if(isDestroyed || !VpnGate.required(this) || VpnGate.overVpn(this))return
   if(current.isBlank() || (player==null && alternative==null))return
   val id=current
   val archive=if(inArchive)archiveUrl else null
@@ -969,7 +973,7 @@ class Main:Activity() {
  }
  fun play(id:String,archive:String?=null,attempt:Int=0,preferSoftware:Boolean=false,resumeAt:Long?=null,forcedEngine:Int?=null,previewOnly:Boolean=false,mark:Mark?=null,decoderPass:Int=0){
   if(!previewOnly)vpnHeld?.cancel()
-  if(!OpenVpn.ready(this)){
+  if(!VpnGate.ready(this)){
    if(!previewOnly)holdForVpn{play(id,archive,attempt,preferSoftware,resumeAt,forcedEngine,previewOnly,mark,decoderPass)}
    return
   }

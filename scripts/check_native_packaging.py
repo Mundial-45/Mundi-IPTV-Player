@@ -118,6 +118,10 @@ def check_tree(libroot: Path, edition: str) -> list[str]:
                 "libmpv_shared.so",
                 "libmedia3ext.so",
                 "libnxcodec.so",
+                "libstrongswan.so",
+                "libcharon.so",
+                "libipsec.so",
+                "libandroidbridge.so",
             ):
                 if req not in present:
                     errors.append(f"{edition} {abi}: missing {req}")
@@ -170,7 +174,7 @@ def check_tree(libroot: Path, edition: str) -> list[str]:
             ]
             if banned:
                 errors.append(f"{edition} {abi}: unexpected natives {banned}")
-            for req in ("libmedia3ext.so", "libnxcodec.so", "libnlutil.so", "libnlresample.so", "libnxscale.so"):
+            for req in ("libmedia3ext.so", "libnxcodec.so", "libnlutil.so", "libnlresample.so", "libnxscale.so", "libstrongswan.so", "libcharon.so", "libipsec.so", "libandroidbridge.so"):
                 if req not in present:
                     errors.append(f"{edition} {abi}: missing {req}")
             media = abi_dir / "libmedia3ext.so"

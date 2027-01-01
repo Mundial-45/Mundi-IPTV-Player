@@ -75,7 +75,7 @@ internal object OpenVpn{
  private val apply=object:Runnable{
   override fun run(){
    val context=app?:return
-   if(!enabled(context))return
+   if(!enabled(context) || Ikev2Store.mode(context)==Ikev2Store.MODE_IKEV2)return
    // Mi Freebox goes without this VPN; it comes back as soon as that screen is gone.
    if(shown.any{it is FreeboxActivity}){paused=true;disconnect(context);return}
    // Leaving Mundi keeps the VPN on: every reconnection may look like a new device to the provider.
@@ -137,7 +137,7 @@ internal object OpenVpn{
 private val vpnTitle get()=tr("VPN con OpenVPN (prueba)|VPN with OpenVPN (trial)|VPN avec OpenVPN (essai)|VPN عبر OpenVPN (تجربة)")
 private val vpnMissing get()=tr("Instala OpenVPN for Android e importa tu archivo .ovpn|Install OpenVPN for Android and import your .ovpn file|Installez OpenVPN for Android et importez votre fichier .ovpn|ثبّت OpenVPN for Android واستورد ملف .ovpn")
 
-internal fun Main.vpnSettings(back:()->Unit){
+internal fun Main.openVpnSettings(back:()->Unit){
  val saved=OpenVpn.settings(this)
  val on=OpenVpn.enabled(this)
  val rows=listOf(
@@ -147,7 +147,7 @@ internal fun Main.vpnSettings(back:()->Unit){
    tr("En el perfil, permite solo Mundi y guarda la contraseña|In the profile, allow only Mundi and save the password|Dans le profil, autorisez seulement Mundi et enregistrez le mot de passe|في الملف، اسمح لتطبيق Mundi فقط واحفظ كلمة المرور"))
  menu(vpnTitle,rows,0,back){i->
   when(i){
-   0->if(on){saved.edit().putBoolean("on",false).apply();OpenVpn.disconnect(this);vpnSettings(back)}else vpnSetUp()
+   0->if(on){saved.edit().putBoolean("on",false).apply();Ikev2Store.setMode(this,Ikev2Store.MODE_OFF);OpenVpn.disconnect(this);openVpnSettings(back)}else vpnSetUp()
    1->vpnSetUp()
    else->{
     val open=packageManager.getLaunchIntentForPackage(OpenVpn.PACKAGE)
@@ -174,6 +174,8 @@ internal fun Main.vpnSetUp(){
    val current=profiles.indexOfFirst{it.mUUID==OpenVpn.settings(this).getString("profile",null)}.coerceAtLeast(0)
    menu(vpnTitle,profiles.map{it.mName},current){n->
     OpenVpn.settings(this).edit().putString("profile",profiles[n].mUUID).putString("name",profiles[n].mName).putBoolean("on",true).apply()
+    Ikev2Store.setMode(this,Ikev2Store.MODE_OPENVPN)
+    Ikev2Vpn.stop(this)
     // Restart so a change of profile takes effect.
     OpenVpn.restart(this)
    }

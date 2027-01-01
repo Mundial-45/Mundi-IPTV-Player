@@ -1,0 +1,236 @@
+/*
+ * JNI host for strongSwan libandroidbridge. The native library looks up this
+ * class, BuilderAdapter, SimpleFetcher, NetworkManager and Scheduler by name.
+ * GPLv2 or later (strongSwan), used here under Mundi's GPLv3.
+ */
+package org.strongswan.android.logic;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Intent;
+import android.net.VpnService;
+import android.os.Build;
+import android.os.ParcelFileDescriptor;
+
+import com.mundi.iptvplayer.Ikev2Vpn;
+import com.mundi.iptvplayer.Main;
+
+import java.security.KeyStore;
+import java.security.cert.X509Certificate;
+import java.util.ArrayList;
+import java.util.Enumeration;
+
+public class CharonVpnService extends VpnService implements Runnable
+{
+ public static final String EXTRA_SERVER="server";
+ public static final String EXTRA_REMOTE="remote";
+ public static final String EXTRA_USER="user";
+ public static final String EXTRA_PASS="pass";
+ public static final int STATE_CHILD_SA_UP=1;
+ public static final int STATE_CHILD_SA_DOWN=2;
+ public static final int STATE_AUTH_ERROR=3;
+ public static final int STATE_PEER_AUTH_ERROR=4;
+ public static final int STATE_LOOKUP_ERROR=5;
+ public static final int STATE_UNREACHABLE_ERROR=6;
+ public static final int STATE_CERTIFICATE_UNAVAILABLE=7;
+ public static final int STATE_GENERIC_ERROR=8;
+
+ private static volatile CharonVpnService running;
+ private final BuilderAdapter builder=new BuilderAdapter();
+ private Thread worker;
+ private volatile boolean stop;
+ private String server="";
+ private String remote="";
+ private String user="";
+ private String pass="";
+
+ static {
+  System.loadLibrary("strongswan");
+  System.loadLibrary("charon");
+  System.loadLibrary("ipsec");
+  System.loadLibrary("androidbridge");
+ }
+
+ public static String getAndroidVersion(){return Build.VERSION.RELEASE;}
+ public static String getDeviceString(){return Build.MODEL;}
+
+ public static boolean isRunning(){return running!=null;}
+
+ @Override public int onStartCommand(Intent intent,int flags,int startId){
+  if(intent==null){stopSelf();return START_NOT_STICKY;}
+  server=intent.getStringExtra(EXTRA_SERVER);
+  remote=intent.getStringExtra(EXTRA_REMOTE);
+  user=intent.getStringExtra(EXTRA_USER);
+  pass=intent.getStringExtra(EXTRA_PASS);
+  if(server==null || remote==null || user==null || pass==null){stopSelf();return START_NOT_STICKY;}
+  startForeground(71,notice());
+  if(worker==null){
+   stop=false;
+   running=this;
+   worker=new Thread(this,"ikev2-charon");
+   worker.start();
+  }
+  return START_STICKY;
+ }
+
+ @Override public void onDestroy(){
+  stop=true;
+  Thread t=worker;
+  if(t!=null)t.interrupt();
+  try{if(t!=null)t.join(4000);}catch(InterruptedException ignored){}
+  worker=null;
+  if(running==this)running=null;
+  Ikev2Vpn.onEngineDown();
+  super.onDestroy();
+ }
+
+ @Override public void onRevoke(){
+  Ikev2Vpn.onRevoked();
+  stopSelf();
+ }
+
+ @Override public void run(){
+  SimpleFetcher.enable();
+  try{
+   if(!initializeCharon(builder,getFilesDir()+"/charon.log",getFilesDir().getAbsolutePath(),false,false)){
+    Ikev2Vpn.onEngineStatus(STATE_GENERIC_ERROR);
+    return;
+   }
+   String config=settings();
+   initiate(config);
+   while(!stop && !Thread.currentThread().isInterrupted()){
+    try{Thread.sleep(1000);}catch(InterruptedException e){break;}
+   }
+  }catch(Throwable t){
+   Ikev2Vpn.onEngineStatus(STATE_GENERIC_ERROR);
+  }finally{
+   SimpleFetcher.disable();
+   try{deinitializeCharon();}catch(Throwable ignored){}
+   builder.close();
+  }
+ }
+
+ private String settings(){
+  return "global {\n"
+   +" language=en\n"
+   +" mtu=1400\n"
+   +" nat_keepalive=20\n"
+   +"}\n"
+   +"connection {\n"
+   +" type=ikev2-eap\n"
+   +" server=\""+escape(server)+"\"\n"
+   +" port=500\n"
+   +" username=\""+escape(user)+"\"\n"
+   +" password=\""+escape(pass)+"\"\n"
+   +" remote_id=\""+escape(remote)+"\"\n"
+   +"}\n";
+ }
+
+ private static String escape(String value){
+  return value.replace("\\","\\\\").replace("\"","\\\"");
+ }
+
+ /** Called from native code. */
+ public void updateStatus(int status){Ikev2Vpn.onEngineStatus(status);}
+ public void updateImcState(int value){}
+ public void addRemediationInstruction(String xml){}
+
+ private byte[][] getTrustedCertificates(){
+  ArrayList<byte[]> certs=new ArrayList<>();
+  try{
+   KeyStore store=KeyStore.getInstance("AndroidCAStore");
+   store.load(null,null);
+   Enumeration<String> aliases=store.aliases();
+   while(aliases.hasMoreElements()){
+    java.security.cert.Certificate cert=store.getCertificate(aliases.nextElement());
+    if(cert instanceof X509Certificate)certs.add(cert.getEncoded());
+   }
+  }catch(Exception ignored){}
+  return certs.toArray(new byte[certs.size()][]);
+ }
+
+ private byte[][] getUserCertificate(){return null;}
+ private java.security.PrivateKey getUserKey(){return null;}
+
+ public native boolean initializeCharon(BuilderAdapter builder,String logfile,String appdir,boolean byod,boolean ipv6);
+ public native void deinitializeCharon();
+ public native void initiate(String config);
+
+ public class BuilderAdapter{
+  private VpnService.Builder current;
+  private ParcelFileDescriptor tun;
+  private final ArrayList<String[]> addresses=new ArrayList<>();
+  private final ArrayList<String> dns=new ArrayList<>();
+  private final ArrayList<String[]> routes=new ArrayList<>();
+  private int mtu=1400;
+
+  public BuilderAdapter(){reset();}
+
+  private void reset(){
+   current=new Builder();
+   current.setSession("Mundi IKEv2");
+   current.setMtu(mtu);
+   try{current.addAllowedApplication(getPackageName());}catch(Exception ignored){}
+   Intent open=new Intent(CharonVpnService.this,Main.class);
+   int flags=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE;
+   current.setConfigureIntent(PendingIntent.getActivity(CharonVpnService.this,0,open,flags));
+   if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.Q)current.setMetered(false);
+  }
+
+  public synchronized boolean addAddress(String address,int prefixLength){
+   addresses.add(new String[]{address,Integer.toString(prefixLength)});
+   return true;
+  }
+  public synchronized boolean addDnsServer(String address){dns.add(address);return true;}
+  public synchronized boolean addRoute(String address,int prefixLength){
+   routes.add(new String[]{address,Integer.toString(prefixLength)});
+   return true;
+  }
+  public synchronized boolean addSearchDomain(String domain){
+   try{current.addSearchDomain(domain);return true;}catch(Exception e){return false;}
+  }
+  public synchronized boolean setMtu(int value){mtu=value;return true;}
+
+  public synchronized int establish(){return establish(true);}
+  public synchronized int establishNoDns(){return establish(false);}
+
+  private int establish(boolean withDns){
+   try{
+    reset();
+    current.setMtu(mtu);
+    for(String[] a:addresses)current.addAddress(a[0],Integer.parseInt(a[1]));
+    if(withDns)for(String d:dns)current.addDnsServer(d);
+    boolean routed=false;
+    for(String[] r:routes){
+     try{current.addRoute(r[0],Integer.parseInt(r[1]));routed=true;}
+     catch(IllegalArgumentException ignored){}
+    }
+    if(!routed)current.addRoute("0.0.0.0",0);
+    close();
+    tun=current.establish();
+    if(tun==null)return -1;
+    int fd=tun.detachFd();
+    tun=null;
+    return fd;
+   }catch(Exception e){
+    return -1;
+   }
+  }
+
+  public synchronized void close(){
+   if(tun!=null){try{tun.close();}catch(Exception ignored){} tun=null;}
+  }
+ }
+
+ private Notification notice(){
+  String channel="ikev2";
+  if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O){
+   NotificationChannel ch=new NotificationChannel(channel,"VPN",NotificationManager.IMPORTANCE_LOW);
+   getSystemService(NotificationManager.class).createNotificationChannel(ch);
+  }
+  Notification.Builder b=Build.VERSION.SDK_INT>=Build.VERSION_CODES.O?new Notification.Builder(this,channel):new Notification.Builder(this);
+  return b.setContentTitle("Mundi IPTV Player").setContentText("IKEv2").setSmallIcon(android.R.drawable.ic_lock_lock).setOngoing(true).build();
+ }
+}
