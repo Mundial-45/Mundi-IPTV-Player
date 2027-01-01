@@ -16,12 +16,15 @@ class MundiApplication:Application(){
  // and a wrapper closes the app. Activities, services and receivers wrap their own.
  override fun attachBaseContext(base:android.content.Context){
   super.attachBaseContext(base)
+  // Saved language first: later init must not fill string caches from the device locale.
+  runCatching{AppLocale.bind(this)}
   // :vpn can die before Application.onCreate. Install the recorder as soon as
   // the process has a context, and write the stack before the process exits.
   if(Ikev2Guard.isVpnProcess())runCatching{Ikev2Diag.installVpnCrashHandler(this)}
  }
  override fun onCreate(){
   super.onCreate()
+  runCatching{AppLocale.bind(this)}
   runCatching{recordLastCrash()}
   // The VPN engine lives in :vpn. A native abort there must not take the UI with it.
   if(Ikev2Guard.isVpnProcess()){
@@ -36,7 +39,7 @@ class MundiApplication:Application(){
   runCatching{OpenVpn.watch(this)}
   runCatching{Ikev2Vpn.onProcessStart(this)}
   runCatching{Ikev2Vpn.watch(this)}
-  runCatching{AppLocale.apply(AppLocale.resolve(AppLocale.saved(this),AppLocale.deviceLocale()))}
+  runCatching{AppLocale.bind(this)}
   Thread({
    try{runCatching{cleanupInstalledUpdates(this)}}finally{updateCleanup.complete(Unit)}
   },"update-cache").start()
@@ -47,9 +50,8 @@ fun Main.chooseLanguage(back:()->Unit){
  val active=tags.indexOf(AppLocale.saved(this)).coerceAtLeast(0)
  menu(actions.getValue("language"),languages.take(5).mapIndexed{i,v->if(i==active)"✓  $v" else v},active,back){i->
   val code=tags[i]
-  if(i==active){back();return@menu}
   AppLocale.persist(this,code)
-  AppLocale.apply(AppLocale.resolve(code,AppLocale.deviceLocale()))
+  AppLocale.bind(this)
   UiCache.invalidate()
   recreate()
  }

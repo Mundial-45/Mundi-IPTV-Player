@@ -91,7 +91,7 @@ fun Main.livePanel(history:Boolean=false){
     var subtitle=entry?.let{cleanEpg(it[6]).ifBlank{tr("Sin programación|No guide data|Programme indisponible|لا توجد بيانات")}}.orEmpty()
     val progress=if(begin!=null && finish!=null && finish>begin){
      val shift=corrections[opt("shift")]*60000L
-     val fmt=java.text.SimpleDateFormat(if(opt("clock")==0)"HH:mm" else "hh:mm a",java.util.Locale.getDefault())
+     val fmt=java.text.SimpleDateFormat(if(opt("clock")==0)"HH:mm" else "hh:mm a",uiLocale())
      subtitle=timeMark()+fmt.format(java.util.Date(begin+shift))+" – "+fmt.format(java.util.Date(finish+shift))+"   "+subtitle
      ((guideTime()-begin)*1000/(finish-begin)).toInt().coerceIn(0,1000)
     }else null

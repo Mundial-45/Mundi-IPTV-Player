@@ -20,7 +20,7 @@ fun Main.channelBanner(parent:FrameLayout,id:String){
   }?:return@launch
   if(current!=id || !parent.isShown || liveWindow?.isShowing==true || (alternative as? ReaderDialog)?.toolbarVisible?.invoke()==true)return@launch
   val shift=corrections[opt("shift")]*60000L
-  val fmt=SimpleDateFormat(if(opt("clock")==0)"HH:mm" else "hh:mm a",Locale.getDefault())
+  val fmt=SimpleDateFormat(if(opt("clock")==0)"HH:mm" else "hh:mm a",uiLocale())
   fun stamp(value:String)=fmt.format(Date(value.toLong()+shift))
   val style=opt("bannerType")
   val sheet=box().apply{

@@ -210,7 +210,7 @@ class LiveGuide(private val host:Main,compact:Boolean=false){
     val now=host.guideTime()
     val schedule=withContext(Dispatchers.IO){host.db.liveSchedule(entry[4],entry[5],now,upcomingGuideLimit(host.opt("nextGuide")))}
     val shift=corrections[host.opt("shift")]*60000L
-    val fmt=SimpleDateFormat(if(host.opt("clock")==0)"HH:mm" else "hh:mm a",Locale.getDefault())
+    val fmt=SimpleDateFormat(if(host.opt("clock")==0)"HH:mm" else "hh:mm a",uiLocale())
     fun clock(value:String)=fmt.format(Date(value.toLong()+shift))
     val current=schedule.now
     time.text=if(current==null)"" else tr("Ahora|Now|En cours|الآن")+"   "+clock(current[0])+" – "+clock(current[1])

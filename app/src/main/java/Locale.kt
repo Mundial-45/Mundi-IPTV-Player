@@ -50,6 +50,7 @@ object AppLocale {
  @Volatile internal var prefsReads=0
  @Volatile internal var wrapCreates=0
  @Volatile private var appliedLanguage=""
+ @Volatile internal var deviceLocaleOverride:Locale?=null
 
  fun normalize(code:String?)=code.orEmpty().trim().lowercase().let{if(it in supported)it else ""}
 
@@ -70,13 +71,16 @@ object AppLocale {
  fun rtl(saved:String?,system:Locale)=rtl(resolve(saved,system))
 
  fun deviceLocale():Locale{
-  val configuration=Resources.getSystem().configuration
-  return if(Build.VERSION.SDK_INT>=24)configuration.locales[0]?:Locale.getDefault()
-  else @Suppress("DEPRECATION") configuration.locale?:Locale.getDefault()
+  deviceLocaleOverride?.let{return it}
+  return runCatching{
+   val configuration=Resources.getSystem().configuration
+   if(Build.VERSION.SDK_INT>=24)configuration.locales[0]?:Locale.getDefault()
+   else @Suppress("DEPRECATION") configuration.locale?:Locale.getDefault()
+  }.getOrElse{Locale.getDefault()}
  }
 
  fun rememberSaved(code:String?){
-  memorySaved=normalize(code)
+  memorySaved=code?.let(::normalize)
  }
 
  fun cachedSaved()=memorySaved
@@ -97,13 +101,20 @@ object AppLocale {
 
  fun current(context:Context?=null)=resolve(context?.let(::saved)?:memorySaved.orEmpty(),deviceLocale())
 
- fun apply(locale:Locale=resolve(memorySaved.orEmpty(),deviceLocale())):Locale{
+ fun bind(context:Context):Locale{
+  val locale=resolve(saved(context),deviceLocale())
+  return apply(locale)
+ }
+
+ fun apply(locale:Locale=current()):Locale{
   val language=languageOf(locale)
-  if(appliedLanguage!=language){
+  val drifted=languageOf(Locale.getDefault())!=language
+  if(appliedLanguage!=language || drifted){
    appliedLanguage=language
    UiCache.invalidate()
   }
   Locale.setDefault(locale)
+  if(Build.VERSION.SDK_INT>=24)runCatching{LocaleList.setDefault(LocaleList(locale))}
   return locale
  }
 
@@ -124,6 +135,18 @@ object AppLocale {
   if(Build.VERSION.SDK_INT>=24)config.setLocales(LocaleList(locale))
   return LocalizedContext(context,context.createConfigurationContext(config))
  }
+
+ fun enforce(context:Context){
+  val locale=bind(context)
+  if(matches(context,locale))return
+  val config=Configuration(context.resources.configuration)
+  config.setLocale(locale)
+  config.setLayoutDirection(locale)
+  if(Build.VERSION.SDK_INT>=24)config.setLocales(LocaleList(locale))
+  @Suppress("DEPRECATION")
+  context.resources.updateConfiguration(config,context.resources.displayMetrics)
+ }
 }
 
-fun uiLanguage()=AppLocale.languageOf(Locale.getDefault())
+fun uiLanguage()=AppLocale.languageOf(AppLocale.current())
+fun uiLocale()=AppLocale.current()

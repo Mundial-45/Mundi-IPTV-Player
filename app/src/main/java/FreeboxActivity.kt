@@ -63,8 +63,13 @@ class FreeboxActivity:Activity(){
 
  private fun read(name:String)=saved.getString(name,null)?.let{runCatching{db.open(it)}.getOrNull()}.orEmpty()
 
+ override fun attachBaseContext(base:android.content.Context){
+  super.attachBaseContext(AppLocale.wrap(base))
+  AppLocale.bind(this)
+ }
  override fun onCreate(state:Bundle?){
   super.onCreate(state)
+  AppLocale.bind(this)
   ErrorLog.init(this)
   title="Mi Freebox"
   saved.edit().remove("tmdb").apply()

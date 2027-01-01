@@ -1,5 +1,13 @@
 # Guía de ajustes de Mundi IPTV Player
 
+## Idioma en 0.1.129
+
+**Ajustes → Sistema → Idioma** aplica español, inglés, francés, árabe (derecha a izquierda) o el idioma del sistema al momento. La elección se conserva al reiniciar y al actualizar. Si el sistema no está en ES, EN, FR o AR y no hay idioma guardado, la aplicación usa español.
+
+## VPN en 0.1.129
+
+IKEv2 pide al servidor FastVPN la identidad `vpn.wlvpn.com`. El certificado se sigue comprobando con las raíces del sistema y las raíces públicas de GoDaddy y Starfield. Si el registro muestra que no se pudo leer la lista de revocación de GoDaddy, la conexión no se corta por ese aviso.
+
 ## VPN en 0.1.128
 
 Si IKEv2 no conecta, **Estado** indica si el certificado del servidor no es de confianza, si el usuario o la contraseña no coinciden, o si el servidor no responde. **Diagnóstico VPN** muestra la misma causa. El último cierre del proceso VPN lleva fecha y solo aparece si ocurrió después del último arranque correcto.

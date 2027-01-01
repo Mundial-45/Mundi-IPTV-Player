@@ -39,10 +39,10 @@ internal fun bundledCaDer(pem:String,expectedSha256:String):ByteArray?{
  return if(sha256Fingerprint(der).equals(expectedSha256,ignoreCase=true))der else null
 }
 
-/** strongSwan 6.2.0 matches a SAN only when the requested identity carries the wildcard. */
+/** FastVPN presents IDr vpn.wlvpn.com; the certificate SAN includes that name and the wildcard. */
 internal fun ikeRemoteId(host:String):String{
  val name=host.trim().lowercase()
- return if(name.endsWith(".vpn.wlvpn.com"))"*.vpn.wlvpn.com" else name
+ return if(name=="vpn.wlvpn.com" || name.endsWith(".vpn.wlvpn.com"))"vpn.wlvpn.com" else name
 }
 
 internal fun eapMsChapV2Identity(user:String):String{
