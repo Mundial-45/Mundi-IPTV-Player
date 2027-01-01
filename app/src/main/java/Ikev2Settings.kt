@@ -13,14 +13,16 @@ internal fun Main.vpnSettings(back:()->Unit){
   tr("Modo|Mode|Mode|الوضع")+"\n"+modeLabel(mode),
   tr("IKEv2 integrada|Built-in IKEv2|IKEv2 intégrée|IKEv2 مدمجة"),
   tr("OpenVPN for Android|OpenVPN for Android|OpenVPN for Android|OpenVPN for Android"),
-  tr("Estado|Status|État|الحالة")
+  tr("Estado|Status|État|الحالة"),
+  tr("Diagnóstico VPN|VPN diagnostics|Diagnostic VPN|تشخيص VPN")
  )
  menu(vpnTitle,rows,0,back){i->
   when(i){
    0->chooseVpnMode{vpnSettings(back)}
    1->ikev2Settings{vpnSettings(back)}
    2->openVpnSettings{vpnSettings(back)}
-   else->vpnStatus{vpnSettings(back)}
+   3->vpnStatus{vpnSettings(back)}
+   else->vpnDiagnostics{vpnSettings(back)}
   }
  }
 }
@@ -162,13 +164,42 @@ private fun Main.editVpnServer(index:Int,back:()->Unit){
 private fun Main.vpnStatus(back:()->Unit){
  val host=Ikev2Vpn.currentHost() ?: Ikev2Store.servers(this).getOrNull(Ikev2Store.index(this)) ?: "—"
  val pin=Ikev2Vpn.pinnedIp() ?: Ikev2Store.pinned(this) ?: "—"
+ val connected=vpnReallyConnected(Ikev2Vpn.childSaUp() || Ikev2Diag.lastStatus(this)==Ikev2Vpn.STATE_CHILD_SA_UP,Ikev2Diag.vpnNetworkForApp(this))
  val base=tr("Servidor|Server|Serveur|الخادم")+": $host\n"+
   tr("IP fijada|Pinned IP|IP fixée|IP مثبت")+": $pin\n"+
-  tr("Estado|Status|État|الحالة")+": "+(if(VpnGate.ready(this) && VpnGate.required(this))"OK" else "—")
+  tr("Estado|Status|État|الحالة")+": "+(if(connected)tr("conectado|connected|connecté|متصل") else tr("no conectado|not connected|non connecté|غير متصل"))
  message(base)
  Thread{
-  val exit=if(VpnGate.overVpn(this))Ikev2Vpn.publicIp() else null
+  val exit=if(connected)Ikev2Vpn.publicIp() else null
   if(exit!=null)runOnUiThread{message(base+"\n"+tr("IP de salida|Exit IP|IP de sortie|IP الخروج")+": $exit")}
  }.start()
  back()
+}
+
+internal fun Main.vpnDiagnostics(back:()->Unit){
+ val title=tr("Diagnóstico VPN|VPN diagnostics|Diagnostic VPN|تشخيص VPN")
+ val loading=Ikev2Diag.report(this,null)
+ val dialog=android.app.AlertDialog.Builder(this).setTitle(title).setMessage(loading)
+  .setPositiveButton("OK"){_,_->back()}
+  .setNeutralButton(tr("Copiar|Copy|Copier|نسخ")){_,_->
+   getSystemService(android.content.ClipboardManager::class.java)
+    .setPrimaryClip(android.content.ClipData.newPlainText("Mundi VPN",loading))
+  }.setOnCancelListener{back()}.show()
+ Thread{
+  val connected=vpnReallyConnected(
+   Ikev2Vpn.childSaUp() || Ikev2Diag.lastStatus(this)==Ikev2Vpn.STATE_CHILD_SA_UP,
+   Ikev2Diag.vpnNetworkForApp(this)
+  )
+  val exit=if(connected)Ikev2Vpn.publicIp() else null
+  val report=Ikev2Diag.report(this,exit)
+  runOnUiThread{
+   if(!isFinishing){
+    dialog.setMessage(report)
+    dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener{
+     getSystemService(android.content.ClipboardManager::class.java)
+      .setPrimaryClip(android.content.ClipData.newPlainText("Mundi VPN",report))
+    }
+   }
+  }
+ }.start()
 }

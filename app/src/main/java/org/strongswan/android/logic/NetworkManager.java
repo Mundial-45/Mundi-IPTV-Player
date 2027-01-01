@@ -156,7 +156,10 @@ public class NetworkManager extends BroadcastReceiver implements Runnable
 			/* while we only get events for the VPN network via registerDefaultNetworkCallback,
 			 * the default capabilities in the builder include NetworkCapabilities.NET_CAPABILITY_NOT_VPN */
 			NetworkRequest.Builder builder = new NetworkRequest.Builder();
-			try{cm.registerNetworkCallback(builder.build(), mCallback);}catch(Exception ignored){}
+			try{
+				android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+				cm.registerNetworkCallback(builder.build(), mCallback, handler);
+			}catch(Exception ignored){}
 		}
 		else
 		{
@@ -176,11 +179,11 @@ public class NetworkManager extends BroadcastReceiver implements Runnable
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
 		{
 			ConnectivityManager cm = mContext.getSystemService(ConnectivityManager.class);
-			cm.unregisterNetworkCallback(mCallback);
+			try{cm.unregisterNetworkCallback(mCallback);}catch(Exception ignored){}
 		}
 		else
 		{
-			mContext.unregisterReceiver(this);
+			try{mContext.unregisterReceiver(this);}catch(Exception ignored){}
 		}
 		mRegistered = false;
 		synchronized (this)

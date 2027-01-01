@@ -40,8 +40,10 @@ internal object Ikev2Vpn{
  private var paused=false
  private var lastStart=0L
  private var watching=false
+ private var lastCode=0
  var status=""; private set
  var notice=""; private set
+ var openDiagnostics=false
 
  fun watch(application:Application){
   if(watching)return
@@ -66,7 +68,10 @@ internal object Ikev2Vpn{
     runCatching{
      when(intent.action){
       ACTION_READY->{Ikev2Guard.clearStarting(context);connecting=true}
-      ACTION_STATUS->onEngineStatus(intent.getIntExtra("code",0))
+      ACTION_STATUS->{
+       lastCode=intent.getIntExtra("code",0)
+       onEngineStatus(lastCode)
+      }
       ACTION_DOWN->onEngineDown()
       ACTION_REVOKED->onRevoked()
      }
@@ -156,8 +161,10 @@ internal object Ikev2Vpn{
   runCatching{
    if(!active(context))return
    if(connected)return
-   if(Ikev2Guard.startPending(context)){
-    Ikev2Guard.disable(context,"start")
+   // Auth or lookup failures leave the start flag cleared. Only a dead :vpn
+   // process after a start attempt is treated as a crash.
+   if(Ikev2Guard.startPending(context) && !Ikev2Guard.vpnProcessAlive(context)){
+    Ikev2Guard.disable(context,"crash")
     notice=recoverText()
     showRecoverNotice(shown.firstOrNull())
    }
@@ -195,6 +202,7 @@ internal object Ikev2Vpn{
      else->{
       connecting=false
       connected=false
+      Ikev2Guard.clearStarting(context)
       state=onVpnFailure(state,Ikev2Store.threshold(context))
       Ikev2Store.saveIndex(context,state.index)
       if(state.switchedTo!=null){
@@ -236,10 +244,12 @@ internal object Ikev2Vpn{
   },4000)
  }
 
- fun ready(context:Context)=!active(context) || (connected && overVpn(context))
- fun overVpn(context:Context):Boolean{
+ fun ready(context:Context)=!active(context) || (childSaUp() && overVpn(context))
+ fun childSaUp()=connected || lastCode==STATE_CHILD_SA_UP
+ fun lastEngineCode()=lastCode
+ fun overVpn(context:Context):Boolean=Ikev2Diag.vpnNetworkForApp(context) || run{
   val network=context.getSystemService(ConnectivityManager::class.java)
-  return network.getNetworkCapabilities(network.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN)==true
+  network.getNetworkCapabilities(network.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN)==true
  }
  fun pinnedIp()=state.pinnedIp
  fun currentHost()=state.current
@@ -266,13 +276,24 @@ internal object Ikev2Vpn{
   }.onFailure{fail(context,"boot",it)}
  }
 
- fun recoverText()=tr("La VPN IKEv2 se apagó porque falló|IKEv2 VPN was turned off because it failed|Le VPN IKEv2 a été coupé car il a échoué|تم إيقاف VPN IKEv2 لأنه فشل")
+ fun recoverText()=tr("La VPN IKEv2 se apagó porque el proceso VPN se cerró. Abre Diagnóstico VPN para copiar el informe.|IKEv2 VPN was turned off because the VPN process closed. Open VPN diagnostics to copy the report.|Le VPN IKEv2 a été coupé car le processus VPN s'est fermé. Ouvrez Diagnostic VPN pour copier le rapport.|تم إيقاف VPN IKEv2 لأن عملية VPN أُغلقت. افتح تشخيص VPN لنسخ التقرير.")
 
  fun showRecoverNotice(activity:Activity?){
   val context=activity ?: app ?: return
   val text=if(notice==recoverText())takeNotice() else ""
   if(text.isBlank() || activity==null)return
-  runCatching{android.widget.Toast.makeText(activity,text,android.widget.Toast.LENGTH_LONG).show()}
+  val main=activity as? Main
+  if(main==null){
+   runCatching{android.widget.Toast.makeText(activity,text,android.widget.Toast.LENGTH_LONG).show()}
+   return
+  }
+  runCatching{
+   android.app.AlertDialog.Builder(main)
+    .setMessage(text)
+    .setPositiveButton(tr("Diagnóstico VPN|VPN diagnostics|Diagnostic VPN|تشخيص VPN")){_,_->main.vpnDiagnostics{}}
+    .setNegativeButton("OK",null)
+    .show()
+  }
  }
 
  private fun fail(context:Context,where:String,error:Throwable){
