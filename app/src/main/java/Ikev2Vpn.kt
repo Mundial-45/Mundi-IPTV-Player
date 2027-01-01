@@ -2,22 +2,35 @@ package com.mundi.iptvplayer
 
 import android.app.Activity
 import android.app.Application
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.VpnService
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import org.strongswan.android.logic.CharonVpnService
 import java.net.Inet4Address
 import java.net.InetAddress
 
 /** Built-in IKEv2 client. Stays on one FastVPN host and one pinned IP. */
 internal object Ikev2Vpn{
  const val CONSENT=942
+ const val SERVICE_CLASS="org.strongswan.android.logic.CharonVpnService"
+ const val EXTRA_SERVER="server"
+ const val EXTRA_REMOTE="remote"
+ const val EXTRA_USER="user"
+ const val EXTRA_PASS="pass"
+ const val ACTION_STATUS="com.mundi.iptvplayer.IKEV2_STATUS"
+ const val ACTION_DOWN="com.mundi.iptvplayer.IKEV2_DOWN"
+ const val ACTION_REVOKED="com.mundi.iptvplayer.IKEV2_REVOKED"
+ const val ACTION_READY="com.mundi.iptvplayer.IKEV2_READY"
+ const val STATE_CHILD_SA_UP=1
+ const val STATE_CHILD_SA_DOWN=2
  private val handler=Handler(Looper.getMainLooper())
  private val shown=mutableSetOf<Activity>()
  private var app:Context?=null
@@ -26,23 +39,49 @@ internal object Ikev2Vpn{
  private var connected=false
  private var paused=false
  private var lastStart=0L
+ private var watching=false
  var status=""; private set
  var notice=""; private set
 
  fun watch(application:Application){
+  if(watching)return
+  watching=true
   app=application
-  application.registerActivityLifecycleCallbacks(object:Application.ActivityLifecycleCallbacks{
-   override fun onActivityStarted(activity:Activity){shown+=activity;plan()}
-   override fun onActivityStopped(activity:Activity){shown-=activity;plan()}
-   override fun onActivityCreated(activity:Activity,saved:Bundle?){}
-   override fun onActivityResumed(activity:Activity){}
-   override fun onActivityPaused(activity:Activity){}
-   override fun onActivitySaveInstanceState(activity:Activity,saved:Bundle){}
-   override fun onActivityDestroyed(activity:Activity){}
-  })
+  runCatching{
+   application.registerActivityLifecycleCallbacks(object:Application.ActivityLifecycleCallbacks{
+    override fun onActivityStarted(activity:Activity){shown+=activity;plan()}
+    override fun onActivityStopped(activity:Activity){shown-=activity;plan()}
+    override fun onActivityCreated(activity:Activity,saved:Bundle?){}
+    override fun onActivityResumed(activity:Activity){showRecoverNotice(activity)}
+    override fun onActivityPaused(activity:Activity){}
+    override fun onActivitySaveInstanceState(activity:Activity,saved:Bundle){}
+    override fun onActivityDestroyed(activity:Activity){}
+   })
+  }.onFailure{fail(application,"watch",it)}
+  val filter=IntentFilter().apply{
+   addAction(ACTION_STATUS);addAction(ACTION_DOWN);addAction(ACTION_REVOKED);addAction(ACTION_READY)
+  }
+  val receiver=object:BroadcastReceiver(){
+   override fun onReceive(context:Context,intent:Intent){
+    runCatching{
+     when(intent.action){
+      ACTION_READY->{Ikev2Guard.clearStarting(context);connecting=true}
+      ACTION_STATUS->onEngineStatus(intent.getIntExtra("code",0))
+      ACTION_DOWN->onEngineDown()
+      ACTION_REVOKED->onRevoked()
+     }
+    }.onFailure{fail(context,"ipc",it)}
+   }
+  }
+  runCatching{
+   if(Build.VERSION.SDK_INT>=33)application.registerReceiver(receiver,filter,Context.RECEIVER_NOT_EXPORTED)
+   else application.registerReceiver(receiver,filter)
+  }.onFailure{fail(application,"receiver",it)}
  }
 
- fun active(context:Context)=Ikev2Store.mode(context)==Ikev2Store.MODE_IKEV2 && Ikev2Store.configured(context)
+ fun active(context:Context)=runCatching{
+  Ikev2Store.mode(context)==Ikev2Store.MODE_IKEV2 && Ikev2Store.configured(context)
+ }.getOrDefault(false)
 
  fun plan(){
   handler.removeCallbacks(apply)
@@ -51,21 +90,25 @@ internal object Ikev2Vpn{
 
  private val apply=Runnable{
   val context=app?:return@Runnable
-  if(!active(context))return@Runnable
-  if(shown.any{it is FreeboxActivity}){paused=true;stop(context);return@Runnable}
-  // Leaving Mundi keeps the tunnel: a new address can look like a new device.
-  if(shown.isNotEmpty() || paused){paused=false;ensure(context)}
+  runCatching{
+   if(!active(context))return@Runnable
+   if(shown.any{it is FreeboxActivity}){paused=true;stop(context);return@Runnable}
+   // Leaving Mundi keeps the tunnel: a new address can look like a new device.
+   if(shown.isNotEmpty() || paused){paused=false;ensure(context)}
+  }.onFailure{fail(context,"plan",it)}
  }
 
  fun ensure(context:Context){
-  if(!active(context))return
-  if(connected && overVpn(context))return
-  if(connecting && SystemClock.elapsedRealtime()-lastStart<20_000L)return
-  if(VpnService.prepare(context)!=null)return
-  startCurrent(context,resolve=state.pinnedIp.isNullOrBlank())
+  runCatching{
+   if(!active(context))return
+   if(connected && overVpn(context))return
+   if(connecting && SystemClock.elapsedRealtime()-lastStart<20_000L)return
+   if(VpnService.prepare(context)!=null)return
+   startCurrent(context,resolve=state.pinnedIp.isNullOrBlank())
+  }.onFailure{fail(context,"ensure",it)}
  }
 
- fun prepareIntent(context:Context)=VpnService.prepare(context)
+ fun prepareIntent(context:Context)=runCatching{VpnService.prepare(context)}.getOrNull()
 
  private fun startCurrent(context:Context,resolve:Boolean){
   val servers=Ikev2Store.servers(context)
@@ -88,20 +131,37 @@ internal object Ikev2Vpn{
     Ikev2Store.savePinHost(context,host)
    }
    handler.post{
-    val user=Ikev2Store.user(context)
-    val pass=Ikev2Store.password(context)
-    if(user.isBlank() || pass.isBlank()){connecting=false;return@post}
-    val intent=Intent(context,CharonVpnService::class.java)
-     .putExtra(CharonVpnService.EXTRA_SERVER,target)
-     .putExtra(CharonVpnService.EXTRA_REMOTE,host)
-     .putExtra(CharonVpnService.EXTRA_USER,user)
-     .putExtra(CharonVpnService.EXTRA_PASS,pass)
-    runCatching{context.startForegroundService(intent)}.onFailure{
+    runCatching{
+     val user=Ikev2Store.user(context)
+     val pass=Ikev2Store.password(context)
+     if(user.isBlank() || pass.isBlank()){connecting=false;return@post}
+     Ikev2Guard.markStarting(context)
+     val intent=Intent().setClassName(context.packageName,SERVICE_CLASS)
+      .putExtra(EXTRA_SERVER,target)
+      .putExtra(EXTRA_REMOTE,host)
+      .putExtra(EXTRA_USER,user)
+      .putExtra(EXTRA_PASS,pass)
+     context.startForegroundService(intent)
+     handler.postDelayed({checkStart(context)},12_000)
+    }.onFailure{
      connecting=false
-     ErrorLog.add("VPN","ikev2",ErrorLog.cause(it))
+     Ikev2Guard.clearStarting(context)
+     fail(context,"start",it)
     }
    }
   },"ikev2-lookup").start()
+ }
+
+ private fun checkStart(context:Context){
+  runCatching{
+   if(!active(context))return
+   if(connected)return
+   if(Ikev2Guard.startPending(context)){
+    Ikev2Guard.disable(context,"start")
+    notice=recoverText()
+    showRecoverNotice(shown.firstOrNull())
+   }
+  }.onFailure{fail(context,"check",it)}
  }
 
  private fun lookup(host:String):String?=runCatching{
@@ -111,41 +171,46 @@ internal object Ikev2Vpn{
  fun stop(context:Context){
   connecting=false
   connected=false
-  runCatching{context.stopService(Intent(context,CharonVpnService::class.java))}
+  Ikev2Guard.clearStarting(context)
+  runCatching{context.stopService(Intent().setClassName(context.packageName,SERVICE_CLASS))}
+   .onFailure{ErrorLog.add("VPN","stop",ErrorLog.cause(it))}
  }
 
- @JvmStatic fun onEngineStatus(code:Int){
+ fun onEngineStatus(code:Int){
   handler.post{
    val context=app?:return@post
-   when(code){
-    CharonVpnService.STATE_CHILD_SA_UP->{
-     connecting=false
-     connected=true
-     state=onVpnUp(state)
-     Ikev2Store.saveIndex(context,state.index)
-     status=state.current.orEmpty()
-    }
-    CharonVpnService.STATE_CHILD_SA_DOWN->{
-     if(connected){connected=false;scheduleRetry(context)}
-    }
-    else->{
-     connecting=false
-     connected=false
-     state=onVpnFailure(state,Ikev2Store.threshold(context))
-     Ikev2Store.saveIndex(context,state.index)
-     if(state.switchedTo!=null){
-      notice=state.switchedTo!!
-      Ikev2Store.savePin(context,null)
-      Ikev2Store.savePinHost(context,null)
-      android.widget.Toast.makeText(context,tr("VPN: servidor|VPN: server|VPN : serveur|VPN: الخادم")+" "+notice,android.widget.Toast.LENGTH_LONG).show()
+   runCatching{
+    when(code){
+     STATE_CHILD_SA_UP->{
+      connecting=false
+      connected=true
+      Ikev2Guard.clearStarting(context)
+      state=onVpnUp(state)
+      Ikev2Store.saveIndex(context,state.index)
+      status=state.current.orEmpty()
      }
-     scheduleRetry(context)
+     STATE_CHILD_SA_DOWN->{
+      if(connected){connected=false;scheduleRetry(context)}
+     }
+     else->{
+      connecting=false
+      connected=false
+      state=onVpnFailure(state,Ikev2Store.threshold(context))
+      Ikev2Store.saveIndex(context,state.index)
+      if(state.switchedTo!=null){
+       notice=state.switchedTo!!
+       Ikev2Store.savePin(context,null)
+       Ikev2Store.savePinHost(context,null)
+       android.widget.Toast.makeText(context,tr("VPN: servidor|VPN: server|VPN : serveur|VPN: الخادم")+" "+notice,android.widget.Toast.LENGTH_LONG).show()
+      }
+      scheduleRetry(context)
+     }
     }
-   }
+   }.onFailure{fail(context,"status",it)}
   }
  }
 
- @JvmStatic fun onEngineDown(){
+ fun onEngineDown(){
   handler.post{
    if(connected || connecting){
     connected=false
@@ -155,17 +220,19 @@ internal object Ikev2Vpn{
   }
  }
 
- @JvmStatic fun onRevoked(){
+ fun onRevoked(){
   connected=false
   connecting=false
  }
 
  private fun scheduleRetry(context:Context){
   handler.postDelayed({
-   if(active(context) && !shown.any{it is FreeboxActivity}){
-    stop(context)
-    handler.postDelayed({startCurrent(context,resolve=state.pinnedIp.isNullOrBlank())},1500)
-   }
+   runCatching{
+    if(active(context) && !shown.any{it is FreeboxActivity}){
+     stop(context)
+     handler.postDelayed({startCurrent(context,resolve=state.pinnedIp.isNullOrBlank())},1500)
+    }
+   }.onFailure{fail(context,"retry",it)}
   },4000)
  }
 
@@ -187,12 +254,29 @@ internal object Ikev2Vpn{
 
  /** Called once when the process starts so the next launch can return to server 1. */
  fun onProcessStart(context:Context){
-  if(Ikev2Store.returnToFirst(context)){
-   Ikev2Store.saveIndex(context,0)
-   Ikev2Store.savePin(context,null)
-   Ikev2Store.savePinHost(context,null)
-  }
-  state=FailoverState(emptyList())
-  lastStart=0L
+  runCatching{
+   if(Ikev2Store.returnToFirst(context)){
+    Ikev2Store.saveIndex(context,0)
+    Ikev2Store.savePin(context,null)
+    Ikev2Store.savePinHost(context,null)
+   }
+   state=FailoverState(emptyList())
+   lastStart=0L
+   if(Ikev2Guard.takeRecoverNotice(context))notice=recoverText()
+  }.onFailure{fail(context,"boot",it)}
+ }
+
+ fun recoverText()=tr("La VPN IKEv2 se apagó porque falló|IKEv2 VPN was turned off because it failed|Le VPN IKEv2 a été coupé car il a échoué|تم إيقاف VPN IKEv2 لأنه فشل")
+
+ fun showRecoverNotice(activity:Activity?){
+  val context=activity ?: app ?: return
+  val text=if(notice==recoverText())takeNotice() else ""
+  if(text.isBlank() || activity==null)return
+  runCatching{android.widget.Toast.makeText(activity,text,android.widget.Toast.LENGTH_LONG).show()}
+ }
+
+ private fun fail(context:Context,where:String,error:Throwable){
+  ErrorLog.add("VPN",where,ErrorLog.cause(error))
+  connecting=false
  }
 }

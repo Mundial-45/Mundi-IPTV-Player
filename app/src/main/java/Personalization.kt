@@ -16,12 +16,20 @@ class MundiApplication:Application(){
  // and a wrapper closes the app. Activities, services and receivers wrap their own.
  override fun onCreate(){
   super.onCreate()
-  recordLastCrash()
-  Athan.watch(this)
-  OpenVpn.watch(this)
-  Ikev2Vpn.onProcessStart(this)
-  Ikev2Vpn.watch(this)
-  AppLocale.apply(AppLocale.resolve(AppLocale.saved(this),AppLocale.deviceLocale()))
+  runCatching{recordLastCrash()}
+  // The VPN engine lives in :vpn. A native abort there must not take the UI with it.
+  if(Ikev2Guard.isVpnProcess()){
+   runCatching{ErrorLog.init(this)}
+   updateCleanup.complete(Unit)
+   return
+  }
+  runCatching{ErrorLog.init(this)}
+  runCatching{Ikev2Guard.recover(this)}
+  runCatching{Athan.watch(this)}
+  runCatching{OpenVpn.watch(this)}
+  runCatching{Ikev2Vpn.onProcessStart(this)}
+  runCatching{Ikev2Vpn.watch(this)}
+  runCatching{AppLocale.apply(AppLocale.resolve(AppLocale.saved(this),AppLocale.deviceLocale()))}
   Thread({
    try{runCatching{cleanupInstalledUpdates(this)}}finally{updateCleanup.complete(Unit)}
   },"update-cache").start()

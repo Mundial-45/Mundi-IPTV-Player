@@ -156,7 +156,7 @@ public class NetworkManager extends BroadcastReceiver implements Runnable
 			/* while we only get events for the VPN network via registerDefaultNetworkCallback,
 			 * the default capabilities in the builder include NetworkCapabilities.NET_CAPABILITY_NOT_VPN */
 			NetworkRequest.Builder builder = new NetworkRequest.Builder();
-			cm.registerNetworkCallback(builder.build(), mCallback);
+			try{cm.registerNetworkCallback(builder.build(), mCallback);}catch(Exception ignored){}
 		}
 		else
 		{

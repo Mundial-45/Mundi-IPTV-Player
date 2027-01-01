@@ -10,10 +10,13 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
 
+import com.mundi.iptvplayer.ErrorLog;
+import com.mundi.iptvplayer.Ikev2Guard;
 import com.mundi.iptvplayer.Ikev2Vpn;
 import com.mundi.iptvplayer.Main;
 
@@ -38,6 +41,7 @@ public class CharonVpnService extends VpnService implements Runnable
  public static final int STATE_GENERIC_ERROR=8;
 
  private static volatile CharonVpnService running;
+ private static volatile boolean nativesLoaded;
  private final BuilderAdapter builder=new BuilderAdapter();
  private Thread worker;
  private volatile boolean stop;
@@ -47,10 +51,16 @@ public class CharonVpnService extends VpnService implements Runnable
  private String pass="";
 
  static {
-  System.loadLibrary("strongswan");
-  System.loadLibrary("charon");
-  System.loadLibrary("ipsec");
-  System.loadLibrary("androidbridge");
+  try{
+   // Same order as the official app: dependencies first, then the JNI bridge.
+   System.loadLibrary("strongswan");
+   System.loadLibrary("charon");
+   System.loadLibrary("ipsec");
+   System.loadLibrary("androidbridge");
+   nativesLoaded=true;
+  }catch(Throwable ignored){
+   nativesLoaded=false;
+  }
  }
 
  public static String getAndroidVersion(){return Build.VERSION.RELEASE;}
@@ -59,20 +69,32 @@ public class CharonVpnService extends VpnService implements Runnable
  public static boolean isRunning(){return running!=null;}
 
  @Override public int onStartCommand(Intent intent,int flags,int startId){
-  if(intent==null){stopSelf();return START_NOT_STICKY;}
-  server=intent.getStringExtra(EXTRA_SERVER);
-  remote=intent.getStringExtra(EXTRA_REMOTE);
-  user=intent.getStringExtra(EXTRA_USER);
-  pass=intent.getStringExtra(EXTRA_PASS);
-  if(server==null || remote==null || user==null || pass==null){stopSelf();return START_NOT_STICKY;}
-  startForeground(71,notice());
-  if(worker==null){
-   stop=false;
-   running=this;
-   worker=new Thread(this,"ikev2-charon");
-   worker.start();
+  try{
+   ErrorLog.INSTANCE.init(this);
+   if(intent==null){stopSelf();return START_NOT_STICKY;}
+   server=intent.getStringExtra(EXTRA_SERVER);
+   remote=intent.getStringExtra(EXTRA_REMOTE);
+   user=intent.getStringExtra(EXTRA_USER);
+   pass=intent.getStringExtra(EXTRA_PASS);
+   if(server==null || remote==null || user==null || pass==null){stopSelf();return START_NOT_STICKY;}
+   startAsForeground();
+   if(!nativesLoaded){
+    fail("natives");
+    stopSelf();
+    return START_NOT_STICKY;
+   }
+   if(worker==null){
+    stop=false;
+    running=this;
+    worker=new Thread(this,"ikev2-charon");
+    worker.start();
+   }
+   return START_STICKY;
+  }catch(Throwable t){
+   fail(t);
+   stopSelf();
+   return START_NOT_STICKY;
   }
-  return START_STICKY;
  }
 
  @Override public void onDestroy(){
@@ -82,12 +104,12 @@ public class CharonVpnService extends VpnService implements Runnable
   try{if(t!=null)t.join(4000);}catch(InterruptedException ignored){}
   worker=null;
   if(running==this)running=null;
-  Ikev2Vpn.onEngineDown();
+  broadcast(Ikev2Vpn.ACTION_DOWN,0);
   super.onDestroy();
  }
 
  @Override public void onRevoke(){
-  Ikev2Vpn.onRevoked();
+  broadcast(Ikev2Vpn.ACTION_REVOKED,0);
   stopSelf();
  }
 
@@ -95,16 +117,20 @@ public class CharonVpnService extends VpnService implements Runnable
   SimpleFetcher.enable();
   try{
    if(!initializeCharon(builder,getFilesDir()+"/charon.log",getFilesDir().getAbsolutePath(),false,false)){
-    Ikev2Vpn.onEngineStatus(STATE_GENERIC_ERROR);
+    fail("init");
+    updateStatus(STATE_GENERIC_ERROR);
     return;
    }
+   broadcast(Ikev2Vpn.ACTION_READY,0);
+   Ikev2Guard.INSTANCE.clearStarting(this);
    String config=settings();
    initiate(config);
    while(!stop && !Thread.currentThread().isInterrupted()){
     try{Thread.sleep(1000);}catch(InterruptedException e){break;}
    }
   }catch(Throwable t){
-   Ikev2Vpn.onEngineStatus(STATE_GENERIC_ERROR);
+   fail(t);
+   updateStatus(STATE_GENERIC_ERROR);
   }finally{
    SimpleFetcher.disable();
    try{deinitializeCharon();}catch(Throwable ignored){}
@@ -133,7 +159,7 @@ public class CharonVpnService extends VpnService implements Runnable
  }
 
  /** Called from native code. */
- public void updateStatus(int status){Ikev2Vpn.onEngineStatus(status);}
+ public void updateStatus(int status){broadcast(Ikev2Vpn.ACTION_STATUS,status);}
  public void updateImcState(int value){}
  public void addRemediationInstruction(String xml){}
 
@@ -224,6 +250,15 @@ public class CharonVpnService extends VpnService implements Runnable
   }
  }
 
+ private void startAsForeground(){
+  Notification notification=notice();
+  if(Build.VERSION.SDK_INT>=34){
+   startForeground(71,notification,ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+  }else{
+   startForeground(71,notification);
+  }
+ }
+
  private Notification notice(){
   String channel="ikev2";
   if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O){
@@ -232,5 +267,22 @@ public class CharonVpnService extends VpnService implements Runnable
   }
   Notification.Builder b=Build.VERSION.SDK_INT>=Build.VERSION_CODES.O?new Notification.Builder(this,channel):new Notification.Builder(this);
   return b.setContentTitle("Mundi IPTV Player").setContentText("IKEv2").setSmallIcon(android.R.drawable.ic_lock_lock).setOngoing(true).build();
+ }
+
+ private void broadcast(String action,int code){
+  try{
+   Intent intent=new Intent(action).setPackage(getPackageName()).putExtra("code",code);
+   sendBroadcast(intent);
+  }catch(Throwable ignored){}
+ }
+
+ private void fail(Throwable error){
+  try{ErrorLog.INSTANCE.add("VPN","ikev2",ErrorLog.INSTANCE.cause(error));}catch(Throwable ignored){}
+  broadcast(Ikev2Vpn.ACTION_STATUS,STATE_GENERIC_ERROR);
+ }
+
+ private void fail(String reason){
+  try{ErrorLog.INSTANCE.add("VPN","ikev2",reason);}catch(Throwable ignored){}
+  broadcast(Ikev2Vpn.ACTION_STATUS,STATE_GENERIC_ERROR);
  }
 }

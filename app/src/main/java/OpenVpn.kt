@@ -175,7 +175,7 @@ internal fun Main.vpnSetUp(){
    menu(vpnTitle,profiles.map{it.mName},current){n->
     OpenVpn.settings(this).edit().putString("profile",profiles[n].mUUID).putString("name",profiles[n].mName).putBoolean("on",true).apply()
     Ikev2Store.setMode(this,Ikev2Store.MODE_OPENVPN)
-    Ikev2Vpn.stop(this)
+    runCatching{Ikev2Vpn.stop(this)}
     // Restart so a change of profile takes effect.
     OpenVpn.restart(this)
    }

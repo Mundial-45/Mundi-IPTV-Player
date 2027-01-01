@@ -288,7 +288,7 @@ class Main:Activity() {
   super.onCreate(state)
   ErrorLog.init(this)
   watchVpn()
-  if(Ikev2Vpn.active(this))askIkev2Permission()
+  runCatching{if(Ikev2Vpn.active(this))askIkev2Permission()}.onFailure{ErrorLog.add("VPN","start",ErrorLog.cause(it))}
   // The volume buttons always mean media volume, also before anything is playing.
   volumeControlStream=android.media.AudioManager.STREAM_MUSIC
   window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
@@ -629,7 +629,7 @@ class Main:Activity() {
  override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
   super.onActivityResult(requestCode,resultCode,data)
   if(requestCode==OpenVpn.CONSENT || requestCode==OpenVpn.SYSTEM_CONSENT){if(resultCode==RESULT_OK)vpnSetUp();return}
-  if(requestCode==Ikev2Vpn.CONSENT){if(resultCode==RESULT_OK)Ikev2Vpn.plan();return}
+  if(requestCode==Ikev2Vpn.CONSENT){if(resultCode==RESULT_OK)runCatching{Ikev2Vpn.plan()};return}
   if(requestCode==QR_CAMERA){if(resultCode==RESULT_OK)cameraPlaylist(data);return}
   if(requestCode==QR_IMAGE && resultCode!=RESULT_OK)return
   if(requestCode==901){
@@ -945,8 +945,8 @@ class Main:Activity() {
   }
  }
  private fun checkVpn(){
-  val switched=Ikev2Vpn.takeNotice()
-  if(switched.isNotBlank())message(tr("VPN: servidor|VPN: server|VPN : serveur|VPN: الخادم")+" "+switched)
+  val switched=runCatching{Ikev2Vpn.takeNotice()}.getOrDefault("")
+  if(switched.isNotBlank())message(if(switched==Ikev2Vpn.recoverText())switched else tr("VPN: servidor|VPN: server|VPN : serveur|VPN: الخادم")+" "+switched)
   if(isDestroyed || !VpnGate.required(this) || VpnGate.overVpn(this))return
   if(current.isBlank() || (player==null && alternative==null))return
   val id=current
@@ -1763,6 +1763,7 @@ class Main:Activity() {
  }
  override fun onStart(){
   super.onStart()
+  runCatching{Ikev2Vpn.showRecoverNotice(this)}
   // A folder may have just been saved or removed in Mi Freebox.
   if(::tabs.isInitialized)refreshFreeboxTabs()
   // Back from the background the old video output can stay black while the sound plays.

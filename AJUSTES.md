@@ -1,5 +1,9 @@
 # Guía de ajustes de Mundi IPTV Player
 
+## VPN en 0.1.125
+
+Si IKEv2 no llega a arrancar o la aplicación se cierra, al abrir de nuevo el modo pasa a **Sin VPN**. La cuenta y la lista de servidores se conservan. Un aviso indica que la VPN se apagó porque falló.
+
 ## VPN en 0.1.124
 
 En **Ajustes → Red y conexión → VPN** elige **Sin VPN**, **IKEv2 integrada** u **OpenVPN for Android**. IKEv2 pide el usuario y la contraseña de red de FastVPN una sola vez y los guarda cifrados. Añade servidores en orden: país, ciudad y nombre, o escribe el nombre. El primero es el que se usa. Si cae, se reintenta ese mismo servidor y la misma IP. Solo después de varios fallos pasa al siguiente y lo avisa. Puedes volver al servidor 1 al abrir la aplicación o quedarte en el que funcionó. El estado muestra el servidor, la IP fijada y, si se puede consultar, la IP de salida. Con la VPN activa no se reproduce nada mientras reconecta. Mi Freebox sigue apartando esta VPN y la recupera al salir.

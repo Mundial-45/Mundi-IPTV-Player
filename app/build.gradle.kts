@@ -40,8 +40,10 @@ android {
  val lite=project.hasProperty("lite")
  val deviceTest=project.hasProperty("deviceTest")
  buildFeatures { buildConfig=true; aidl=true }
- packaging {
+  packaging {
   jniLibs {
+   // strongSwan JNI_OnLoad dlopens libstrongswan.so by name; extracted libs make that reliable.
+   useLegacyPackaging=true
    if(!deviceTest) excludes.addAll(listOf("**/x86/**","**/x86_64/**","lib/x86/**","lib/x86_64/**"))
    if(lite) excludes.addAll(listOf(
     "**/libvlc*.so","**/libc++_shared.so","**/libmpv_shared.so",
@@ -58,8 +60,8 @@ android {
   minSdk=26
   testInstrumentationRunner="androidx.test.runner.AndroidJUnitRunner"
   targetSdk=35
-  versionCode=124
-  versionName="0.1.124"
+  versionCode=125
+  versionName="0.1.125"
  }
  compileOptions {
   sourceCompatibility=JavaVersion.VERSION_17
