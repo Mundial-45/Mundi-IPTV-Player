@@ -91,6 +91,9 @@ remote 203.0.113.9 1194
   assertTrue(source.contains("escape(remote)"))
   assertTrue(source.contains("getTrustedCertificates"))
   assertTrue(source.contains("AndroidCAStore"))
+  assertTrue(source.contains("Ikev2Trust.bundledTrustedCertificates"))
+  assertTrue(source.contains("Ikev2Trust.remoteId"))
+  assertTrue(source.contains("Ikev2Trust.eapIdentity"))
  }
 
  @Test fun successClearsFailureCount(){

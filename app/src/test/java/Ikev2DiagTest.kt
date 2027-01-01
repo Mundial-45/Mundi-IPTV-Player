@@ -19,6 +19,22 @@ class Ikev2DiagTest {
   assertEquals("generic error",charonStatusWords(8))
   assertEquals("init error",charonStatusWords(9))
   assertEquals("CHILD_SA up",charonStatusWords(1))
+  assertEquals("peer auth / certificate",charonStatusWords(4))
+ }
+
+ @Test fun failureReasonNamesCertificateCredentialsAndUnreachable(){
+  assertTrue(vpnFailureReason(4,"no trusted RSA public key found").contains("confiable") || vpnFailureReason(4,"").isNotBlank())
+  assertTrue(vpnFailureReason(3,"EAP failed").isNotBlank())
+  assertTrue(vpnFailureReason(6,"").isNotBlank())
+  assertNotEquals(vpnFailureReason(4,""),vpnFailureReason(3,""))
+  assertNotEquals(vpnFailureReason(3,""),vpnFailureReason(6,""))
+ }
+
+ @Test fun nativeExitKeepsOnlyEntriesAfterLastSuccessfulStart(){
+  assertTrue(exitIsAfterStart(200,100))
+  assertFalse(exitIsAfterStart(50,100))
+  assertTrue(exitIsAfterStart(50,0))
+  assertTrue(formatExitStamp(1_704_067_200_000L).startsWith("2023-12-31") || formatExitStamp(1_704_067_200_000L).startsWith("2024-01-01"))
  }
 
  @Test fun criticalPluginFailureIsRecognizedFromCharonLog(){

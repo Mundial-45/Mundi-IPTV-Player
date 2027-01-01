@@ -144,8 +144,8 @@ internal object Ikev2Vpn{
      Ikev2Guard.markStarting(context)
      val intent=Intent().setClassName(context.packageName,SERVICE_CLASS)
       .putExtra(EXTRA_SERVER,target)
-      .putExtra(EXTRA_REMOTE,host)
-      .putExtra(EXTRA_USER,user)
+      .putExtra(EXTRA_REMOTE,ikeRemoteId(host))
+      .putExtra(EXTRA_USER,eapMsChapV2Identity(user))
       .putExtra(EXTRA_PASS,pass)
      context.startForegroundService(intent)
      handler.postDelayed({checkStart(context)},12_000)
@@ -193,6 +193,7 @@ internal object Ikev2Vpn{
      STATE_CHILD_SA_UP->{
       connecting=false
       connected=true
+      Ikev2Diag.markSuccessfulStart(context)
       Ikev2Guard.clearStarting(context)
       state=onVpnUp(state)
       Ikev2Store.saveIndex(context,state.index)
@@ -214,6 +215,7 @@ internal object Ikev2Vpn{
       connecting=false
       connected=false
       Ikev2Guard.clearStarting(context)
+      status=vpnFailureReason(code,Ikev2Diag.charonLogTail(context,Ikev2Store.password(context),Ikev2Store.user(context)))
       state=onVpnFailure(state,Ikev2Store.threshold(context))
       Ikev2Store.saveIndex(context,state.index)
       if(state.switchedTo!=null){

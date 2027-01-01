@@ -23,6 +23,7 @@ import android.os.ParcelFileDescriptor;
 import com.mundi.iptvplayer.ErrorLog;
 import com.mundi.iptvplayer.Ikev2Diag;
 import com.mundi.iptvplayer.Ikev2Guard;
+import com.mundi.iptvplayer.Ikev2Trust;
 import com.mundi.iptvplayer.Ikev2Vpn;
 import com.mundi.iptvplayer.Main;
 
@@ -97,6 +98,8 @@ public class CharonVpnService extends VpnService implements Runnable
    remote=intent.getStringExtra(EXTRA_REMOTE);
    user=intent.getStringExtra(EXTRA_USER);
    pass=intent.getStringExtra(EXTRA_PASS);
+   if(remote!=null)remote=Ikev2Trust.remoteId(remote);
+   if(user!=null)user=Ikev2Trust.eapIdentity(user);
    if(server==null || remote==null || user==null || pass==null){stopSelf();return START_NOT_STICKY;}
    startAsForeground();
    if(!nativesLoaded){
@@ -153,6 +156,7 @@ public class CharonVpnService extends VpnService implements Runnable
     return;
    }
    Ikev2Diag.INSTANCE.clearInitError(this);
+   Ikev2Diag.INSTANCE.markSuccessfulStart(this);
    charonUp=true;
    broadcast(Ikev2Vpn.ACTION_READY,0);
    Ikev2Guard.INSTANCE.clearStarting(this);
@@ -232,6 +236,14 @@ public class CharonVpnService extends VpnService implements Runnable
     if(cert instanceof X509Certificate){
      byte[] encoded=cert.getEncoded();
      if(encoded!=null)certs.add(encoded);
+    }
+   }
+  }catch(Exception ignored){}
+  try{
+   byte[][] extra=Ikev2Trust.bundledTrustedCertificates(this);
+   if(extra!=null){
+    for(byte[] encoded:extra){
+     if(encoded!=null && encoded.length>0)certs.add(encoded);
     }
    }
   }catch(Exception ignored){}
