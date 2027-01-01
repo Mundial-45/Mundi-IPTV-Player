@@ -46,6 +46,7 @@ public class CharonVpnService extends VpnService implements Runnable
  public static final int STATE_UNREACHABLE_ERROR=6;
  public static final int STATE_CERTIFICATE_UNAVAILABLE=7;
  public static final int STATE_GENERIC_ERROR=8;
+ public static final int STATE_INIT_ERROR=9;
 
  private static volatile CharonVpnService running;
  private static volatile boolean nativesLoaded;
@@ -60,15 +61,19 @@ public class CharonVpnService extends VpnService implements Runnable
 
  static {
   try{
-   // Same order as the official app: dependencies first, then the JNI bridge.
-   System.loadLibrary("strongswan");
-   System.loadLibrary("charon");
-   System.loadLibrary("ipsec");
+   // Official StrongSwanApplication loads only androidbridge. JNI_OnLoad then
+   // dlopens libstrongswan/libcharon/libipsec with RTLD_GLOBAL so plugin
+   // symbols are visible to dlsym(RTLD_DEFAULT).
    System.loadLibrary("androidbridge");
    nativesLoaded=true;
   }catch(Throwable ignored){
    nativesLoaded=false;
   }
+ }
+
+ @Override protected void attachBaseContext(android.content.Context base){
+  super.attachBaseContext(base);
+  try{Ikev2Diag.INSTANCE.installVpnCrashHandler(this);}catch(Throwable ignored){}
  }
 
  public static String getAndroidVersion(){return Build.VERSION.RELEASE;}
@@ -95,7 +100,7 @@ public class CharonVpnService extends VpnService implements Runnable
    if(server==null || remote==null || user==null || pass==null){stopSelf();return START_NOT_STICKY;}
    startAsForeground();
    if(!nativesLoaded){
-    fail("natives");
+    failInit("no se pudieron cargar las bibliotecas IKEv2");
     stopSelf();
     return START_NOT_STICKY;
    }
@@ -120,7 +125,9 @@ public class CharonVpnService extends VpnService implements Runnable
   try{if(t!=null)t.join(8000);}catch(InterruptedException ignored){}
   worker=null;
   if(running==this)running=null;
-  Ikev2Diag.INSTANCE.writeStatus(this,STATE_CHILD_SA_DOWN);
+  if(Ikev2Diag.INSTANCE.lastStatus(this)!=STATE_INIT_ERROR){
+   Ikev2Diag.INSTANCE.writeStatus(this,STATE_CHILD_SA_DOWN);
+  }
   broadcast(Ikev2Vpn.ACTION_DOWN,0);
   super.onDestroy();
  }
@@ -138,10 +145,14 @@ public class CharonVpnService extends VpnService implements Runnable
   if(logFile.isFile() && logFile.length()>512*1024)logFile.delete();
   try{
    if(!initializeCharon(builder,logFile.getAbsolutePath(),logDir.getAbsolutePath(),false,false)){
-    fail("init");
-    updateStatus(STATE_GENERIC_ERROR);
+    String log=readLog(logFile);
+    String reason=Ikev2Diag.INSTANCE.charonCriticalPluginFailure(log)
+     ?"charon no cargó los plugins críticos (socket-default / EAP)"
+     :"charon no pudo iniciarse";
+    failInit(reason);
     return;
    }
+   Ikev2Diag.INSTANCE.clearInitError(this);
    charonUp=true;
    broadcast(Ikev2Vpn.ACTION_READY,0);
    Ikev2Guard.INSTANCE.clearStarting(this);
@@ -160,7 +171,25 @@ public class CharonVpnService extends VpnService implements Runnable
    }
    if(builder!=null)builder.close();
    pass="";
+   if(Ikev2Diag.INSTANCE.lastStatus(this)==STATE_INIT_ERROR)stopSelf();
   }
+ }
+
+ private static String readLog(File logFile){
+  try{
+   if(logFile==null || !logFile.isFile())return "";
+   byte[] data=java.nio.file.Files.readAllBytes(logFile.toPath());
+   return new String(data,java.nio.charset.StandardCharsets.UTF_8);
+  }catch(Throwable ignored){
+   return "";
+  }
+ }
+
+ private void failInit(String reason){
+  try{ErrorLog.INSTANCE.add("VPN","ikev2",reason);}catch(Throwable ignored){}
+  Ikev2Diag.INSTANCE.writeInitError(this,reason);
+  Ikev2Guard.INSTANCE.clearStarting(this);
+  broadcast(Ikev2Vpn.ACTION_STATUS,STATE_INIT_ERROR);
  }
 
  private String settings(){

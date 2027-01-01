@@ -13,6 +13,7 @@ import java.io.StringWriter
 
 internal const val VPN_JAVA_CRASH="vpn-java-crash.txt"
 internal const val VPN_STATUS_FILE="vpn-status.txt"
+internal const val VPN_INIT_ERROR="vpn-init-error.txt"
 internal const val CHARON_LOG="charon.log"
 
 internal fun redactVpnSecrets(text:String,password:String,user:String=""):String{
@@ -35,10 +36,23 @@ internal fun charonStatusWords(code:Int)=when(code){
  6->"unreachable"
  7->"certificate unavailable"
  8->"generic error"
+ 9->"init error"
  else->"status $code"
 }
 
 internal fun vpnReallyConnected(childSaUp:Boolean,vpnNetwork:Boolean)=childSaUp && vpnNetwork
+
+internal fun charonCriticalPluginFailure(log:String)=
+ log.contains("failed to load") && (log.contains("critical plugin") || log.contains("plugin_create not found"))
+
+internal fun writeSynced(file:File,text:String){
+ file.parentFile?.mkdirs()
+ java.io.FileOutputStream(file).use{out->
+  out.write(text.toByteArray(Charsets.UTF_8))
+  out.flush()
+  out.fd.sync()
+ }
+}
 
 internal data class TombstoneSummary(
  val abort:String="",
@@ -61,6 +75,8 @@ internal fun parseTombstone(text:String):TombstoneSummary{
 internal fun tailLines(text:String,limit:Int=40)=text.lineSequence().toList().takeLast(limit).joinToString("\n")
 
 internal object Ikev2Diag{
+ fun charonCriticalPluginFailure(log:String)=com.mundi.iptvplayer.charonCriticalPluginFailure(log)
+
  fun installVpnCrashHandler(context:Context){
   val app=context.applicationContext
   val previous=Thread.getDefaultUncaughtExceptionHandler()
@@ -70,9 +86,27 @@ internal object Ikev2Diag{
 
  fun writeStatus(context:Context,code:Int){
   runCatching{
-   File(context.applicationContext.noBackupFilesDir,VPN_STATUS_FILE)
-    .writeText("$code ${System.currentTimeMillis()}")
+   writeSynced(
+    File(context.applicationContext.noBackupFilesDir,VPN_STATUS_FILE),
+    "$code ${System.currentTimeMillis()}"
+   )
   }
+ }
+
+ fun writeInitError(context:Context,reason:String){
+  runCatching{
+   writeSynced(File(context.applicationContext.noBackupFilesDir,VPN_INIT_ERROR),reason.take(2000))
+  }
+  writeStatus(context,9)
+ }
+
+ fun clearInitError(context:Context){
+  runCatching{File(context.applicationContext.noBackupFilesDir,VPN_INIT_ERROR).delete()}
+ }
+
+ fun initError(context:Context):String{
+  val file=File(context.noBackupFilesDir,VPN_INIT_ERROR)
+  return runCatching{if(file.isFile)file.readText() else ""}.getOrDefault("")
  }
 
  fun lastStatus(context:Context):Int{
@@ -115,7 +149,9 @@ internal object Ikev2Diag{
    buildString{
     append("reason=").append(exit.reason)
     append(" status=").append(exit.status)
-    append(" ").append(exit.description ?: "")
+    val description=exit.description?.trim().orEmpty()
+    if(description.isNotBlank())append(" description=").append(description)
+    else if(exit.reason==ApplicationExitInfo.REASON_CRASH)append(" description=crash")
     if(Build.VERSION.SDK_INT>=31){
      val trace=runCatching{exit.traceInputStream?.bufferedReader()?.use{it.readText()}}.getOrNull().orEmpty()
      if(trace.isNotBlank()){
@@ -142,6 +178,8 @@ internal object Ikev2Diag{
    add("Mundi "+runCatching{context.packageManager.getPackageInfo(context.packageName,0).versionName}.getOrDefault(""))
    add(tr("Estado real|Real state|État réel|الحالة الفعلية")+": "+
     if(connected)tr("conectado|connected|connecté|متصل") else tr("no conectado|not connected|non connecté|غير متصل"))
+   val init=initError(context)
+   if(init.isNotBlank())add(tr("Error de inicio charon|Charon start error|Erreur de démarrage charon|خطأ بدء charon")+": $init")
    add("CHILD_SA: "+if(child)"up" else "down")
    add("TRANSPORT_VPN: "+if(vpnNet)"yes" else "no")
    add(tr("Servidor|Server|Serveur|الخادم")+": $host")
@@ -168,7 +206,8 @@ internal object Ikev2Diag{
    runCatching{
     val writer=StringWriter()
     error.printStackTrace(PrintWriter(writer))
-    File(context.noBackupFilesDir,VPN_JAVA_CRASH).writeText(
+    writeSynced(
+     File(context.noBackupFilesDir,VPN_JAVA_CRASH),
      "v"+BuildConfig.VERSION_NAME+" · "+thread.name+"\n"+writer.toString().take(8000)
     )
    }

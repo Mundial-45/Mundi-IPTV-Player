@@ -82,6 +82,17 @@ remote 203.0.113.9 1194
   assertEquals("203.0.113.8",stay.pinnedIp)
  }
 
+ @Test fun eapSettingsKeepUsernameIdentityAndHostnameRemoteId(){
+  val source=listOf(File("src/main/java/org/strongswan/android/logic/CharonVpnService.java"),File("app/src/main/java/org/strongswan/android/logic/CharonVpnService.java")).first{it.isFile}.readText()
+  assertTrue(source.contains("type = ikev2-eap"))
+  assertTrue(source.contains("local_id"))
+  assertTrue(source.contains("escape(user)"))
+  assertTrue(source.contains("remote_id"))
+  assertTrue(source.contains("escape(remote)"))
+  assertTrue(source.contains("getTrustedCertificates"))
+  assertTrue(source.contains("AndroidCAStore"))
+ }
+
  @Test fun successClearsFailureCount(){
   var state=startFailover(listOf("mad-a05.vpn.wlvpn.com"),0,true,null)
   state=onVpnFailure(state,3)

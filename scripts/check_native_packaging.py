@@ -35,6 +35,29 @@ STOCK_LIBVLC = {
     "armeabi-v7a": "39f4ebcb03e87292afe707499df12b75f5ba456d2bf088ee9dad2fbed2889066",
     "arm64-v8a": "dc1c1ab8c6a4d9a742cb68c75b6aeebbca3d81286114d13f53e451324f26f211",
 }
+IKEV2_PLUGIN_SYMBOLS = (
+    "android_log_plugin_create",
+    "socket_default_plugin_create",
+    "openssl_plugin_create",
+    "nonce_plugin_create",
+    "pkcs1_plugin_create",
+    "pem_plugin_create",
+    "x509_plugin_create",
+    "xcbc_plugin_create",
+    "kdf_plugin_create",
+    "revocation_plugin_create",
+    "eap_identity_plugin_create",
+    "eap_mschapv2_plugin_create",
+    "eap_md5_plugin_create",
+    "eap_gtc_plugin_create",
+    "eap_tls_plugin_create",
+)
+IKEV2_LIBS = (
+    "libstrongswan.so",
+    "libcharon.so",
+    "libipsec.so",
+    "libandroidbridge.so",
+)
 
 
 def sha256(path: Path) -> str:
@@ -165,6 +188,22 @@ def check_tree(libroot: Path, edition: str) -> list[str]:
             ):
                 if ffmpeg in present and b"libc++_shared.so" in (abi_dir / ffmpeg).read_bytes():
                     errors.append(f"{edition} {abi}/{ffmpeg}: still references libc++_shared.so")
+        ikev2_defined = set()
+        for lib in IKEV2_LIBS:
+            path = abi_dir / lib
+            if path.is_file():
+                ikev2_defined |= defined.get(lib, dynsyms(path, True))
+                needed_libs = needed(path)
+                for dep in needed_libs:
+                    if dep not in present and dep not in SYSTEM:
+                        errors.append(f"{edition} {abi}/{lib}: missing DT_NEEDED {dep}")
+                    if dep not in SYSTEM and dep not in IKEV2_LIBS and dep not in present:
+                        errors.append(f"{edition} {abi}/{lib}: unexpected DT_NEEDED {dep}")
+                if "libc++_shared.so" in needed_libs:
+                    errors.append(f"{edition} {abi}/{lib}: must not need libc++_shared.so")
+        missing_plugins = [sym for sym in IKEV2_PLUGIN_SYMBOLS if sym not in ikev2_defined]
+        if missing_plugins:
+            errors.append(f"{edition} {abi}: strongSwan plugin symbols missing: {missing_plugins}")
         if edition == "lite":
             banned = [
                 name

@@ -17,7 +17,27 @@ class Ikev2DiagTest {
   assertEquals("unreachable",charonStatusWords(6))
   assertEquals("certificate unavailable",charonStatusWords(7))
   assertEquals("generic error",charonStatusWords(8))
+  assertEquals("init error",charonStatusWords(9))
   assertEquals("CHILD_SA up",charonStatusWords(1))
+ }
+
+ @Test fun criticalPluginFailureIsRecognizedFromCharonLog(){
+  val log="""
+   plugin 'socket-default': failed to load - socket_default_plugin_create not found and no plugin file available
+   feature CUSTOM:kernel-net in critical plugin 'androidbridge' has unmet dependency: CUSTOM:socket
+   failed to load 4 critical plugin features
+  """.trimIndent()
+  assertTrue(charonCriticalPluginFailure(log))
+  assertFalse(charonCriticalPluginFailure("CHILD_SA established"))
+ }
+
+ @Test fun crashHandlerWritesTheStackSynchronously(){
+  val source=listOf(java.io.File("src/main/java/Ikev2Diag.kt"),java.io.File("app/src/main/java/Ikev2Diag.kt")).first{it.isFile}.readText()
+  assertTrue(source.contains("out.fd.sync()"))
+  assertTrue(source.contains("installVpnCrashHandler"))
+  val app=listOf(java.io.File("src/main/java/Personalization.kt"),java.io.File("app/src/main/java/Personalization.kt")).first{it.isFile}.readText()
+  assertTrue(app.contains("attachBaseContext"))
+  assertTrue(app.contains("installVpnCrashHandler"))
  }
 
  @Test fun passwordNeverRemainsInCopiedDiagnostics(){

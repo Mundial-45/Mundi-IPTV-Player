@@ -1,5 +1,9 @@
 # Guía de ajustes de Mundi IPTV Player
 
+## VPN en 0.1.127
+
+Si charon no puede cargar sus plugins o no arranca, **Estado** y **Diagnóstico VPN** muestran el error y la VPN no reintenta en bucle. El informe incluye la excepción Java del proceso VPN si ese proceso se cierra.
+
 ## VPN en 0.1.126
 
 En **Ajustes → Red y conexión → VPN → Diagnóstico VPN** se ve si el túnel está realmente conectado, el servidor, la IP fijada, la IP de salida, el último estado de charon, el final del registro y el último cierre del proceso VPN. **Copiar** deja el informe en el portapapeles, sin la contraseña. Un error de usuario, de red o de certificado no cambia el modo. Si el proceso VPN se cierra, el modo vuelve a Sin VPN y el aviso abre ese diagnóstico.

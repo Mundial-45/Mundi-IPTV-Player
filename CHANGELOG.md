@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.127 · La VPN IKEv2 carga los plugins de strongSwan (socket y EAP). Si charon no arranca, el diagnóstico lo dice y no reintenta en bucle. El proceso VPN guarda la excepción Java.
 - 0.1.126 · La VPN IKEv2 ya no cierra el proceso al activarla. El estado solo dice conectado si el túnel está arriba. Ajustes › Red y conexión › VPN › Diagnóstico VPN permite copiar el informe. Un error de cuenta o de red ya no apaga la VPN.
 - 0.1.125 · La VPN IKEv2 ya no cierra la aplicación. Si falla, se apaga sola, se conservan la cuenta y los servidores, y Mundi se abre con normalidad.
 - 0.1.124 · VPN IKEv2 integrada para FastVPN: usuario y lista ordenada de servidores, misma IP al reconectar, y cambio de servidor solo tras varios fallos. OpenVPN for Android sigue disponible.
