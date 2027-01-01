@@ -18,6 +18,8 @@ import okhttp3.Request
 private const val TEST="https://speed.cloudflare.com/"
 private const val SECONDS=8
 private const val PART=25_000_000
+// Cloudflare refuses an address that has tested many times in a row; OVH's public file takes over.
+private const val SPARE="https://proof.ovh.net/files/100Mb.dat"
 
 internal val speedTitle get()=tr("Test de velocidad|Speed test|Test de débit|اختبار السرعة")
 
@@ -31,7 +33,7 @@ private fun cipher(folder:java.io.File)=runCatching{
 private fun request(path:String)=Request.Builder().url(TEST+path).build()
 
 /** Downloads over [lines] connections for a few seconds and returns Mb/s. */
-private suspend fun download(client:OkHttpClient,lines:Int,progress:(Double)->Unit):Double=coroutineScope{
+private suspend fun download(client:OkHttpClient,url:String,lines:Int,progress:(Double)->Unit):Double=coroutineScope{
  val total=AtomicLong()
  val calls=java.util.Collections.synchronizedSet(mutableSetOf<Call>())
  var failure:Throwable?=null
@@ -39,7 +41,7 @@ private suspend fun download(client:OkHttpClient,lines:Int,progress:(Double)->Un
   val buffer=ByteArray(64*1024)
   runCatching{
    while(isActive){
-    val call=client.newCall(request("__down?bytes=$PART"))
+    val call=client.newCall(Request.Builder().url(url).build())
     calls+=call
     call.execute().use{reply->
      if(!reply.isSuccessful)throw java.io.IOException("HTTP ${reply.code}")
@@ -99,11 +101,18 @@ fun Main.speedTest(back:()->Unit){
     }.min()}
     lines+="Ping $ping ms"
     val one=tr("1 conexión (como un canal)|1 connection (like a channel)|1 connexion (comme une chaîne)|اتصال واحد (مثل قناة)")
-    val single=download(client,1){show("$one: %.1f Mb/s".format(it))}
+    var source=TEST+"__down?bytes=$PART"
+    val single=try{download(client,source,1){show("$one: %.1f Mb/s".format(it))}}
+     catch(e:java.io.IOException){
+      ErrorLog.add("VPN","speed",e.message.orEmpty())
+      lines+=tr("Servidor de reserva|Spare server|Serveur de secours|الخادم الاحتياطي")+" (OVH, "+e.message.orEmpty()+")"
+      source=SPARE
+      download(client,source,1){show("$one: %.1f Mb/s".format(it))}
+     }
     lines+="$one: %.1f Mb/s".format(single)
     if(single==0.0){show(tr("No llegan datos. Si la VPN está puesta, desconéctala y vuelve a conectarla.|No data arrives. If the VPN is on, turn it off and on again.|Aucune donnée. Si le VPN est actif, coupez-le puis réactivez-le.|لا تصل أي بيانات. إذا كان VPN مفعلا فأوقفه ثم شغله من جديد."));return@launch}
     val four=tr("4 conexiones|4 connections|4 connexions|4 اتصالات")
-    val all=download(client,4){show("$four: %.1f Mb/s".format(it))}
+    val all=download(client,source,4){show("$four: %.1f Mb/s".format(it))}
     lines+="$four: %.1f Mb/s".format(all)
     show()
    }catch(e:CancellationException){throw e}
