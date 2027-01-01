@@ -15,10 +15,10 @@ val engineTitle get()=tr("Lector interno|Internal player|Lecteur interne|الم�
 
 val vlcLabel get()=tr("Reproducir con VLC|Play with VLC|Lire avec VLC|تشغيل بواسطة VLC")
 fun Main.chooseEngine(id:String){
- val selected=if(enabled("rememberEngine"))readerIds.indexOf(prefs.getInt("reader.$id",-1)) else -1
+ val selected=readerIds.indexOf(prefs.getInt("reader.$id",-1))
  menu(engineTitle,engines+tr("Heredar del proveedor|Inherit provider|Hériter du fournisseur|اتبع المزود"),if(selected in engines.indices)selected else engines.size){i->
   val edit=prefs.edit()
-  if(i==engines.size || !enabled("rememberEngine"))edit.remove("reader.$id") else edit.putInt("reader.$id",readerIds[i])
+  if(i==engines.size)edit.remove("reader.$id") else edit.putInt("reader.$id",readerIds[i])
   edit.apply()
   if(i==engines.size)play(id) else play(id,forcedEngine=readerIds[i])
  }

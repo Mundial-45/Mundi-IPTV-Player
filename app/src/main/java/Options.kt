@@ -110,10 +110,10 @@ private val optionsCache=LangCache{buildList {
  fun addOption(group:Int,key:String,title:String,choices:List<String> =toggle,default:Int=0){
   add(Option(group,key,tr(title),choices,default))
  }
- val periods=listOf(tr("Intervalo general|General interval|Intervalle général|الفاصل العام"),off)+updateHours.drop(1).map{"$it h"}
+ val periods=listOf(tr("Como los canales|Same as channels|Comme les chaînes|مثل القنوات"),off)+updateHours.drop(1).map{"$it h"}
  addOption(0,"syncChannels","Actualizar canales y M3U|Refresh channels and M3U|Actualiser les chaînes et M3U|تحديث القنوات وM3U",periods)
  addOption(0,"syncLibrary","Actualizar VOD Xtream|Refresh Xtream VOD|Actualiser la VOD Xtream|تحديث مكتبة Xtream",periods)
- addOption(3,"syncGuide","Actualizar guía XMLTV|Refresh XMLTV guide|Actualiser le guide XMLTV|تحديث دليل XMLTV",periods)
+ addOption(3,"syncGuide","Actualización automática de la guía|Automatic guide refresh|Actualisation automatique du guide|التحديث التلقائي للدليل",periods)
  addOption(0,"navPosition","Barra de inicio|Home bar|Barre d’accueil|شريط البداية",listOf(auto,tr("Izquierda|Left|Gauche|اليسار"),tr("Abajo|Bottom|Bas|أسفل")))
  addOption(0,"columnsHome","Botones por fila inferior|Bottom buttons per row|Boutons par ligne en bas|أزرار السطر السفلي",(3..8).map(Int::toString),2)
  addOption(0,"hints","Mostrar consejos de mando|Remote hints|Aide télécommande|تلميحات التحكم")
@@ -132,7 +132,6 @@ private val optionsCache=LangCache{buildList {
  addOption(0,"start","Inicio|Start screen|Accueil|البداية",listOf(words[0],words[1],words[2],words[3],words[42]))
  addOption(0,"wrap","Zapping circular|Wrap zapping|Zapping en boucle|التنقل الدائري",toggle,1)
  addOption(0,"reverse","Invertir CH +/−|Reverse CH +/−|Inverser CH +/−|عكس القنوات")
- addOption(0,"compact","Lista compacta|Compact list|Liste compacte|قائمة مضغوطة",toggle,1)
  addOption(1,"theme","Tema|Theme|Thème|المظهر",listOf("Noche|Night|Nuit|ليل","Negro|Black|Noir|أسود","Día|Day|Jour|نهار","Océano|Ocean|Océan|محيط","Grafito|Graphite|Graphite|غرافيت","Ciruela|Plum|Prune|برقوق","Ámbar|Amber|Ambre|كهرماني").map(::tr))
  addOption(1,"accent","Color|Color|Couleur|اللون",listOf("🟢","🔵","🟡","🟣","🟠"))
  addOption(1,"width","Ancho de menú|Menu width|Largeur du menu|عرض القائمة",panelWidths.map{"$it%"},2)
@@ -143,7 +142,6 @@ private val optionsCache=LangCache{buildList {
  addOption(1,"max","Resolución máxima|Max resolution|Résolution maximale|دقة قصوى",listOf(auto)+heights.drop(1).map{"${it}p"})
  addOption(1,"hud","Duración de controles|Controls timeout|Durée des commandes|مدة التحكم",timeouts.map{"$it s"},3)
  addOption(2,"engine","Lector interno|Internal player|Lecteur interne|المشغل الداخلي",engines,if(BuildConfig.LITE)0 else 2)
- addOption(2,"rememberEngine","Recordar lector por canal|Remember player per channel|Mémoriser par chaîne|تذكر مشغل القناة",toggle,1)
  if(!BuildConfig.LITE)addOption(2,"vlcQuality","Calidad VLC|VLC quality|Qualité VLC|جودة VLC",listOf(auto,tr("Velocidad|Speed|Vitesse|السرعة"),tr("Calidad|Quality|Qualité|الجودة")))
  if(!BuildConfig.LITE)addOption(2,"vlcDelay","Sincronización de audio VLC|VLC audio delay|Décalage audio VLC|تأخير صوت VLC",audioOffsets.map{"$it ms"})
  addOption(2,"streamFormat","Formato en directo|Live format|Format en direct|صيغة البث المباشر",listOf("Original","HLS (m3u8)"))
@@ -214,7 +212,6 @@ private val optionsCache=LangCache{buildList {
  addOption(0,"noCountry","Quitar prefijo de país|Remove country prefix|Retirer le préfixe du pays|إزالة بادئة البلد",toggle,0)
  addOption(0,"description","Mostrar descripción|Show description|Afficher la description|عرض الوصف",toggle,1)
  addOption(0,"upcoming","Próximos programas|Upcoming shows|Programmes suivants|البرامج التالية",listOf("1","2","3","4"),0)
- addOption(0,"cyclic","Categorías cíclicas|Cyclic categories|Catégories en boucle|التنقل الدائري",toggle,0)
  addOption(0,"pageKeys","Izquierda y derecha por páginas|Left and right page scrolling|Gauche et droite par page|تصفح الصفحات",toggle,0)
  addOption(0,"preview","Vista previa de vídeo|Video preview|Aperçu vidéo|معاينة الفيديو",toggle,1)
  addOption(0,"listRight","Lista a la derecha|Lists on right|Listes à droite|القائمة على اليمين",toggle,0)
@@ -223,7 +220,6 @@ private val optionsCache=LangCache{buildList {
  addOption(0,"channelText","Tamaño del nombre de canal|Channel name size|Taille du nom de chaîne|حجم اسم القناة",catalogSizes.map{"$it sp"},3)
  addOption(0,"categoryText","Tamaño del nombre de categoría|Category name size|Taille du nom de catégorie|حجم اسم الفئة",catalogSizes.map{"$it sp"},2)
  addOption(0,"cardWidth","Anchura de tarjetas|Card width|Largeur des cartes|عرض البطاقات",cardWidthPercents.map{"$it %"},CARD_WIDTH_DEFAULT_INDEX)
- addOption(0,"favNumbers","Numerar favoritos por posición|Number favorites by position|Numéroter les favoris par position|ترقيم المفضلة",toggle,0)
  addOption(0,"position","Numerar por posición|Number by position|Numéroter par position|ترقيم حسب الترتيب",toggle,0)
  addOption(1,"quality","Calidad de emisión|Stream quality|Qualité du flux|جودة البث",listOf(off,"SD / HD / FHD","1920 × 1080"),0)
  addOption(1,"hideBuffer","Ocultar carga|Hide buffering status|Masquer le chargement|إخفاء التحميل",toggle,0)

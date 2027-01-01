@@ -495,8 +495,8 @@ class Main:Activity() {
     $fold ORDER BY $order,m.id LIMIT ${size+1} OFFSET ${page*size}""",*args)}
    val itemsBefore=items
    items=data.take(size)
-   val compact=cols==1 && (cards in 2..3 || (cards==0 && enabled("compact")))
-   val byPosition=enabled("position") || (mode==2 && enabled("favNumbers"))
+   val compact=cols==1 && (cards in 2..3 || (cards==0 && prefs.getInt("opt.compact",1)==1))
+   val byPosition=enabled("position") || (mode==2 && prefs.getInt("opt.favNumbers",0)==1)
    val affix=prefs.getString("renameAffix","").orEmpty()
    val timeFormat=java.text.SimpleDateFormat(if(opt("clock")==0)"HH:mm" else "hh:mm a",java.util.Locale.getDefault())
    val shift=corrections[opt("shift")]*60000L
@@ -973,7 +973,7 @@ class Main:Activity() {
      while(sessionActive(session) && readerBusy())delay(250)
      if(!sessionActive(session) || pendingId.isNotEmpty())return@launch
     }
-    val engine=if(archive!=null)0 else if(attempt>0 || decoderPass>0)forcedEngine?:activeReader else if(enabled("fixedReader") && forcedEngine==null && prefs.contains("opt.engine"))readerIds[opt("engine")] else resolveReader(forcedEngine,if(enabled("rememberEngine"))prefs.getInt("reader.$id",-1) else -1,info[6].toInt(),readerIds[opt("engine")])
+    val engine=if(archive!=null)0 else if(attempt>0 || decoderPass>0)forcedEngine?:activeReader else if(enabled("fixedReader") && forcedEngine==null && prefs.contains("opt.engine"))readerIds[opt("engine")] else resolveReader(forcedEngine,prefs.getInt("reader.$id",-1),info[6].toInt(),readerIds[opt("engine")])
     if(id!=current){
      tiviTunnelAllowed=true
     }
@@ -1652,7 +1652,7 @@ class Main:Activity() {
      delay(850)
      val n=digits.toIntOrNull()?:return@launch
      digits=""
-     val id=if(enabled("position") || (mode==2 && enabled("favNumbers")))items.getOrNull(n-1-page*shelfSizes[opt("page")])?.first() else withContext(Dispatchers.IO){db.rows("SELECT m.id FROM media m JOIN sources s ON m.src=s.id WHERE channelNo=? AND enabled=1 AND hidden=0 ${limitSql()} ORDER BY m.id LIMIT 1",n.toString()).firstOrNull()?.first()}
+     val id=if(enabled("position") || (mode==2 && prefs.getInt("opt.favNumbers",0)==1))items.getOrNull(n-1-page*shelfSizes[opt("page")])?.first() else withContext(Dispatchers.IO){db.rows("SELECT m.id FROM media m JOIN sources s ON m.src=s.id WHERE channelNo=? AND enabled=1 AND hidden=0 ${limitSql()} ORDER BY m.id LIMIT 1",n.toString()).firstOrNull()?.first()}
      val fallback=items.getOrNull(n-1-page*shelfSizes[opt("page")])?.takeIf{it[8].isEmpty()}?.first()
      if(id!=null || fallback!=null)play(id?:fallback!!) else message(w[41])
      refresh()
