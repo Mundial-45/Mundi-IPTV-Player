@@ -15,6 +15,7 @@
  </receiver>
  <receiver android:name=".GuideAlertReceiver" android:exported="false"/>
  <receiver android:name=".AutoTuneReceiver" android:exported="false"/>
+ <service android:name=".VpnExitService" android:exported="false" android:stopWithTask="false"/>
  <service android:name=".ListeningService" android:exported="false" android:stopWithTask="true" android:foregroundServiceType="mediaPlayback"/>
  <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true">
   <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/>

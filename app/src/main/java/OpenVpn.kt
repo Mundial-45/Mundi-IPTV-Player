@@ -2,6 +2,7 @@ package com.mundi.iptvplayer
 
 import android.app.Activity
 import android.app.Application
+import android.app.Service
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -11,7 +12,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.os.SystemClock
 import de.blinkt.openvpn.api.IOpenVPNAPIService
 import de.blinkt.openvpn.api.IOpenVPNStatusCallback
 
@@ -24,8 +24,7 @@ internal object OpenVpn{
  const val PACKAGE="de.blinkt.openvpn"
  const val CONSENT=940
  const val SYSTEM_CONSENT=941
- private const val LEAVE_MS=8_000L
- private const val LOGIN_MS=60_000L
+ private const val LEAVE_MS=2_000L
  private val handler=Handler(Looper.getMainLooper())
  private val shown=mutableSetOf<Activity>()
  private val waiting=mutableListOf<(IOpenVPNAPIService)->Unit>()
@@ -33,7 +32,6 @@ internal object OpenVpn{
  private var api:IOpenVPNAPIService?=null
  private var bound=false
  private var started=false
- private var startedAt=0L
  private var level=""
  private var profileNow=""
  var state="";private set
@@ -88,7 +86,7 @@ internal object OpenVpn{
    if(!freebox){
     if(ListeningService.running)return
     // The OpenVPN app may be asking for the password on top of Mundi.
-    if(started && level!="LEVEL_CONNECTED" && SystemClock.elapsedRealtime()-startedAt<LOGIN_MS){handler.postDelayed(this,LEAVE_MS);return}
+    if(started && level=="LEVEL_WAITING_FOR_USER_INPUT")return
     if(!started)return
    }
    disconnect(context)
@@ -103,7 +101,9 @@ internal object OpenVpn{
 
  private fun connect(context:Context){
   val profile=settings(context).getString("profile",null)?:return
-  started=true;startedAt=SystemClock.elapsedRealtime()
+  started=true
+  // Lets Mundi hear about being swiped away from the recent apps.
+  runCatching{context.startService(Intent(context,VpnExitService::class.java))}
   run(context,"start"){if(!(level=="LEVEL_CONNECTED" && profileNow==profile))it.startProfile(profile)}
  }
 
@@ -123,6 +123,16 @@ internal object OpenVpn{
    override fun onActivitySaveInstanceState(activity:Activity,saved:Bundle){}
    override fun onActivityDestroyed(activity:Activity){}
   })
+ }
+}
+
+/** Swiping Mundi away from the recent apps stops no activity in time, so a service disconnects. */
+class VpnExitService:Service(){
+ override fun onBind(intent:Intent?)=null
+ override fun onStartCommand(intent:Intent?,flags:Int,startId:Int)=START_NOT_STICKY
+ override fun onTaskRemoved(rootIntent:Intent?){
+  if(OpenVpn.enabled(this))OpenVpn.disconnect(applicationContext)
+  stopSelf()
  }
 }
 
