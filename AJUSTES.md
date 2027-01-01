@@ -1,5 +1,9 @@
 # Guía de ajustes de Mundi IPTV Player
 
+## VPN en 0.1.128
+
+Si IKEv2 no conecta, **Estado** indica si el certificado del servidor no es de confianza, si el usuario o la contraseña no coinciden, o si el servidor no responde. **Diagnóstico VPN** muestra la misma causa. El último cierre del proceso VPN lleva fecha y solo aparece si ocurrió después del último arranque correcto.
+
 ## VPN en 0.1.127
 
 Si charon no puede cargar sus plugins o no arranca, **Estado** y **Diagnóstico VPN** muestran el error y la VPN no reintenta en bucle. El informe incluye la excepción Java del proceso VPN si ese proceso se cierra.

@@ -14,6 +14,7 @@ import java.io.StringWriter
 internal const val VPN_JAVA_CRASH="vpn-java-crash.txt"
 internal const val VPN_STATUS_FILE="vpn-status.txt"
 internal const val VPN_INIT_ERROR="vpn-init-error.txt"
+internal const val VPN_STARTED_FILE="vpn-started.txt"
 internal const val CHARON_LOG="charon.log"
 
 internal fun redactVpnSecrets(text:String,password:String,user:String=""):String{
@@ -39,6 +40,29 @@ internal fun charonStatusWords(code:Int)=when(code){
  9->"init error"
  else->"status $code"
 }
+
+internal fun vpnFailureReason(code:Int,log:String=""):String{
+ val text=log.lowercase()
+ val cert=code==4 || code==7 || "no trusted" in text || ("certificate" in text && "auth_failed" in text)
+ val eap=code==3 || "eap" in text && ("fail" in text || "mschap" in text)
+ val unreachable=code==6 || "unreachable" in text || "timed out" in text
+ return when{
+  cert->tr("certificado no confiable|certificate not trusted|certificat non fiable|الشهادة غير موثوقة")
+  eap->tr("usuario o contraseña incorrectos|wrong username or password|identifiant ou mot de passe incorrect|اسم المستخدم أو كلمة المرور غير صحيحة")
+  unreachable->tr("servidor no alcanzable|server unreachable|serveur injoignable|الخادم غير قابل للوصول")
+  code==5->tr("no se pudo resolver el servidor|could not resolve the server|impossible de résoudre le serveur|تعذر العثور على الخادم")
+  code==9->tr("charon no pudo iniciarse|charon failed to start|charon n'a pas pu démarrer|تعذر بدء charon")
+  code==8->tr("error de la VPN|VPN error|erreur VPN|خطأ VPN")
+  else->charonStatusWords(code)
+ }
+}
+
+internal fun formatExitStamp(timestamp:Long):String{
+ if(timestamp<=0L)return ""
+ return java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",java.util.Locale.US).format(java.util.Date(timestamp))
+}
+
+internal fun exitIsAfterStart(exitTimestamp:Long,startedAt:Long)=startedAt<=0L || exitTimestamp>startedAt
 
 internal fun vpnReallyConnected(childSaUp:Boolean,vpnNetwork:Boolean)=childSaUp && vpnNetwork
 
@@ -93,6 +117,20 @@ internal object Ikev2Diag{
   }
  }
 
+ fun markSuccessfulStart(context:Context){
+  runCatching{
+   writeSynced(
+    File(context.applicationContext.noBackupFilesDir,VPN_STARTED_FILE),
+    System.currentTimeMillis().toString()
+   )
+  }
+ }
+
+ fun lastSuccessfulStart(context:Context):Long{
+  val raw=runCatching{File(context.noBackupFilesDir,VPN_STARTED_FILE).takeIf{it.isFile}?.readText()}.getOrNull().orEmpty()
+  return raw.trim().toLongOrNull() ?: 0L
+ }
+
  fun writeInitError(context:Context,reason:String){
   runCatching{
    writeSynced(File(context.applicationContext.noBackupFilesDir,VPN_INIT_ERROR),reason.take(2000))
@@ -140,13 +178,18 @@ internal object Ikev2Diag{
  fun nativeExit(context:Context):String{
   if(Build.VERSION.SDK_INT<30)return ""
   return runCatching{
+   val started=lastSuccessfulStart(context)
    val exits=context.getSystemService(ActivityManager::class.java)
     .getHistoricalProcessExitReasons(context.packageName,0,16)
-   val exit=exits.firstOrNull{it.processName.endsWith(":vpn") && it.reason in listOf(
-    ApplicationExitInfo.REASON_CRASH,ApplicationExitInfo.REASON_CRASH_NATIVE,
-    ApplicationExitInfo.REASON_ANR,ApplicationExitInfo.REASON_SIGNALED
-   )} ?: return@runCatching ""
+   val exit=exits.firstOrNull{
+    it.processName.endsWith(":vpn") && exitIsAfterStart(it.timestamp,started) && it.reason in listOf(
+     ApplicationExitInfo.REASON_CRASH,ApplicationExitInfo.REASON_CRASH_NATIVE,
+     ApplicationExitInfo.REASON_ANR,ApplicationExitInfo.REASON_SIGNALED
+    )
+   } ?: return@runCatching ""
    buildString{
+    val stamp=formatExitStamp(exit.timestamp)
+    if(stamp.isNotBlank())append(stamp).append(" ")
     append("reason=").append(exit.reason)
     append(" status=").append(exit.status)
     val description=exit.description?.trim().orEmpty()
@@ -186,6 +229,11 @@ internal object Ikev2Diag{
    add(tr("IP fijada|Pinned IP|IP fixée|IP مثبت")+": $pin")
    add(tr("IP de salida|Exit IP|IP de sortie|IP الخروج")+": "+(exitIp ?: "—"))
    add(tr("Último estado charon|Last charon state|Dernier état charon|آخر حالة charon")+": "+charonStatusWords(lastStatus(context)))
+   if(!connected){
+    val reason=vpnFailureReason(lastStatus(context),charonLogTail(context,pass,user))
+    if(reason.isNotBlank() && reason!="—" && lastStatus(context) !in listOf(0,1,2))
+     add(tr("Motivo|Reason|Motif|السبب")+": $reason")
+   }
    val log=charonLogTail(context,pass,user)
    add(tr("Registro charon|Charon log|Journal charon|سجل charon")+":")
    add(if(log.isBlank())"—" else log)

@@ -169,7 +169,11 @@ private fun Main.vpnStatus(back:()->Unit){
  val base=tr("Servidor|Server|Serveur|الخادم")+": $host\n"+
   tr("IP fijada|Pinned IP|IP fixée|IP مثبت")+": $pin\n"+
   tr("Estado|Status|État|الحالة")+": "+(if(connected)tr("conectado|connected|connecté|متصل") else tr("no conectado|not connected|non connecté|غير متصل"))+
-  (if(init.isNotBlank())"\n"+init else "")
+  (if(init.isNotBlank())"\n"+init else "")+
+  (if(!connected){
+   val reason=vpnFailureReason(Ikev2Diag.lastStatus(this),Ikev2Diag.charonLogTail(this,Ikev2Store.password(this),Ikev2Store.user(this)))
+   if(reason.isNotBlank() && reason!="—" && Ikev2Diag.lastStatus(this) !in listOf(0,1,2))"\n"+tr("Motivo|Reason|Motif|السبب")+": $reason" else ""
+  } else "")
  message(base)
  Thread{
   val exit=if(connected)Ikev2Vpn.publicIp() else null
