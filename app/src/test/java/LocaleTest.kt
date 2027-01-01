@@ -5,12 +5,29 @@ import org.junit.Test
 import java.util.Locale
 
 class LocaleTest {
+ private fun resetLocale(){
+  AppLocale.rememberSaved(null)
+  AppLocale.deviceLocaleOverride=null
+  UiCache.invalidate()
+ }
  private fun withLocale(tag:String,block:()->Unit){
   val previous=Locale.getDefault()
   try{
-   Locale.setDefault(Locale.forLanguageTag(tag))
+   resetLocale()
+   val locale=Locale.forLanguageTag(tag)
+   AppLocale.deviceLocaleOverride=locale
+   Locale.setDefault(locale)
    block()
-  }finally{Locale.setDefault(previous)}
+  }finally{
+   resetLocale()
+   Locale.setDefault(previous)
+  }
+ }
+ private fun switchUi(tag:String){
+  val locale=Locale.forLanguageTag(tag)
+  AppLocale.deviceLocaleOverride=locale
+  AppLocale.rememberSaved(tag)
+  AppLocale.apply(locale)
  }
 
  @Test fun supportedTagsAndPreferenceKey(){
@@ -86,7 +103,7 @@ class LocaleTest {
   withLocale("ar"){
    assertEquals("مباشر",words[0])
    assertEquals("الإعدادات",settingsTitle)
-   assertTrue(AppLocale.rtl(Locale.getDefault()))
+   assertTrue(AppLocale.rtl(uiLocale()))
   }
  }
 
@@ -100,21 +117,21 @@ class LocaleTest {
   withLocale("fr"){assertEquals("Mettre à jour l’application",updateTitle)}
   withLocale("ar"){
    assertEquals("تحديث التطبيق",updateTitle)
-   assertTrue(AppLocale.rtl(Locale.getDefault()))
+   assertTrue(AppLocale.rtl(uiLocale()))
   }
  }
 
  @Test fun switchingLocaleUpdatesStringsWithoutRestart(){
   withLocale("fr"){
    assertEquals("Direct",words[0])
-   Locale.setDefault(Locale.forLanguageTag("es"))
+   switchUi("es")
    assertEquals("Directo",words[0])
    assertEquals("Ajustes",tr("Ajustes|Settings|Réglages|الإعدادات"))
-   Locale.setDefault(Locale.forLanguageTag("en"))
+   switchUi("en")
    assertEquals("Live",words[0])
-   Locale.setDefault(Locale.forLanguageTag("ar"))
+   switchUi("ar")
    assertEquals("مباشر",words[0])
-   assertTrue(AppLocale.rtl(Locale.getDefault()))
+   assertTrue(AppLocale.rtl(uiLocale()))
   }
  }
 
@@ -162,7 +179,7 @@ class LocaleTest {
    val spanishByKey=byKey
    val spanishPages=pages
    assertEquals("Directo",spanishWords[0])
-   Locale.setDefault(Locale.forLanguageTag("en"))
+   switchUi("en")
    assertNotSame(spanishWords,words)
    assertNotSame(spanishOptions,options)
    assertNotSame(spanishByKey,byKey)
@@ -171,17 +188,17 @@ class LocaleTest {
    assertEquals("Settings",settingsTitle)
    assertSame(words,words)
    assertSame(options,options)
-   Locale.setDefault(Locale.forLanguageTag("fr"))
+   switchUi("fr")
    assertEquals("Direct",words[0])
    assertEquals("Réglages",settingsTitle)
-   Locale.setDefault(Locale.forLanguageTag("ar"))
+   switchUi("ar")
    assertEquals("مباشر",words[0])
    assertEquals("الإعدادات",settingsTitle)
-   assertTrue(AppLocale.rtl(Locale.getDefault()))
-   AppLocale.apply(Locale.forLanguageTag("es"))
+   assertTrue(AppLocale.rtl(uiLocale()))
+   switchUi("es")
    assertEquals("Directo",words[0])
    assertEquals("Ajustes",settingsTitle)
-   assertFalse(AppLocale.rtl(Locale.getDefault()))
+   assertFalse(AppLocale.rtl(uiLocale()))
   }
  }
 
@@ -197,6 +214,96 @@ class LocaleTest {
    assertEquals("",AppLocale.cachedSaved())
    assertEquals("fr",AppLocale.resolve(AppLocale.cachedSaved(),Locale.forLanguageTag("fr")).language)
    assertFalse(AppLocale.rtl(AppLocale.cachedSaved(),Locale.forLanguageTag("fr")))
-  }finally{AppLocale.rememberSaved(null)}
+  }finally{resetLocale()}
+ }
+
+ @Test fun savedSpanishWinsWhenDeviceAndDefaultAreFrenchBeforeApply(){
+  val previous=Locale.getDefault()
+  try{
+   resetLocale()
+   val french=Locale.forLanguageTag("fr")
+   AppLocale.deviceLocaleOverride=french
+   Locale.setDefault(french)
+   AppLocale.rememberSaved("es")
+   assertEquals("fr",Locale.getDefault().language)
+   assertEquals("es",uiLanguage())
+   assertEquals("Directo",words[0])
+   assertEquals("Ajustes",settingsTitle)
+   assertEquals("Ajustes",tr("Ajustes|Settings|Réglages|الإعدادات"))
+   assertEquals("Desactivado",off)
+   assertFalse(AppLocale.rtl(uiLocale()))
+   AppLocale.apply(AppLocale.resolve("es",french))
+   assertEquals("Directo",words[0])
+   assertEquals("Ajustes",settingsTitle)
+  }finally{
+   resetLocale()
+   Locale.setDefault(previous)
+  }
+ }
+
+ @Test fun translationsBuiltBeforeApplyFollowSavedLanguage(){
+  val previous=Locale.getDefault()
+  try{
+   resetLocale()
+   val french=Locale.forLanguageTag("fr")
+   AppLocale.deviceLocaleOverride=french
+   Locale.setDefault(french)
+   AppLocale.rememberSaved("es")
+   val early=tr("Ajustes|Settings|Réglages|الإعدادات")
+   val earlyWords=words[0]
+   assertEquals("Ajustes",early)
+   assertEquals("Directo",earlyWords)
+   Locale.setDefault(french)
+   AppLocale.apply(AppLocale.current())
+   assertEquals("Ajustes",tr("Ajustes|Settings|Réglages|الإعدادات"))
+   assertEquals("Directo",words[0])
+   assertEquals("Ajustes",settingsTitle)
+  }finally{
+   resetLocale()
+   Locale.setDefault(previous)
+  }
+ }
+
+ @Test fun staleDefaultLocaleDoesNotOverrideSavedChoice(){
+  val previous=Locale.getDefault()
+  try{
+   resetLocale()
+   AppLocale.deviceLocaleOverride=Locale.forLanguageTag("fr")
+   AppLocale.rememberSaved("es")
+   AppLocale.apply(AppLocale.current())
+   assertEquals("Directo",words[0])
+   Locale.setDefault(Locale.forLanguageTag("fr"))
+   assertEquals("es",uiLanguage())
+   assertEquals("Directo",words[0])
+   assertEquals("Ajustes",tr("Ajustes|Settings|Réglages|الإعدادات"))
+  }finally{
+   resetLocale()
+   Locale.setDefault(previous)
+  }
+ }
+
+ @Test fun emptyChoiceFollowsSupportedDeviceLanguage(){
+  val previous=Locale.getDefault()
+  try{
+   resetLocale()
+   AppLocale.rememberSaved("")
+   AppLocale.deviceLocaleOverride=Locale.forLanguageTag("fr")
+   Locale.setDefault(Locale.forLanguageTag("es"))
+   assertEquals("fr",uiLanguage())
+   assertEquals("Direct",words[0])
+   AppLocale.deviceLocaleOverride=Locale.forLanguageTag("de")
+   UiCache.invalidate()
+   assertEquals("es",uiLanguage())
+   assertEquals("Directo",words[0])
+   AppLocale.rememberSaved("ar")
+   AppLocale.deviceLocaleOverride=Locale.forLanguageTag("fr")
+   UiCache.invalidate()
+   assertEquals("ar",uiLanguage())
+   assertEquals("مباشر",words[0])
+   assertTrue(AppLocale.rtl(uiLocale()))
+  }finally{
+   resetLocale()
+   Locale.setDefault(previous)
+  }
  }
 }

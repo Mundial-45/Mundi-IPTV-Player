@@ -24,8 +24,8 @@ internal data class Programme(val channel:Row,val data:Row){
 internal fun Main.programLabel(p:Programme):String{
  val shift=corrections[opt("shift")]*60000L
  val clock=if(opt("clock")==0)"HH:mm" else "hh:mm a"
- val start=SimpleDateFormat("EEE dd MMM $clock",Locale.getDefault())
- val stop=SimpleDateFormat(clock,Locale.getDefault())
+ val start=SimpleDateFormat("EEE dd MMM $clock",uiLocale())
+ val stop=SimpleDateFormat(clock,uiLocale())
  return start.format(Date(p.begin+shift))+" – "+stop.format(Date(p.end+shift))+" · "+((p.end-p.begin)/60000)+" min"
 }
 data class Mark(val source:String,val token:String,val stamp:Long,val title:String){

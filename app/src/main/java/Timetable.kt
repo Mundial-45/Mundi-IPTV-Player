@@ -39,7 +39,7 @@ fun Main.timetable():AlertDialog{
  var more=false
  val hours=guideHours[opt("window")]
  val shift=corrections[opt("shift")]*60000L
- val locale=Locale.getDefault()
+ val locale=uiLocale()
  val time=SimpleDateFormat(if(opt("clock")==0)"HH:mm" else "hh:mm a",locale)
  val date=SimpleDateFormat("EEE dd MMM",locale)
  val nowLabel=tr("Ahora|Now|Maintenant|الآن")

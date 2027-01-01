@@ -281,6 +281,7 @@ class AthanActivity:Activity(){
  override fun attachBaseContext(base:Context)=super.attachBaseContext(AppLocale.wrap(base))
  override fun onCreate(state:Bundle?){
   super.onCreate(state)
+  AppLocale.bind(this)
   Athan.showing=true
   window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
   val place=Athan.place(this)

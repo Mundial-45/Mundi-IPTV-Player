@@ -20,6 +20,7 @@ import android.net.VpnService;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
 
+import com.mundi.iptvplayer.AppLocale;
 import com.mundi.iptvplayer.ErrorLog;
 import com.mundi.iptvplayer.Ikev2Diag;
 import com.mundi.iptvplayer.Ikev2Guard;
@@ -74,6 +75,7 @@ public class CharonVpnService extends VpnService implements Runnable
 
  @Override protected void attachBaseContext(android.content.Context base){
   super.attachBaseContext(base);
+  try{AppLocale.INSTANCE.bind(this);}catch(Throwable ignored){}
   try{Ikev2Diag.INSTANCE.installVpnCrashHandler(this);}catch(Throwable ignored){}
  }
 

@@ -21,9 +21,10 @@ class Ikev2TrustTest {
   assertNull(bundledCaDer(file.readText(),"00"))
  }
 
- @Test fun fastVpnRemoteIdUsesTheCertificateWildcard(){
-  assertEquals("*.vpn.wlvpn.com",ikeRemoteId("mrs-c05.vpn.wlvpn.com"))
-  assertEquals("*.vpn.wlvpn.com",ikeRemoteId("MAD-A05.vpn.wlvpn.com"))
+ @Test fun fastVpnRemoteIdUsesTheServerIdentity(){
+  assertEquals("vpn.wlvpn.com",ikeRemoteId("mrs-c05.vpn.wlvpn.com"))
+  assertEquals("vpn.wlvpn.com",ikeRemoteId("MAD-A05.vpn.wlvpn.com"))
+  assertEquals("vpn.wlvpn.com",ikeRemoteId("vpn.wlvpn.com"))
   assertEquals("vpn.example",ikeRemoteId("vpn.example"))
  }
 

@@ -20,7 +20,6 @@ import androidx.media3.ui.*
 import kotlinx.coroutines.*
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 typealias Row=List<String>
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -241,6 +240,7 @@ class Main:Activity() {
  }
  override fun attachBaseContext(newBase:Context){
   super.attachBaseContext(AppLocale.wrap(newBase))
+  AppLocale.bind(this)
  }
  @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
  private fun newVideoView():PlayerView{
@@ -286,6 +286,7 @@ class Main:Activity() {
  }
  override fun onCreate(state:Bundle?){
   super.onCreate(state)
+  AppLocale.bind(this)
   ErrorLog.init(this)
   watchVpn()
   runCatching{if(Ikev2Vpn.active(this))askIkev2Permission()}.onFailure{ErrorLog.add("VPN","start",ErrorLog.cause(it))}
@@ -363,7 +364,7 @@ class Main:Activity() {
   list.setOnItemClickListener{_,_,i,_->if(i<items.size) play(items[i][0]) else turn(i)}
   list.setOnItemLongClickListener{_,_,i,_->if(i<items.size) context(items[i]);true}
   setContentView(root)
-  window.decorView.layoutDirection=if(AppLocale.rtl(Locale.getDefault()))View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+  window.decorView.layoutDirection=if(AppLocale.rtl(uiLocale()))View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
   applySystem()
   backgroundImage()
   refresh()
@@ -500,7 +501,7 @@ class Main:Activity() {
    val compact=cols==1 && (cards in 2..3 || (cards==0 && prefs.getInt("opt.compact",1)==1))
    val byPosition=enabled("position") || (mode==2 && prefs.getInt("opt.favNumbers",0)==1)
    val affix=prefs.getString("renameAffix","").orEmpty()
-   val timeFormat=java.text.SimpleDateFormat(if(opt("clock")==0)"HH:mm" else "hh:mm a",java.util.Locale.getDefault())
+   val timeFormat=java.text.SimpleDateFormat(if(opt("clock")==0)"HH:mm" else "hh:mm a",uiLocale())
    val shift=corrections[opt("shift")]*60000L
    val labels=items.mapIndexed{i,row->
     val num=if(enabled("numbers"))row[8].takeUnless{byPosition}.orEmpty().ifEmpty{(page*size+i+1).toString()}+"   " else ""
@@ -1730,6 +1731,7 @@ class Main:Activity() {
   consumeAutoTuneIntent(intent)
  }
  override fun onConfigurationChanged(newConfig:android.content.res.Configuration){
+  AppLocale.enforce(this)
   super.onConfigurationChanged(newConfig)
   if(panel.isShown)browse() else if(player!=null)full()
  }
@@ -1763,6 +1765,7 @@ class Main:Activity() {
  }
  override fun onStart(){
   super.onStart()
+  AppLocale.enforce(this)
   runCatching{Ikev2Vpn.showRecoverNotice(this)}
   // A folder may have just been saved or removed in Mi Freebox.
   if(::tabs.isInitialized)refreshFreeboxTabs()

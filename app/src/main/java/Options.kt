@@ -1,13 +1,11 @@
 package com.mundi.iptvplayer
 
-import java.util.Locale
-
 private val trCache=LangCache{HashMap<String,String>()}
 fun tr(labels:String):String{
  val table=trCache.get()
  synchronized(table){
   table[labels]?.let{return it}
-  val value=labels.split('|').getOrElse(AppLocale.index(Locale.getDefault())){labels}
+  val value=labels.split('|').getOrElse(AppLocale.index(uiLocale())){labels}
   table[labels]=value
   return value
  }
