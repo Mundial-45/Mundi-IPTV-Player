@@ -18,7 +18,7 @@ private val pagesCache=LangCache{buildMap<String,Page>{
  page("clock","Reloj durante el vídeo|Clock during playback|Horloge en lecture|ساعة الفيديو","corner seconds clockSize clock dateGreg dateHijri")
  page("hud","Menú y controles en pantalla|Player menu and HUD|Menu et commandes|قائمة وأدوات المشغل","bannerType bannerTime keepHud hud menuStyle timeout")
  page("player","Reproductor|Player|Lecteur|المشغل","engine fixedReader @audio @subtitles @codecs @scale frameRate screenMode zapDelay sleep keep pipHome backMode")
- page("network","Red y conexión|Network and connection|Réseau et connexion|الشبكة والاتصال","streamFormat buffer vodBuffer startLimit retries retryWait stall skipBroken !agent !vpn")
+ page("network","Red y conexión|Network and connection|Réseau et connexion|الشبكة والاتصال","streamFormat buffer vodBuffer startLimit retries retryWait stall skipBroken !agent !vpn !speed")
  page("codecs","Preferencias de códecs|Codec preferences|Préférences de codecs|برامج فك الترميز","software fallback max bitrate"+if(BuildConfig.LITE)"" else " vlcQuality")
  page("audio",words[6],"#6 autoLevel levelNotice audioLang volumeStep listenOff mono softAudio clean"+if(BuildConfig.LITE)"" else " vlcDelay")
  page("remote","Mando y gestos|Remote and gestures|Télécommande et gestes|الريموت والإيماءات","tap swipes pinch zones "+remoteOrder.joinToString(" "){"key$it"}+" systemDigits @letters !resetRemote")
@@ -52,6 +52,7 @@ private val actionsCache=LangCache{mapOf(
  "freebox" to "Mi Freebox",
  "athan" to athanTitle,
  "vpn" to "VPN",
+ "speed" to speedTitle,
  "exportList" to tr("Descargar lista M3U|Download M3U list|Télécharger la liste M3U|تنزيل قائمة M3U"),
  "update" to updateActionLabel())}
 val actions get()=actionsCache.get()
@@ -114,6 +115,7 @@ private fun Main.action(key:String,back:()->Unit){
   "epgSources"->chooseEpg(back)
   "athan"->athanSettings(back)
   "vpn"->vpnSettings(back)
+  "speed"->speedTest(back)
   "resetRemote"->AlertDialog.Builder(this).setTitle(actions.getValue(key)+"?")
    .setPositiveButton("OK"){_,_->
     val edit=prefs.edit().remove("opt.systemDigits")
