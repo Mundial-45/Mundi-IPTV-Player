@@ -2,7 +2,6 @@ package com.mundi.iptvplayer
 
 import android.app.Activity
 import android.app.Application
-import org.strongswan.android.logic.CharonVpnService
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -22,6 +21,7 @@ import java.net.InetAddress
 internal object Ikev2Vpn{
  const val CONSENT=942
  const val SERVICE_CLASS="org.strongswan.android.logic.CharonVpnService"
+ const val ACTION_STOP_SERVICE="com.mundi.iptvplayer.IKEV2_STOP"
  const val EXTRA_SERVER="server"
  const val EXTRA_REMOTE="remote"
  const val EXTRA_USER="user"
@@ -188,7 +188,7 @@ internal object Ikev2Vpn{
   Ikev2Guard.clearStarting(context)
   // The system keeps a running VPN service bound, so stopService alone does not close the tunnel.
   runCatching{
-   if(Ikev2Guard.vpnProcessAlive(context))context.startService(Intent(CharonVpnService.ACTION_STOP).setClassName(context.packageName,SERVICE_CLASS))
+   if(Ikev2Guard.vpnProcessAlive(context))context.startService(Intent(ACTION_STOP_SERVICE).setClassName(context.packageName,SERVICE_CLASS))
   }.onFailure{ErrorLog.add("VPN","stop",ErrorLog.cause(it))}
   runCatching{context.stopService(Intent().setClassName(context.packageName,SERVICE_CLASS))}
    .onFailure{ErrorLog.add("VPN","stop",ErrorLog.cause(it))}
