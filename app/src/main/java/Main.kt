@@ -292,7 +292,7 @@ class Main:Activity() {
   runCatching{if(Ikev2Vpn.active(this))askIkev2Permission()}.onFailure{ErrorLog.add("VPN","start",ErrorLog.cause(it))}
   // The volume buttons always mean media volume, also before anything is playing.
   volumeControlStream=android.media.AudioManager.STREAM_MUSIC
-  window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+  statusBar(true)
   prefs.edit().remove("opt.sleep").apply()
   if(!BuildConfig.LITE && !prefs.contains("vlcDefault21")){
    prefs.edit().putBoolean("vlcDefault21",true).putInt("opt.engine",2).apply()
@@ -722,7 +722,14 @@ class Main:Activity() {
   }
  }
  // Player menu lives in PlayerBarUi.controls() as a VLC-style bottom bar.
+ /** A phone keeps its status bar in the menus and lists; video and TV use the whole screen. */
+ private fun statusBar(wanted:Boolean){
+  val television=resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK==android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+  if(wanted && !television)window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+  else window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+ }
  fun full(){
+  statusBar(false)
   hidePlayerBar()
   catalogGuide.close()
   panel.visibility=View.GONE
@@ -739,6 +746,7 @@ class Main:Activity() {
   matchRefresh(player?.videoFormat?.frameRate?:-1f)
  }
  fun browse(){
+  statusBar(true)
   hidePlayerBar()
   restoreDisplay()
   if(retryChannel!=null && player!=null)release()

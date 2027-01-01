@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.134 · En el móvil se ve la barra de estado en menús y listas; se quita la prueba de cifrado ligero.
 - 0.1.133 · Corrige los cierres al cortar y volver a conectar la VPN IKEv2.
 - 0.1.132 · Prueba de cifrado ligero AES-128 en IKEv2 (apagado por defecto); el test de velocidad muestra el cifrado.
 - 0.1.131 · Test de velocidad en Ajustes › Red y conexión, con IP y estado de la VPN.

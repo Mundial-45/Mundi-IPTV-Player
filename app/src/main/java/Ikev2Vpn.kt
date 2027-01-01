@@ -152,7 +152,6 @@ internal object Ikev2Vpn{
       .putExtra(EXTRA_REMOTE,ikeRemoteId(host))
       .putExtra(EXTRA_USER,eapMsChapV2Identity(user))
       .putExtra(EXTRA_PASS,pass)
-      .putExtra("esp",if(lightCipher(context))"aes128gcm16" else null as String?)
      // The engine is never started twice in one process: a leftover one is ended first.
      val wait=if(killEngine(context)){context.stopService(Intent().setClassName(context.packageName,SERVICE_CLASS));700L}else 0L
      handler.postDelayed({

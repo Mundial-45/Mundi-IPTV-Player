@@ -61,9 +61,6 @@ internal fun Main.askIkev2Permission(){
  }.onFailure{ErrorLog.add("VPN","consent",ErrorLog.cause(it))}
 }
 
-/** Trial: offer only AES-128-GCM for the traffic, the cheapest cipher for the device. */
-internal fun lightCipher(context:android.content.Context)=context.getSharedPreferences("ikev2speed",0).getBoolean("light",false)
-
 private fun Main.ikev2Settings(back:()->Unit){
  val servers=Ikev2Store.servers(this)
  val user=Ikev2Store.user(this)
@@ -74,15 +71,7 @@ private fun Main.ikev2Settings(back:()->Unit){
   (if(Ikev2Store.returnToFirst(this))"✓" else "○")+"   "+tr("Volver al servidor 1 al abrir|Return to server 1 on start|Revenir au serveur 1 au démarrage|العودة إلى الخادم 1 عند الفتح")
  )
  servers.forEachIndexed{i,host->rows+=("${i+1}.  $host")}
- rows+=(if(lightCipher(this))"✓" else "○")+"   "+tr("Cifrado ligero AES-128 (prueba)|Light AES-128 cipher (trial)|Chiffrement léger AES-128 (essai)|تشفير خفيف AES-128 (تجربة)")
  menu(tr("IKEv2 integrada|Built-in IKEv2|IKEv2 intégrée|IKEv2 مدمجة"),rows,0,back){i->
-  if(i==rows.lastIndex){
-   getSharedPreferences("ikev2speed",0).edit().putBoolean("light",!lightCipher(this)).apply()
-   // The tunnel is opened again so that the change takes effect.
-   Ikev2Vpn.stop(this)
-   android.os.Handler(mainLooper).postDelayed({Ikev2Vpn.plan()},2_000L)
-   ikev2Settings(back);return@menu
-  }
   when(i){
    0->editIkev2Account{ikev2Settings(back)}
    1->pickVpnCountry{ikev2Settings(back)}
