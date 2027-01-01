@@ -75,7 +75,7 @@ class FreeboxActivity:Activity(){
   saved.edit().remove("tmdb").apply()
   screens++
   if(screens==1)java.io.File(cacheDir,"freebox_ahead").deleteRecursively()
-  if(read("config").isBlank())setup() else connect()
+  if(read("host").isBlank())setup() else connect()
  }
 
  private fun column()=LinearLayout(this).apply{
@@ -105,6 +105,11 @@ class FreeboxActivity:Activity(){
    setText(read("config"))
   }
   configField=config
+  val home=CheckBox(this).apply{
+   text=tr("Conexión directa: estoy en la red de la Freebox (no hace falta .conf)|Direct connection: I am on the Freebox network (no .conf needed)|Connexion directe : je suis sur le réseau Freebox (sans .conf)|اتصال مباشر: أنا على شبكة Freebox (بدون .conf)")
+   isChecked=direct()
+  }
+  box.addView(home)
   box.addView(action(tr("Elegir archivo .conf|Choose .conf file|Choisir le fichier .conf|اختيار ملف")){
    runCatching{startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),PICK_CONFIG)}
     .onFailure{tell(tr("Este televisor no tiene selector de archivos. Pega el texto.|No file picker on this TV. Paste the text.|Pas de sélecteur de fichiers. Collez le texte.|لا يوجد منتقي ملفات"))}
@@ -119,16 +124,22 @@ class FreeboxActivity:Activity(){
    val number=port.text.toString().toIntOrNull()
    val text=config.text.toString()
    val valid=serverPattern.matches(host) && number!=null && number in 1..65535 && user.text.isNotBlank() &&
-    runCatching{FreeboxTunnel.limited(text,host,packageName)}.isSuccess
+    (home.isChecked && text.isBlank() || runCatching{FreeboxTunnel.limited(text,host,packageName)}.isSuccess)
    if(!valid)tell(tr("Revisa el archivo, la IP, el puerto y el usuario|Check file, IP, port and user|Vérifiez fichier, IP, port et utilisateur|تحقق من البيانات"))
    else{
     saved.edit().putString("config",db.seal(text)).putString("host",db.seal(host)).putString("port",db.seal(number.toString()))
-     .putString("user",db.seal(user.text.toString().trim())).putString("password",db.seal(password.text.toString())).apply()
+     .putString("user",db.seal(user.text.toString().trim())).putString("password",db.seal(password.text.toString())).putBoolean("direct",home.isChecked).apply()
     connect()
    }
   })
   setContentView(ScrollView(this).apply{addView(box)})
  }
+
+ /** At home: FTP over the local network, without any VPN. */
+ private fun direct()=saved.getBoolean("direct",false)
+ private fun directLabel()=(if(direct())"✓" else "○")+"   "+tr("Conexión directa (estoy en la red de la Freebox)|Direct connection (I am on the Freebox network)|Connexion directe (je suis sur le réseau Freebox)|اتصال مباشر (أنا على شبكة Freebox)")
+ private fun toggleDirect(){saved.edit().putBoolean("direct",!direct()).apply();connect()}
+ private fun link()=if(direct())"LAN" else FreeboxTunnel.traffic()
 
  private fun tell(text:String)=Toast.makeText(this,text,Toast.LENGTH_LONG).show()
 
@@ -143,6 +154,7 @@ class FreeboxActivity:Activity(){
   val box=column()
   box.addView(label(text))
   box.addView(action(tr("Reintentar|Retry|Réessayer|إعادة المحاولة")){connect()}.also{it.post{it.requestFocus()}})
+  box.addView(action(directLabel()){toggleDirect()})
   box.addView(action(tr("Cambiar datos|Edit settings|Modifier|تعديل")){setup()})
   box.addView(action(tr("Borrar mis datos|Delete my data|Effacer mes données|حذف بياناتي")){
    stopCovers();java.io.File(filesDir,"freebox_art").deleteRecursively()
@@ -152,7 +164,9 @@ class FreeboxActivity:Activity(){
  }
 
  private fun connect(){
-  val permission=VpnService.prepare(this)
+  val local=direct()
+  if(!local && read("config").isBlank()){setup();return}
+  val permission=if(local)null else VpnService.prepare(this)
   if(permission!=null){
    runCatching{startActivityForResult(permission,ALLOW_VPN)}
     .onFailure{failed(tr("Este televisor no permite crear la VPN|This TV cannot create the VPN|Ce téléviseur ne permet pas le VPN|لا يمكن إنشاء VPN"))}
@@ -168,7 +182,8 @@ class FreeboxActivity:Activity(){
      runCatching{Ikev2Vpn.stop(this@FreeboxActivity)}
      OpenVpn.disconnect(this@FreeboxActivity)
      delay(800)
-     FreeboxTunnel.up(this@FreeboxActivity,FreeboxTunnel.limited(read("config"),host,packageName))
+     if(local)FreeboxTunnel.down()
+     else FreeboxTunnel.up(this@FreeboxActivity,FreeboxTunnel.limited(read("config"),host,packageName))
      FtpAccount(host,read("port").toInt(),read("user"),read("password"))
     }
     release()
@@ -204,9 +219,9 @@ class FreeboxActivity:Activity(){
    }catch(e:CancellationException){throw e}
    catch(e:Exception){
     // The record keeps the cause and the tunnel bytes; the message stays on screen only.
-    ErrorLog.add("Mi Freebox","FTP",ErrorLog.cause(e),FreeboxTunnel.traffic())
+    ErrorLog.add("Mi Freebox","FTP",ErrorLog.cause(e),link())
     val full=if(e is org.apache.commons.net.ftp.FTPConnectionClosedException)tr("La Freebox ha cerrado la conexión. Puede tener demasiadas sesiones abiertas: espera unos minutos.|The Freebox closed the connection. It may have too many sessions open: wait a few minutes.|La Freebox a fermé la connexion. Attendez quelques minutes.|أغلقت Freebox الاتصال. انتظر بضع دقائق")+"\n" else ""
-    failed(full+"FTP · "+e.javaClass.simpleName+"\n"+e.message.orEmpty()+"\n"+FreeboxTunnel.traffic())
+    failed(full+"FTP · "+e.javaClass.simpleName+"\n"+e.message.orEmpty()+"\n"+link())
    }
   }
  }
@@ -307,6 +322,7 @@ class FreeboxActivity:Activity(){
   }
   val meter=saved.getBoolean("meter",false)
   items+=tr("Medidor en pantalla|On-screen meter|Indicateur à l’écran|مقياس على الشاشة")+": "+flag(meter) to {saved.edit().putBoolean("meter",!meter).apply();done()}
+  items+=directLabel() to {toggleDirect()}
   items+=tr("Cambiar datos de conexión|Edit connection|Modifier la connexion|تعديل الاتصال") to {setup()}
   choose(tr("Opciones|Options|Options|خيارات"),items)
  }
