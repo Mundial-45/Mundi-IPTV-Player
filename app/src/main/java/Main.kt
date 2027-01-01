@@ -563,8 +563,11 @@ class Main:Activity() {
  }
  fun context(row:Row){
   val id=row[0]
-  menu(row[1],listOf("★ "+w[2],w[7],w[15],if(mode==17)w[9]+" ↩" else w[16],w[37],w[49]+" XMLTV",numberTitle,categoryTitle,numberTitle+" ↺",lockChannel,lockGenre,androidLabel,vlcLabel,engineTitle,guideTimeTitle,guideSourceTitle)){
-   when(it){
+  // Channels are hidden in the M3U list itself, so that entry (3) is not offered.
+  val labels=listOf("★ "+w[2],w[7],w[15],if(mode==17)w[9]+" ↩" else w[16],w[37],w[49]+" XMLTV",numberTitle,categoryTitle,numberTitle+" ↺",lockChannel,lockGenre,androidLabel,vlcLabel,engineTitle,guideTimeTitle,guideSourceTitle)
+  val shown=labels.indices.filter{it!=3}
+  menu(row[1],shown.map{labels[it]}){picked->
+   when(val it=shown[picked]){
     14->chooseGuideShift(id)
     15->chooseGuideSource(id)
     0->work{db.exec("UPDATE media SET fav=1-fav WHERE id=?",id)}
@@ -581,7 +584,6 @@ class Main:Activity() {
     7->form(categoryTitle,listOf(categoryTitle)){fields->work{db.exec("UPDATE media SET genre=?,customGenre=1 WHERE id=?",fields[0],id)}}
     8->work{db.exec("UPDATE media SET channelNo=NULL WHERE id=?",id)}
     2->form(w[15],listOf(w[11])){work{db.exec("UPDATE media SET title=? WHERE id=?",it[0],id)}}
-    3->work{db.exec("UPDATE media SET hidden=1-hidden WHERE id=?",id)}
     5->form(w[49],listOf("tvg-id")){work{
      db.exec("UPDATE media SET epg=?,customEpg=1 WHERE id=?",it[0],id)
      val src=db.rows("SELECT src FROM media WHERE id=?",id).single()[0]

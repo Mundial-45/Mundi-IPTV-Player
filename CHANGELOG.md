@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.121 · Se quita ocultar canales y sus filtros; los que estaban ocultos vuelven a verse.
 - 0.1.120 · Ajustes más limpios; «Actualizar XMLTV» muestra la fecha y los canales con guía.
 - 0.1.119 · Cuenta atrás arriba a la izquierda los 5 minutos antes de cada rezo.
 - 0.1.118 · Aviso de athan en Ajustes: a la hora del rezo se detiene la reproducción hasta pulsar Cerrar; sin respuesta en 1 minuto se abre Saudi Quran. Fecha gregoriana y/o hégira junto al reloj del vídeo.

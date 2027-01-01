@@ -15,7 +15,7 @@ import javax.crypto.spec.SecretKeySpec
 import java.security.SecureRandom
 import org.xmlpull.v1.XmlPullParser
 
-class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,13),java.io.Closeable {
+class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"mundi"+profile,null,14),java.io.Closeable {
  private val prefs by lazy{ctx.getSharedPreferences("ui"+profile,0)}
  private val lockTable="CREATE TABLE locks(kind TEXT,value TEXT,PRIMARY KEY(kind,value))"
  override fun onCreate(db:SQLiteDatabase) {
@@ -51,6 +51,8 @@ class Library(private val ctx:Context,profile:String=""):SQLiteOpenHelper(ctx,"m
  private fun indexQuality(db:SQLiteDatabase)=db.execSQL("CREATE INDEX IF NOT EXISTS quality ON media(src,title COLLATE NOCASE)")
  override fun onUpgrade(db:SQLiteDatabase,old:Int,new:Int){
   if(old<13)createGuideTuning(db)
+  // Hiding was removed from the app: anything hidden before must not stay out of reach.
+  if(old<14)db.execSQL("UPDATE media SET hidden=0")
   if(old<12)addEpgOrder(db)
   if(old<11)addFeeds(db)
   if(old<10)createMarks(db)

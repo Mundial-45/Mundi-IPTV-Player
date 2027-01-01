@@ -8,7 +8,7 @@ private val pagesCache=LangCache{buildMap<String,Page>{
  fun page(id:String,title:String,rows:String){put(id,Page(tr(title),rows.split(" ")))}
  page("root",settingsTitle,"#5 @style @lists @player @interface @network @guide @media @privacy @system !athan")
  page("style","Apariencia|Appearance|Apparence|المظهر","@home theme accent !wallpaper #44 shadow focusLight catalogZoom bold textColor animation opacity inset density")
- page("lists","Canales y categorías|Channels and categories|Chaînes et catégories|القنوات والفئات","@logos @channels @categories @layout @sort @description @provider @manage channelText categoryText cardWidth preview focusPreview previewReader previewSound pageKeys")
+ page("lists","Canales y categorías|Channels and categories|Chaînes et catégories|القنوات والفئات","@logos @channels @categories @layout @sort @description @provider channelText categoryText cardWidth preview focusPreview previewReader previewSound pageKeys")
  page("description","Descripción del elemento|Item description|Description de l’élément|وصف العنصر","description upcoming now next groups sources")
  page("categories",words[18],"plain mergeGroups")
  page("layout","Presentación de listas|List presentation|Présentation des listes|عرض القوائم","cards grid listRight width gap page")
@@ -28,8 +28,7 @@ private val pagesCache=LangCache{buildMap<String,Page>{
  page("media","Películas y series|Movies and series|Films et séries|الأفلام والمسلسلات","syncLibrary resume askResume speed step")
  page("guide","Guía EPG|TV guide (EPG)|Guide TV (EPG)|دليل البرامج EPG","!epgSources syncGuide !reload missing retention days pastGuide nextGuide timeSlots guidePreview guideOpacity shift window !clear")
  page("logos","Logotipos|Logos|Logos|الشعارات","logos onlineLogos !folder !exportList")
- page("manage","Gestionar canales|Manage channels|Gérer les chaînes|إدارة القنوات","#17")
- page("provider","Ajustes de proveedor|Provider settings|Réglages du fournisseur|إعدادات المزود","hideSD preferHD hideDelayed hideEvents !removeAffix !renameAffix fileLimit #50 syncChannels !refresh")
+ page("provider","Ajustes de proveedor|Provider settings|Réglages du fournisseur|إعدادات المزود","!renameAffix fileLimit #50 syncChannels !refresh")
  page("backup","Copia de seguridad|Backup and restore|Sauvegarde et restauration|النسخ والاستعادة","#46 #47")
  page("system","Sistema|System|Système|النظام","@backup @remote !freebox !language navBar confirm !update #52 !info !resetAll")
  page("home","Pantalla de inicio|Home screen|Écran d’accueil|الشاشة الرئيسية","navPosition columnsHome hints @modules start #33 showIp portrait")
@@ -43,7 +42,6 @@ private val actionsCache=LangCache{mapOf(
  "language" to tr("Idioma de la aplicación|App language|Langue de l’application|لغة التطبيق"),
  "resetRemote" to tr("Restablecer mando|Reset remote|Réinitialiser la télécommande|إعادة ضبط التحكم"),
  "wallpaper" to tr("Imagen de fondo|Wallpaper|Image de fond|صورة الخلفية"),
- "removeAffix" to tr("Ocultar por prefijo o sufijo|Hide by prefix or suffix|Masquer par préfixe ou suffixe|إخفاء حسب البادئة أو اللاحقة"),
  "renameAffix" to tr("Quitar prefijo o sufijo|Strip prefix or suffix|Retirer préfixe ou suffixe|إزالة البادئة أو اللاحقة"),
  "agent" to "HTTP User-Agent",
  "info" to diagnosticsTitle,"parent" to parentTitle,
@@ -126,7 +124,7 @@ private fun Main.action(key:String,back:()->Unit){
   "exportList"->exportList(back)
   "language"->chooseLanguage(back)
   "wallpaper"->chooseBackground(back)
-  "removeAffix","renameAffix","agent"->editValue(key,back)
+  "renameAffix","agent"->editValue(key,back)
   "info"->diagnostics()
   "update"->checkAppUpdate(back)
   "freebox"->startActivity(android.content.Intent(this,FreeboxActivity::class.java))
