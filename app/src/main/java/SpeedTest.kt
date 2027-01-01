@@ -112,13 +112,19 @@ fun Main.speedTest(back:()->Unit){
     lines+="$one: %.1f Mb/s".format(single)
     if(single==0.0){show(tr("No llegan datos. Si la VPN está puesta, desconéctala y vuelve a conectarla.|No data arrives. If the VPN is on, turn it off and on again.|Aucune donnée. Si le VPN est actif, coupez-le puis réactivez-le.|لا تصل أي بيانات. إذا كان VPN مفعلا فأوقفه ثم شغله من جديد."));return@launch}
     val four=tr("4 conexiones|4 connections|4 connexions|4 اتصالات")
-    val all=download(client,source,4){show("$four: %.1f Mb/s".format(it))}
-    lines+="$four: %.1f Mb/s".format(all)
+    // A server that refuses four lines at once must not hide what one line measured.
+    try{
+     val all=download(client,source,4){show("$four: %.1f Mb/s".format(it))}
+     lines+="$four: %.1f Mb/s".format(all)
+    }catch(e:java.io.IOException){
+     ErrorLog.add("VPN","speed",e.message.orEmpty())
+     lines+="$four: "+tr("el servidor no deja|refused by the server|refusé par le serveur|الخادم يرفض")+" ("+(e.message?:e.javaClass.simpleName)+")"
+    }
     show()
    }catch(e:CancellationException){throw e}
    catch(e:Exception){
     ErrorLog.add("VPN","speed",ErrorLog.cause(e))
-    show(tr("No se pudo medir|Could not measure|Mesure impossible|تعذر القياس")+": "+e.javaClass.simpleName)
+    show(tr("No se pudo medir|Could not measure|Mesure impossible|تعذر القياس")+": "+(e.message?.takeIf{it.startsWith("HTTP ")}?:e.javaClass.simpleName))
    }finally{Thread{runCatching{client.connectionPool.evictAll()}}.start()}
   }
  }
