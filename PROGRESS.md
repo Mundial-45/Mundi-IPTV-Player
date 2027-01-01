@@ -1,5 +1,9 @@
 # Plan de implementación
 
+## 0.1.125 · IKEv2 sin cierre en bucle
+
+El servicio Charon pasa al proceso `:vpn`, así un fallo nativo no tumba la interfaz. Al abrir, si el arranque anterior de IKEv2 no terminó o el proceso cayó, el modo vuelve a Sin VPN y se conservan cuenta, servidores, favoritos y listas. JNI de strongSwan 6.2.0 coincide con las clases Java presentes; VpnStateService, VpnProfile y Constants no los busca libandroidbridge sin BYOD. Las `.so` no piden `libcrypto`/`libssl` y están alineadas a 16 KB. 236 pruebas JVM en Full y en Lite, sin fallos. `check_native_packaging.py` correcto. APK universal sin firmar 86131345 bytes; Lite 22723245 bytes. Sin prueba en emulador ni en teléfono.
+
 ## 0.1.124 · IKEv2 integrada
 
 VPN IKEv2 dentro de Mundi con strongSwan 6.2.0 (GPLv2 o posterior) y OpenSSL 3.4.1, en Full y Lite, `armeabi-v7a` y `arm64-v8a`. El usuario guarda la cuenta FastVPN cifrada y una lista ordenada de servidores. Se conecta siempre al primero; al caer reintenta el mismo host y la IP fijada. Solo tras varios fallos pasa al siguiente. Mi Freebox sigue usando su túnel WireGuard: al entrar se para IKEv2 y al salir se recupera el mismo servidor. OpenVPN for Android se conserva como opción. 233 pruebas JVM en Full y en Lite, sin fallos. `check_native_packaging.py` correcto. APK universal sin firmar 174030493 bytes; Lite 37811841 bytes. Sin prueba en emulador ni en el TCL.

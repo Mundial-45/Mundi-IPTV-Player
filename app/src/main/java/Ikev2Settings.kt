@@ -39,20 +39,24 @@ private fun Main.chooseVpnMode(back:()->Unit){
   "OpenVPN for Android"
  )
  menu(tr("Modo VPN|VPN mode|Mode VPN|وضع VPN"),labels,mode,back){i->
-  if(i!=Ikev2Store.MODE_OPENVPN)OpenVpn.disconnect(this)
-  if(i!=Ikev2Store.MODE_IKEV2)Ikev2Vpn.stop(this)
-  Ikev2Store.setMode(this,i)
-  if(i==Ikev2Store.MODE_IKEV2)askIkev2Permission()
-  if(i==Ikev2Store.MODE_OPENVPN && !OpenVpn.enabled(this))vpnSetUp()
+  runCatching{
+   if(i!=Ikev2Store.MODE_OPENVPN)OpenVpn.disconnect(this)
+   if(i!=Ikev2Store.MODE_IKEV2)Ikev2Vpn.stop(this)
+   Ikev2Store.setMode(this,i)
+   if(i==Ikev2Store.MODE_IKEV2)askIkev2Permission()
+   if(i==Ikev2Store.MODE_OPENVPN && !OpenVpn.enabled(this))vpnSetUp()
+  }.onFailure{ErrorLog.add("VPN","mode",ErrorLog.cause(it));message(tr("No se pudo cambiar la VPN|Could not change the VPN|Impossible de changer le VPN|تعذر تغيير VPN"))}
   back()
  }
 }
 
 internal fun Main.askIkev2Permission(){
- val prepare=Ikev2Vpn.prepareIntent(this)
- if(prepare!=null)runCatching{startActivityForResult(prepare,Ikev2Vpn.CONSENT)}
-  .onFailure{message(tr("Este televisor no permite crear la VPN|This TV cannot create the VPN|Ce téléviseur ne permet pas le VPN|لا يمكن إنشاء VPN"))}
- else Ikev2Vpn.plan()
+ runCatching{
+  val prepare=Ikev2Vpn.prepareIntent(this)
+  if(prepare!=null)runCatching{startActivityForResult(prepare,Ikev2Vpn.CONSENT)}
+   .onFailure{message(tr("Este televisor no permite crear la VPN|This TV cannot create the VPN|Ce téléviseur ne permet pas le VPN|لا يمكن إنشاء VPN"))}
+  else Ikev2Vpn.plan()
+ }.onFailure{ErrorLog.add("VPN","consent",ErrorLog.cause(it))}
 }
 
 private fun Main.ikev2Settings(back:()->Unit){

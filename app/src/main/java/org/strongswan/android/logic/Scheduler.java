@@ -46,13 +46,20 @@ public class Scheduler extends BroadcastReceiver
 
 		IntentFilter filter = new IntentFilter();
 		filter.addAction(EXECUTE_JOB);
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+		try
 		{
-			mContext.registerReceiver(this, filter, Context.RECEIVER_NOT_EXPORTED);
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+			{
+				mContext.registerReceiver(this, filter, Context.RECEIVER_NOT_EXPORTED);
+			}
+			else
+			{
+				mContext.registerReceiver(this, filter);
+			}
 		}
-		else
+		catch (Exception ignored)
 		{
-			mContext.registerReceiver(this, filter);
+			/* Native create treats a thrown constructor as failure and can leave a null scheduler. */
 		}
 	}
 
@@ -67,7 +74,7 @@ public class Scheduler extends BroadcastReceiver
 			mJobs.clear();
 		}
 		mManager.cancel(createIntent());
-		mContext.unregisterReceiver(this);
+		try{mContext.unregisterReceiver(this);}catch(Exception ignored){}
 	}
 
 	/**
@@ -111,7 +118,8 @@ public class Scheduler extends BroadcastReceiver
 			if (job == mJobs.peek())
 			{	/* update the alarm if the job has to be executed before all others */
 				PendingIntent pending = createIntent();
-				mManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, job.Time, pending);
+				try{mManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, job.Time, pending);}
+				catch(Exception ignored){mManager.set(AlarmManager.RTC_WAKEUP, job.Time, pending);}
 			}
 		}
 	}
@@ -137,7 +145,8 @@ public class Scheduler extends BroadcastReceiver
 			if (job != null)
 			{
 				PendingIntent pending = createIntent();
-				mManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, job.Time, pending);
+				try{mManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, job.Time, pending);}
+				catch(Exception ignored){mManager.set(AlarmManager.RTC_WAKEUP, job.Time, pending);}
 			}
 		}
 

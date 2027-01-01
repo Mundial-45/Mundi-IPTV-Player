@@ -17,8 +17,8 @@ internal object Ikev2Store{
  }
 
  fun setMode(context:Context,mode:Int){
-  prefs(context).edit().putInt("mode",mode).apply()
-  OpenVpn.settings(context).edit().putBoolean("on",mode==MODE_OPENVPN).apply()
+  prefs(context).edit().putInt("mode",mode).commit()
+  OpenVpn.settings(context).edit().putBoolean("on",mode==MODE_OPENVPN).commit()
  }
 
  private fun vault(context:Context)=Library(context.applicationContext)
@@ -52,6 +52,12 @@ internal object Ikev2Store{
  fun setThreshold(context:Context,value:Int){prefs(context).edit().putInt("fails",value.coerceIn(2,8)).apply()}
  fun returnToFirst(context:Context)=prefs(context).getBoolean("returnFirst",true)
  fun setReturnToFirst(context:Context,value:Boolean){prefs(context).edit().putBoolean("returnFirst",value).apply()}
+ fun saveRecoverNotice(context:Context,value:Boolean){prefs(context).edit().putBoolean("recover",value).commit()}
+ fun takeRecoverNotice(context:Context):Boolean{
+  val pending=prefs(context).getBoolean("recover",false)
+  if(pending)prefs(context).edit().remove("recover").commit()
+  return pending
+ }
 
  fun configured(context:Context)=user(context).isNotBlank() && password(context).isNotBlank() && servers(context).isNotEmpty()
 

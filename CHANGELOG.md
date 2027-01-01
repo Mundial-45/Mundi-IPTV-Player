@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.125 · La VPN IKEv2 ya no cierra la aplicación. Si falla, se apaga sola, se conservan la cuenta y los servidores, y Mundi se abre con normalidad.
 - 0.1.124 · VPN IKEv2 integrada para FastVPN: usuario y lista ordenada de servidores, misma IP al reconectar, y cambio de servidor solo tras varios fallos. OpenVPN for Android sigue disponible.
 - 0.1.123 · La VPN se queda conectada al salir de Mundi (se apaga solo en Mi Freebox) y, con la opción activa, no se reproduce nada sin VPN.
 - 0.1.122 · Prueba de VPN: Mundi puede encender y apagar OpenVPN for Android (Ajustes › Red y conexión › OpenVPN), apagado en Mi Freebox. Desactivado por defecto.

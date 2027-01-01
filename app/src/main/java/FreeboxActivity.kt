@@ -160,7 +160,7 @@ class FreeboxActivity:Activity(){
     val ready=withContext(Dispatchers.IO){
      val host=read("host")
      // Android allows one VPN. Drop IKEv2 before the Freebox tunnel takes the slot.
-     Ikev2Vpn.stop(this@FreeboxActivity)
+     runCatching{Ikev2Vpn.stop(this@FreeboxActivity)}
      OpenVpn.disconnect(this@FreeboxActivity)
      delay(800)
      FreeboxTunnel.up(this@FreeboxActivity,FreeboxTunnel.limited(read("config"),host,packageName))
