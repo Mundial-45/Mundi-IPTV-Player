@@ -31,6 +31,7 @@ internal object Ikev2Vpn{
  const val ACTION_READY="com.mundi.iptvplayer.IKEV2_READY"
  const val STATE_CHILD_SA_UP=1
  const val STATE_CHILD_SA_DOWN=2
+ const val STATE_INIT_ERROR=9
  private val handler=Handler(Looper.getMainLooper())
  private val shown=mutableSetOf<Activity>()
  private var app:Context?=null
@@ -161,6 +162,7 @@ internal object Ikev2Vpn{
   runCatching{
    if(!active(context))return
    if(connected)return
+   if(Ikev2Diag.lastStatus(context)==STATE_INIT_ERROR)return
    // Auth or lookup failures leave the start flag cleared. Only a dead :vpn
    // process after a start attempt is treated as a crash.
    if(Ikev2Guard.startPending(context) && !Ikev2Guard.vpnProcessAlive(context)){
@@ -199,6 +201,15 @@ internal object Ikev2Vpn{
      STATE_CHILD_SA_DOWN->{
       if(connected){connected=false;scheduleRetry(context)}
      }
+     STATE_INIT_ERROR->{
+      connecting=false
+      connected=false
+      Ikev2Guard.clearStarting(context)
+      status=Ikev2Diag.initError(context).ifBlank{
+       tr("charon no pudo iniciarse|charon failed to start|charon n'a pas pu démarrer|تعذر بدء charon")
+      }
+      notice=status
+     }
      else->{
       connecting=false
       connected=false
@@ -220,10 +231,16 @@ internal object Ikev2Vpn{
 
  fun onEngineDown(){
   handler.post{
+   val context=app
+   if(context!=null && Ikev2Diag.lastStatus(context)==STATE_INIT_ERROR){
+    connected=false
+    connecting=false
+    return@post
+   }
    if(connected || connecting){
     connected=false
     connecting=false
-    app?.let{scheduleRetry(it)}
+    context?.let{scheduleRetry(it)}
    }
   }
  }

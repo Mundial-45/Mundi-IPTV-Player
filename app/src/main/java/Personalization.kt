@@ -14,6 +14,12 @@ class MundiApplication:Application(){
  internal val updateCleanup=java.util.concurrent.CompletableFuture<Unit>()
  // Do not wrap the base context here: Android casts it when it delivers a broadcast,
  // and a wrapper closes the app. Activities, services and receivers wrap their own.
+ override fun attachBaseContext(base:android.content.Context){
+  super.attachBaseContext(base)
+  // :vpn can die before Application.onCreate. Install the recorder as soon as
+  // the process has a context, and write the stack before the process exits.
+  if(Ikev2Guard.isVpnProcess())runCatching{Ikev2Diag.installVpnCrashHandler(this)}
+ }
  override fun onCreate(){
   super.onCreate()
   runCatching{recordLastCrash()}

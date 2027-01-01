@@ -165,9 +165,11 @@ private fun Main.vpnStatus(back:()->Unit){
  val host=Ikev2Vpn.currentHost() ?: Ikev2Store.servers(this).getOrNull(Ikev2Store.index(this)) ?: "—"
  val pin=Ikev2Vpn.pinnedIp() ?: Ikev2Store.pinned(this) ?: "—"
  val connected=vpnReallyConnected(Ikev2Vpn.childSaUp() || Ikev2Diag.lastStatus(this)==Ikev2Vpn.STATE_CHILD_SA_UP,Ikev2Diag.vpnNetworkForApp(this))
+ val init=Ikev2Diag.initError(this)
  val base=tr("Servidor|Server|Serveur|الخادم")+": $host\n"+
   tr("IP fijada|Pinned IP|IP fixée|IP مثبت")+": $pin\n"+
-  tr("Estado|Status|État|الحالة")+": "+(if(connected)tr("conectado|connected|connecté|متصل") else tr("no conectado|not connected|non connecté|غير متصل"))
+  tr("Estado|Status|État|الحالة")+": "+(if(connected)tr("conectado|connected|connecté|متصل") else tr("no conectado|not connected|non connecté|غير متصل"))+
+  (if(init.isNotBlank())"\n"+init else "")
  message(base)
  Thread{
   val exit=if(connected)Ikev2Vpn.publicIp() else null
