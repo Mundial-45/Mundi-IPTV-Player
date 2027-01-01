@@ -626,6 +626,7 @@ class Main:Activity() {
  }
  override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
   super.onActivityResult(requestCode,resultCode,data)
+  if(requestCode==OpenVpn.CONSENT || requestCode==OpenVpn.SYSTEM_CONSENT){if(resultCode==RESULT_OK)vpnSetUp();return}
   if(requestCode==QR_CAMERA){if(resultCode==RESULT_OK)cameraPlaylist(data);return}
   if(requestCode==QR_IMAGE && resultCode!=RESULT_OK)return
   if(requestCode==901){

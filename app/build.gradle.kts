@@ -39,7 +39,7 @@ android {
  compileSdk=35
  val lite=project.hasProperty("lite")
  val deviceTest=project.hasProperty("deviceTest")
- buildFeatures { buildConfig=true }
+ buildFeatures { buildConfig=true; aidl=true }
  packaging {
   jniLibs {
    if(!deviceTest) excludes.addAll(listOf("**/x86/**","**/x86_64/**","lib/x86/**","lib/x86_64/**"))
@@ -58,8 +58,8 @@ android {
   minSdk=26
   testInstrumentationRunner="androidx.test.runner.AndroidJUnitRunner"
   targetSdk=35
-  versionCode=121
-  versionName="0.1.121"
+  versionCode=122
+  versionName="0.1.122"
  }
  compileOptions {
   sourceCompatibility=JavaVersion.VERSION_17
