@@ -64,7 +64,8 @@ private suspend fun download(client:OkHttpClient,lines:Int,progress:(Double)->Un
   speed
  }finally{
   workers.forEach{it.cancel()}
-  synchronized(calls){calls.forEach{it.cancel()}}
+  val open=synchronized(calls){calls.toList()}
+  Thread{runCatching{open.forEach{it.cancel()}}}.start()
  }
 }
 
@@ -100,6 +101,7 @@ fun Main.speedTest(back:()->Unit){
     val one=tr("1 conexión (como un canal)|1 connection (like a channel)|1 connexion (comme une chaîne)|اتصال واحد (مثل قناة)")
     val single=download(client,1){show("$one: %.1f Mb/s".format(it))}
     lines+="$one: %.1f Mb/s".format(single)
+    if(single==0.0){show(tr("No llegan datos. Si la VPN está puesta, desconéctala y vuelve a conectarla.|No data arrives. If the VPN is on, turn it off and on again.|Aucune donnée. Si le VPN est actif, coupez-le puis réactivez-le.|لا تصل أي بيانات. إذا كان VPN مفعلا فأوقفه ثم شغله من جديد."));return@launch}
     val four=tr("4 conexiones|4 connections|4 connexions|4 اتصالات")
     val all=download(client,4){show("$four: %.1f Mb/s".format(it))}
     lines+="$four: %.1f Mb/s".format(all)
@@ -108,7 +110,7 @@ fun Main.speedTest(back:()->Unit){
    catch(e:Exception){
     ErrorLog.add("VPN","speed",ErrorLog.cause(e))
     show(tr("No se pudo medir|Could not measure|Mesure impossible|تعذر القياس")+": "+e.javaClass.simpleName)
-   }finally{client.connectionPool.evictAll()}
+   }finally{Thread{runCatching{client.connectionPool.evictAll()}}.start()}
   }
  }
  dialog.setOnShowListener{dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{start()}}
