@@ -51,7 +51,7 @@ private val actionsCache=LangCache{mapOf(
  "recent" to (words[14]+" · "+words[3]),"resume" to (words[14]+" · "+words[42]),
  "freebox" to "Mi Freebox",
  "athan" to athanTitle,
- "vpn" to "OpenVPN",
+ "vpn" to "VPN",
  "exportList" to tr("Descargar lista M3U|Download M3U list|Télécharger la liste M3U|تنزيل قائمة M3U"),
  "update" to updateActionLabel())}
 val actions get()=actionsCache.get()

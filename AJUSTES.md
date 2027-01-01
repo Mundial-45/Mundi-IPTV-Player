@@ -1,5 +1,11 @@
 # Guía de ajustes de Mundi IPTV Player
 
+## VPN en 0.1.124
+
+En **Ajustes → Red y conexión → VPN** elige **Sin VPN**, **IKEv2 integrada** u **OpenVPN for Android**. IKEv2 pide el usuario y la contraseña de red de FastVPN una sola vez y los guarda cifrados. Añade servidores en orden: país, ciudad y nombre, o escribe el nombre. El primero es el que se usa. Si cae, se reintenta ese mismo servidor y la misma IP. Solo después de varios fallos pasa al siguiente y lo avisa. Puedes volver al servidor 1 al abrir la aplicación o quedarte en el que funcionó. El estado muestra el servidor, la IP fijada y, si se puede consultar, la IP de salida. Con la VPN activa no se reproduce nada mientras reconecta. Mi Freebox sigue apartando esta VPN y la recupera al salir.
+
+
+
 ## Mando en la versión 0.1.68
 
 Mantén OK para abrir la barra horizontal. Izquierda y derecha mueven el foco entre sus botones y se detienen en los extremos. OK activa la selección. Atrás cierra la barra y recupera las asignaciones del mando. Android Player conserva su menú vertical con arriba y abajo.
