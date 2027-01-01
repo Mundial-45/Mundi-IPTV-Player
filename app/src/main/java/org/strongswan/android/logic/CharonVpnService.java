@@ -61,6 +61,7 @@ public class CharonVpnService extends VpnService implements Runnable
  private String remote="";
  private String user="";
  private String pass="";
+ private String esp;
 
  static {
   try{
@@ -108,6 +109,7 @@ public class CharonVpnService extends VpnService implements Runnable
    remote=intent.getStringExtra(EXTRA_REMOTE);
    user=intent.getStringExtra(EXTRA_USER);
    pass=intent.getStringExtra(EXTRA_PASS);
+   esp=intent.getStringExtra("esp");
    if(remote!=null)remote=Ikev2Trust.remoteId(remote);
    if(user!=null)user=Ikev2Trust.eapIdentity(user);
    if(server==null || remote==null || user==null || pass==null){stopSelf();return START_NOT_STICKY;}
@@ -224,6 +226,7 @@ public class CharonVpnService extends VpnService implements Runnable
    +" password = \""+escape(pass)+"\"\n"
    +" local_id = \""+escape(user)+"\"\n"
    +" remote_id = \""+escape(remote)+"\"\n"
+   +(esp==null?"":" esp_proposal = \""+escape(esp)+"\"\n")
    +"}\n";
  }
 

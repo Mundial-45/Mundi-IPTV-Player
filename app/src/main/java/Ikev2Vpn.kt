@@ -152,6 +152,7 @@ internal object Ikev2Vpn{
       .putExtra(EXTRA_REMOTE,ikeRemoteId(host))
       .putExtra(EXTRA_USER,eapMsChapV2Identity(user))
       .putExtra(EXTRA_PASS,pass)
+      .putExtra("esp",if(lightCipher(context))"aes128gcm16" else null as String?)
      context.startForegroundService(intent)
      handler.postDelayed({checkStart(context)},12_000)
     }.onFailure{

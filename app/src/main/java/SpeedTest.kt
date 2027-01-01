@@ -23,6 +23,11 @@ internal val speedTitle get()=tr("Test de velocidad|Speed test|Test de débit|ا
 
 internal fun megabits(bytes:Long,millis:Long)=if(millis<=0)0.0 else bytes*8.0/millis/1000.0
 
+/** The cipher of the last IKEv2 connection, as the engine wrote it in its log. */
+private fun cipher(folder:java.io.File)=runCatching{
+ Regex("selected proposal: ESP:([A-Z0-9_]+)").findAll(java.io.File(folder,"charon.log").readText()).lastOrNull()?.groupValues?.get(1)
+}.getOrNull()
+
 private fun request(path:String)=Request.Builder().url(TEST+path).build()
 
 /** Downloads over [lines] connections for a few seconds and returns Mb/s. */
@@ -79,6 +84,7 @@ fun Main.speedTest(back:()->Unit){
    fun show(extra:String=""){dialog.setMessage((lines+extra).filter{it.isNotEmpty()}.joinToString("\n\n"))}
    val vpn=OpenVpn.overVpn(this@speedTest)
    lines+=if(vpn)"VPN ✓" else tr("Sin VPN|No VPN|Sans VPN|بدون VPN")
+   if(vpn && Ikev2Store.mode(this@speedTest)==Ikev2Store.MODE_IKEV2)cipher(noBackupFilesDir)?.let{lines+="IKEv2 · $it"}
    show("…")
    try{
     val trace=withContext(Dispatchers.IO){client.newCall(request("cdn-cgi/trace")).execute().use{it.body!!.string()}}
