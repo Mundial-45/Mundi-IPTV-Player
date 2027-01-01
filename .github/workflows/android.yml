@@ -55,4 +55,13 @@ jobs:
           notes="$RUNNER_TEMP/notas.md"
           awk -v tag="- 0.1.$VERSION · " 'index($0,tag)==1{print "- " substr($0,length(tag)+1)}' "$GITHUB_WORKSPACE/CHANGELOG.md" > "$notes"
           [[ -s "$notes" ]] || echo "Versión 0.1.$VERSION" > "$notes"
-          gh release create "v0.1.$VERSION" --target "$GITHUB_SHA" --notes-file "$notes" app-{universal,lite,arm64-v8a,armeabi-v7a}-release.apk SHA256SUMS
+          tag="v0.1.$VERSION"
+          files=(app-{universal,lite,arm64-v8a,armeabi-v7a}-release.apk SHA256SUMS)
+          if assets=$(gh release view "$tag" --json assets --jq '.assets[].name' 2>/dev/null); then
+            # Una release hecha a mano, sin todos los archivos, se completa con los firmados aquí.
+            if grep -qx SHA256SUMS <<<"$assets"; then echo "::error::$tag ya está publicada completa: sube la versión"; exit 1; fi
+            gh release upload "$tag" "${files[@]}" --clobber
+            gh release edit "$tag" --notes-file "$notes" --latest
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --notes-file "$notes" "${files[@]}"
+          fi

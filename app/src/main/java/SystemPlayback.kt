@@ -12,6 +12,8 @@ class ListeningService:Service(){
  override fun attachBaseContext(base:android.content.Context){
   super.attachBaseContext(AppLocale.wrap(base))
  }
+ companion object{@Volatile var running=false;private set}
+ override fun onDestroy(){running=false;OpenVpn.plan();Ikev2Vpn.plan();super.onDestroy()}
  override fun onBind(intent:Intent?)=null
  override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
   val channel="mundi-listening"
@@ -25,6 +27,7 @@ class ListeningService:Service(){
   startForeground(27,Notification.Builder(this,channel).setSmallIcon(android.R.drawable.ic_media_play)
    .setContentTitle("Mundi IPTV Player").setContentIntent(open).setStyle(style)
    .setVisibility(Notification.VISIBILITY_PRIVATE).setOngoing(true).build())
+  running=true
   return START_NOT_STICKY
  }
 }

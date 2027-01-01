@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.130 · La VPN se corta al salir de Mundi (sigue con ventana flotante o audio en segundo plano).
 - 0.1.129 · El idioma elegido vuelve a mandar en toda la aplicación, también al abrir y al actualizar. Ajustes › Sistema › Idioma cambia al momento y se conserva. La VPN IKEv2 de FastVPN usa la identidad `vpn.wlvpn.com` que envía el servidor; el certificado se sigue comprobando. El aviso de la lista de revocación de GoDaddy no corta la conexión.
 - 0.1.128 · La VPN IKEv2 confía en las raíces públicas de GoDaddy y Starfield que Android 14 no incluye, usa la identidad del certificado `*.vpn.wlvpn.com` y envía el usuario EAP como `usuario@namecheap`. Estado y Diagnóstico VPN explican si falló el certificado, la cuenta o el servidor, y el cierre de `:vpn` lleva fecha y solo aparece si es posterior al último arranque correcto.
 - 0.1.127 · La VPN IKEv2 carga los plugins de strongSwan (socket y EAP). Si charon no arranca, el diagnóstico lo dice y no reintenta en bucle. El proceso VPN guarda la excepción Java.

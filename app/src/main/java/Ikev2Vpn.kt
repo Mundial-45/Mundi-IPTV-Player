@@ -2,6 +2,7 @@ package com.mundi.iptvplayer
 
 import android.app.Activity
 import android.app.Application
+import org.strongswan.android.logic.CharonVpnService
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -38,7 +39,7 @@ internal object Ikev2Vpn{
  private var state=FailoverState(emptyList())
  private var connecting=false
  private var connected=false
- private var paused=false
+ private var idle=false
  private var lastStart=0L
  private var watching=false
  private var lastCode=0
@@ -91,22 +92,24 @@ internal object Ikev2Vpn{
 
  fun plan(){
   handler.removeCallbacks(apply)
-  handler.post(apply)
+  handler.postDelayed(apply,if(shown.isEmpty())3_000L else 0L)
  }
 
  private val apply=Runnable{
   val context=app?:return@Runnable
   runCatching{
    if(!active(context))return@Runnable
-   if(shown.any{it is FreeboxActivity}){paused=true;stop(context);return@Runnable}
-   // Leaving Mundi keeps the tunnel: a new address can look like a new device.
-   if(shown.isNotEmpty() || paused){paused=false;ensure(context)}
+   if(shown.any{it is FreeboxActivity}){idle=true;stop(context);return@Runnable}
+   if(shown.isNotEmpty())ensure(context)
+   // Mundi was left: off, unless it is still playing in the background.
+   else if(!ListeningService.running){idle=true;stop(context)}
   }.onFailure{fail(context,"plan",it)}
  }
 
  fun ensure(context:Context){
   runCatching{
    if(!active(context))return
+   idle=false
    if(connected && overVpn(context))return
    if(connecting && SystemClock.elapsedRealtime()-lastStart<20_000L)return
    if(VpnService.prepare(context)!=null)return
@@ -138,6 +141,8 @@ internal object Ikev2Vpn{
    }
    handler.post{
     runCatching{
+     // Mundi may have been left while the address was being looked up.
+     if(idle){connecting=false;return@post}
      val user=Ikev2Store.user(context)
      val pass=Ikev2Store.password(context)
      if(user.isBlank() || pass.isBlank()){connecting=false;return@post}
@@ -181,6 +186,10 @@ internal object Ikev2Vpn{
   connecting=false
   connected=false
   Ikev2Guard.clearStarting(context)
+  // The system keeps a running VPN service bound, so stopService alone does not close the tunnel.
+  runCatching{
+   if(Ikev2Guard.vpnProcessAlive(context))context.startService(Intent(CharonVpnService.ACTION_STOP).setClassName(context.packageName,SERVICE_CLASS))
+  }.onFailure{ErrorLog.add("VPN","stop",ErrorLog.cause(it))}
   runCatching{context.stopService(Intent().setClassName(context.packageName,SERVICE_CLASS))}
    .onFailure{ErrorLog.add("VPN","stop",ErrorLog.cause(it))}
  }
@@ -188,6 +197,8 @@ internal object Ikev2Vpn{
  fun onEngineStatus(code:Int){
   handler.post{
    val context=app?:return@post
+   // Closing the tunnel on purpose is not a server failure.
+   if(idle)return@post
    runCatching{
     when(code){
      STATE_CHILD_SA_UP->{
@@ -255,7 +266,7 @@ internal object Ikev2Vpn{
  private fun scheduleRetry(context:Context){
   handler.postDelayed({
    runCatching{
-    if(active(context) && !shown.any{it is FreeboxActivity}){
+    if(!idle && active(context) && !shown.any{it is FreeboxActivity}){
      stop(context)
      handler.postDelayed({startCurrent(context,resolve=state.pinnedIp.isNullOrBlank())},1500)
     }

@@ -27,6 +27,7 @@ internal object OpenVpn{
  const val CONSENT=940
  const val SYSTEM_CONSENT=941
  private const val RETRY_MS=8_000L
+ private const val LEAVE_MS=3_000L
  private val handler=Handler(Looper.getMainLooper())
  private val shown=mutableSetOf<Activity>()
  private val waiting=mutableListOf<(IOpenVPNAPIService)->Unit>()
@@ -34,7 +35,6 @@ internal object OpenVpn{
  private var api:IOpenVPNAPIService?=null
  private var bound=false
  private var startedAt=0L
- private var paused=false
  private var level=""
  private var profileNow=""
  var state="";private set
@@ -75,17 +75,21 @@ internal object OpenVpn{
  private val apply=object:Runnable{
   override fun run(){
    val context=app?:return
-   if(!enabled(context) || Ikev2Store.mode(context)==Ikev2Store.MODE_IKEV2)return
-   // Mi Freebox goes without this VPN; it comes back as soon as that screen is gone.
-   if(shown.any{it is FreeboxActivity}){paused=true;disconnect(context);return}
-   // Leaving Mundi keeps the VPN on: every reconnection may look like a new device to the provider.
-   if(shown.isNotEmpty() || paused){paused=false;ensure(context)}
+   if(!enabled(context))return
+   when{
+    // Mi Freebox goes without this VPN.
+    shown.any{it is FreeboxActivity}->disconnect(context)
+    shown.isNotEmpty()->ensure(context)
+    // Mundi was left: off, unless it is still playing in the background.
+    !ListeningService.running && level!="LEVEL_WAITING_FOR_USER_INPUT"->disconnect(context)
+   }
   }
  }
 
  fun plan(){
   handler.removeCallbacks(apply)
-  handler.post(apply)
+  // The wait covers turning the screen and other short jumps between screens.
+  handler.postDelayed(apply,if(shown.isEmpty())LEAVE_MS else 0L)
  }
 
  /** Starts the chosen profile unless it is already up or on its way. */
