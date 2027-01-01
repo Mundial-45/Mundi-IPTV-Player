@@ -36,7 +36,6 @@ import java.util.Enumeration;
 
 public class CharonVpnService extends VpnService implements Runnable
 {
- public static final String ACTION_STOP="com.mundi.iptvplayer.IKEV2_STOP";
  public static final String EXTRA_SERVER="server";
  public static final String EXTRA_REMOTE="remote";
  public static final String EXTRA_USER="user";
@@ -98,13 +97,6 @@ public class CharonVpnService extends VpnService implements Runnable
    Ikev2Diag.INSTANCE.installVpnCrashHandler(this);
    if(builder==null)builder=new BuilderAdapter();
    if(intent==null){stopSelf();return START_NOT_STICKY;}
-   if(ACTION_STOP.equals(intent.getAction())){
-    // Ending charon closes the tunnel; only then does the system let the service go.
-    endWorker();
-    stopForeground(true);
-    stopSelf(startId);
-    return START_NOT_STICKY;
-   }
    server=intent.getStringExtra(EXTRA_SERVER);
    remote=intent.getStringExtra(EXTRA_REMOTE);
    user=intent.getStringExtra(EXTRA_USER);
@@ -125,7 +117,7 @@ public class CharonVpnService extends VpnService implements Runnable
     worker=new Thread(this,"ikev2-charon");
     worker.start();
    }
-   return START_STICKY;
+   return START_NOT_STICKY;
   }catch(Throwable t){
    fail(t);
    stopSelf();

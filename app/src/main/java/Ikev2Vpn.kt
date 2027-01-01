@@ -1,6 +1,7 @@
 package com.mundi.iptvplayer
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.Application
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -21,7 +22,6 @@ import java.net.InetAddress
 internal object Ikev2Vpn{
  const val CONSENT=942
  const val SERVICE_CLASS="org.strongswan.android.logic.CharonVpnService"
- const val ACTION_STOP_SERVICE="com.mundi.iptvplayer.IKEV2_STOP"
  const val EXTRA_SERVER="server"
  const val EXTRA_REMOTE="remote"
  const val EXTRA_USER="user"
@@ -153,8 +153,21 @@ internal object Ikev2Vpn{
       .putExtra(EXTRA_USER,eapMsChapV2Identity(user))
       .putExtra(EXTRA_PASS,pass)
       .putExtra("esp",if(lightCipher(context))"aes128gcm16" else null as String?)
-     context.startForegroundService(intent)
-     handler.postDelayed({checkStart(context)},12_000)
+     // The engine is never started twice in one process: a leftover one is ended first.
+     val wait=if(killEngine(context)){context.stopService(Intent().setClassName(context.packageName,SERVICE_CLASS));700L}else 0L
+     handler.postDelayed({
+      runCatching{
+       if(idle){connecting=false;Ikev2Guard.clearStarting(context)}
+       else{
+        context.startForegroundService(intent)
+        handler.postDelayed({checkStart(context)},12_000)
+       }
+      }.onFailure{
+       connecting=false
+       Ikev2Guard.clearStarting(context)
+       fail(context,"start",it)
+      }
+     },wait)
     }.onFailure{
      connecting=false
      Ikev2Guard.clearStarting(context)
@@ -183,14 +196,21 @@ internal object Ikev2Vpn{
   InetAddress.getAllByName(host).filterIsInstance<Inet4Address>().firstOrNull()?.hostAddress
  }.getOrNull()
 
+ /** Ends the :vpn process; true if there was one. Android closes its tunnel with it. */
+ private fun killEngine(context:Context):Boolean=runCatching{
+  val name=context.packageName+":vpn"
+  val found=context.getSystemService(ActivityManager::class.java).runningAppProcesses.orEmpty().filter{it.processName==name}
+  found.forEach{android.os.Process.killProcess(it.pid)}
+  found.isNotEmpty()
+ }.getOrDefault(false)
+
  fun stop(context:Context){
   connecting=false
   connected=false
   Ikev2Guard.clearStarting(context)
   // The system keeps a running VPN service bound, so stopService alone does not close the tunnel.
-  runCatching{
-   if(Ikev2Guard.vpnProcessAlive(context))context.startService(Intent(ACTION_STOP_SERVICE).setClassName(context.packageName,SERVICE_CLASS))
-  }.onFailure{ErrorLog.add("VPN","stop",ErrorLog.cause(it))}
+  // Ending its process does, and the next connection starts clean.
+  killEngine(context)
   runCatching{context.stopService(Intent().setClassName(context.packageName,SERVICE_CLASS))}
    .onFailure{ErrorLog.add("VPN","stop",ErrorLog.cause(it))}
  }

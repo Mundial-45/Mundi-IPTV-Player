@@ -114,8 +114,8 @@ internal object Ikev2Guard{
     exit.timestamp>handled && exit.processName.endsWith(":vpn") && exit.reason in setOf(
      ApplicationExitInfo.REASON_CRASH,
      ApplicationExitInfo.REASON_CRASH_NATIVE,
-     ApplicationExitInfo.REASON_ANR,
-     ApplicationExitInfo.REASON_SIGNALED
+     // Not REASON_SIGNALED: Mundi itself ends the process to close the tunnel.
+     ApplicationExitInfo.REASON_ANR
     )
    }
   }.getOrDefault(false)
