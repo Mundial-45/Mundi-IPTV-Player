@@ -95,7 +95,7 @@ internal object OpenVpn{
 
  fun plan(){
   handler.removeCallbacks(apply)
-  val delay=when{shown.any{it is FreeboxActivity}->0L;shown.isEmpty()->LEAVE_MS;else->800L}
+  val delay=when{shown.any{it is FreeboxActivity}->0L;shown.isEmpty()->LEAVE_MS;else->0L}
   handler.postDelayed(apply,delay)
  }
 
