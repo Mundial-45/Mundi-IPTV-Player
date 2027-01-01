@@ -2,36 +2,39 @@ package com.mundi.iptvplayer
 
 import android.app.Activity
 import android.app.Application
-import android.app.Service
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import de.blinkt.openvpn.api.IOpenVPNAPIService
 import de.blinkt.openvpn.api.IOpenVPNStatusCallback
 
 /*
- * Trial: switches the separate "OpenVPN for Android" app on while Mundi is on screen, and off when
- * Mundi is left or Mi Freebox is open. Mundi never sees the .ovpn file, the user or the password.
+ * Trial: switches the separate "OpenVPN for Android" app on when Mundi is opened, off while
+ * Mi Freebox is open, and lets nothing play without it. Mundi never sees the .ovpn file, the user or the password.
  * To remove it: this file, the aidl folder, APIVpnProfile.java and the lines that name OpenVpn.
  */
 internal object OpenVpn{
  const val PACKAGE="de.blinkt.openvpn"
  const val CONSENT=940
  const val SYSTEM_CONSENT=941
- private const val LEAVE_MS=2_000L
+ private const val RETRY_MS=8_000L
  private val handler=Handler(Looper.getMainLooper())
  private val shown=mutableSetOf<Activity>()
  private val waiting=mutableListOf<(IOpenVPNAPIService)->Unit>()
  private var app:Context?=null
  private var api:IOpenVPNAPIService?=null
  private var bound=false
- private var started=false
+ private var startedAt=0L
+ private var paused=false
  private var level=""
  private var profileNow=""
  var state="";private set
@@ -54,7 +57,7 @@ internal object OpenVpn{
    // A moment for the first status to arrive, so a tunnel already up is not restarted.
    handler.postDelayed({jobs.forEach{it(service)}},300)
   }
-  override fun onServiceDisconnected(name:ComponentName){api=null;started=false}
+  override fun onServiceDisconnected(name:ComponentName){api=null;level="";startedAt=0L}
  }
 
  /** Runs [job] with the OpenVPN app's service; false when that app cannot be reached. */
@@ -69,47 +72,52 @@ internal object OpenVpn{
   return bound
  }
 
- private fun run(context:Context,label:String,job:(IOpenVPNAPIService)->Unit){
-  with(context){service->runCatching{job(service)}.onFailure{ErrorLog.add("VPN",label,ErrorLog.cause(it))}}
- }
-
  private val apply=object:Runnable{
   override fun run(){
    val context=app?:return
    if(!enabled(context))return
-   val freebox=shown.any{it is FreeboxActivity}
-   val wanted=shown.isNotEmpty() && !freebox
-   if(wanted){
-    if(!started)connect(context)
-    return
-   }
-   if(!freebox){
-    if(ListeningService.running)return
-    // The OpenVPN app may be asking for the password on top of Mundi.
-    if(started && level=="LEVEL_WAITING_FOR_USER_INPUT")return
-    if(!started)return
-   }
-   disconnect(context)
+   // Mi Freebox goes without this VPN; it comes back as soon as that screen is gone.
+   if(shown.any{it is FreeboxActivity}){paused=true;disconnect(context);return}
+   // Leaving Mundi keeps the VPN on: every reconnection may look like a new device to the provider.
+   if(shown.isNotEmpty() || paused){paused=false;ensure(context)}
   }
  }
 
  fun plan(){
   handler.removeCallbacks(apply)
-  val delay=when{shown.any{it is FreeboxActivity}->0L;shown.isEmpty()->LEAVE_MS;else->0L}
-  handler.postDelayed(apply,delay)
+  handler.post(apply)
  }
 
- private fun connect(context:Context){
+ /** Starts the chosen profile unless it is already up or on its way. */
+ fun ensure(context:Context){
   val profile=settings(context).getString("profile",null)?:return
-  started=true
-  // Lets Mundi hear about being swiped away from the recent apps.
-  runCatching{context.startService(Intent(context,VpnExitService::class.java))}
-  run(context,"start"){if(!(level=="LEVEL_CONNECTED" && profileNow==profile))it.startProfile(profile)}
+  with(context){service->
+   // Checked here: several requests can pile up while the service is being bound.
+   if(startedAt>0 && SystemClock.elapsedRealtime()-startedAt<RETRY_MS)return@with
+   if(level.isEmpty() || level=="LEVEL_NOTCONNECTED" || level=="LEVEL_AUTH_FAILED"){
+    startedAt=SystemClock.elapsedRealtime()
+    runCatching{service.startProfile(profile)}.onFailure{ErrorLog.add("VPN","start",ErrorLog.cause(it))}
+   }
+  }
  }
+
+ /** True when this app's traffic really leaves through a VPN. */
+ fun overVpn(context:Context):Boolean{
+  val network=context.getSystemService(ConnectivityManager::class.java)
+  return network.getNetworkCapabilities(network.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN)==true
+ }
+
+ /** Nothing plays while the option is on and the chosen VPN is not carrying Mundi. */
+ fun ready(context:Context)=!enabled(context) || (level=="LEVEL_CONNECTED" && overVpn(context))
 
  fun disconnect(context:Context){
-  started=false
-  run(context,"stop"){it.disconnect()}
+  startedAt=0L
+  with(context){service->runCatching{service.disconnect()}.onFailure{ErrorLog.add("VPN","stop",ErrorLog.cause(it))}}
+ }
+
+ fun restart(context:Context){
+  disconnect(context)
+  handler.postDelayed({plan()},2_000L)
  }
 
  fun watch(application:Application){
@@ -126,16 +134,6 @@ internal object OpenVpn{
  }
 }
 
-/** Swiping Mundi away from the recent apps stops no activity in time, so a service disconnects. */
-class VpnExitService:Service(){
- override fun onBind(intent:Intent?)=null
- override fun onStartCommand(intent:Intent?,flags:Int,startId:Int)=START_NOT_STICKY
- override fun onTaskRemoved(rootIntent:Intent?){
-  if(OpenVpn.enabled(this))OpenVpn.disconnect(applicationContext)
-  stopSelf()
- }
-}
-
 private val vpnTitle get()=tr("VPN con OpenVPN (prueba)|VPN with OpenVPN (trial)|VPN avec OpenVPN (essai)|VPN عبر OpenVPN (تجربة)")
 private val vpnMissing get()=tr("Instala OpenVPN for Android e importa tu archivo .ovpn|Install OpenVPN for Android and import your .ovpn file|Installez OpenVPN for Android et importez votre fichier .ovpn|ثبّت OpenVPN for Android واستورد ملف .ovpn")
 
@@ -143,7 +141,7 @@ internal fun Main.vpnSettings(back:()->Unit){
  val saved=OpenVpn.settings(this)
  val on=OpenVpn.enabled(this)
  val rows=listOf(
-  (if(on)"✓" else "○")+"   "+tr("Conectar al abrir Mundi|Connect when Mundi opens|Connecter à l’ouverture de Mundi|الاتصال عند فتح Mundi"),
+  (if(on)"✓" else "○")+"   "+tr("Usar VPN (sin ella no reproduce)|Use VPN (no playback without it)|Utiliser le VPN (pas de lecture sans)|استخدام VPN (لا تشغيل بدونه)"),
   tr("Perfil|Profile|Profil|الملف")+"\n"+saved.getString("name","—")+(if(OpenVpn.state.isEmpty())"" else "  ·  "+OpenVpn.state),
   tr("Abrir OpenVPN for Android|Open OpenVPN for Android|Ouvrir OpenVPN for Android|فتح OpenVPN for Android")+"\n"+
    tr("En el perfil, permite solo Mundi y guarda la contraseña|In the profile, allow only Mundi and save the password|Dans le profil, autorisez seulement Mundi et enregistrez le mot de passe|في الملف، اسمح لتطبيق Mundi فقط واحفظ كلمة المرور"))
@@ -177,8 +175,7 @@ internal fun Main.vpnSetUp(){
    menu(vpnTitle,profiles.map{it.mName},current){n->
     OpenVpn.settings(this).edit().putString("profile",profiles[n].mUUID).putString("name",profiles[n].mName).putBoolean("on",true).apply()
     // Restart so a change of profile takes effect.
-    OpenVpn.disconnect(this)
-    OpenVpn.plan()
+    OpenVpn.restart(this)
    }
   }.onFailure{ErrorLog.add("VPN","setup",ErrorLog.cause(it));message(ErrorLog.cause(it))}
  }

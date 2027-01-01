@@ -287,6 +287,7 @@ class Main:Activity() {
  override fun onCreate(state:Bundle?){
   super.onCreate(state)
   ErrorLog.init(this)
+  watchVpn()
   // The volume buttons always mean media volume, also before anything is playing.
   volumeControlStream=android.media.AudioManager.STREAM_MUSIC
   window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
@@ -923,6 +924,41 @@ class Main:Activity() {
  var vlcClosing:Job?=null
  var mpvClosing:Job?=null
  var mpvSessionId=0L
+ private var vpnHeld:Job?=null
+ private var vpnWatch:android.net.ConnectivityManager.NetworkCallback?=null
+ /** Stops whatever plays and runs [retry] once the VPN carries Mundi and the screen is visible. */
+ private fun holdForVpn(retry:()->Unit){
+  vpnHeld?.cancel()
+  playbackJob?.cancel()
+  val reader=alternative
+  alternative=null
+  reader?.dismiss()
+  release()
+  message(tr("Sin VPN: esperando conexión|No VPN: waiting for it|Pas de VPN : en attente|لا يوجد VPN: في الانتظار"))
+  OpenVpn.ensure(this)
+  vpnHeld=scope.launch{
+   while(!OpenVpn.ready(this@Main) || wasStopped){delay(500);if(!wasStopped)OpenVpn.ensure(this@Main)}
+   vpnHeld=null
+   retry()
+  }
+ }
+ private fun checkVpn(){
+  if(isDestroyed || !OpenVpn.enabled(this) || OpenVpn.overVpn(this))return
+  if(current.isBlank() || (player==null && alternative==null))return
+  val id=current
+  val archive=if(inArchive)archiveUrl else null
+  val mark=archiveMark
+  val position=if(inArchive)player?.currentPosition else null
+  holdForVpn{if(archive!=null)play(id,archive,resumeAt=position,mark=mark) else play(id)}
+ }
+ private fun watchVpn(){
+  val callback=object:android.net.ConnectivityManager.NetworkCallback(){
+   override fun onAvailable(network:android.net.Network){runOnUiThread{checkVpn()}}
+   override fun onLost(network:android.net.Network){runOnUiThread{checkVpn()}}
+  }
+  vpnWatch=callback
+  runCatching{getSystemService(android.net.ConnectivityManager::class.java).registerDefaultNetworkCallback(callback)}
+ }
  fun switchingReader(){
   panel.visibility=View.INVISIBLE
   alternative?.let{
@@ -932,6 +968,11 @@ class Main:Activity() {
   }
  }
  fun play(id:String,archive:String?=null,attempt:Int=0,preferSoftware:Boolean=false,resumeAt:Long?=null,forcedEngine:Int?=null,previewOnly:Boolean=false,mark:Mark?=null,decoderPass:Int=0){
+  if(!previewOnly)vpnHeld?.cancel()
+  if(!OpenVpn.ready(this)){
+   if(!previewOnly)holdForVpn{play(id,archive,attempt,preferSoftware,resumeAt,forcedEngine,previewOnly,mark,decoderPass)}
+   return
+  }
   pausedArchive=null
   previewJob?.cancel()
   firstFrameJob?.cancel()
@@ -1733,6 +1774,7 @@ class Main:Activity() {
   }
  }
  override fun onDestroy(){
+  vpnWatch?.let{runCatching{getSystemService(android.net.ConnectivityManager::class.java).unregisterNetworkCallback(it)}}
   switchingReader()
   alternative?.dismiss()
   release()
