@@ -5,14 +5,14 @@ import org.junit.Test
 import java.io.File
 
 class Ikev2GuardTest {
- @Test fun crashTurnsIkev2OffButAuthFailureDoesNot(){
-  assertTrue(shouldDisableIkev2(Ikev2GuardInput(true,false,true,false)))
-  assertTrue(shouldDisableIkev2(Ikev2GuardInput(true,false,false,true)))
-  assertFalse(shouldDisableIkev2(Ikev2GuardInput(true,true,false,false)))
-  assertFalse(shouldDisableIkev2(Ikev2GuardInput(true,false,false,false)))
-  assertFalse(shouldDisableIkev2(Ikev2GuardInput(false,true,true,true)))
-  assertTrue(shouldDisableIkev2AfterCrash(true,true))
-  assertFalse(shouldDisableIkev2AfterCrash(true,false))
+ @Test fun crashIsReportedButAuthFailureIsNot(){
+  assertTrue(shouldReportCrash(Ikev2GuardInput(true,false,true,false)))
+  assertTrue(shouldReportCrash(Ikev2GuardInput(true,false,false,true)))
+  assertFalse(shouldReportCrash(Ikev2GuardInput(true,true,false,false)))
+  assertFalse(shouldReportCrash(Ikev2GuardInput(true,false,false,false)))
+  assertFalse(shouldReportCrash(Ikev2GuardInput(false,true,true,true)))
+  assertTrue(shouldReportIkev2Crash(true,true))
+  assertFalse(shouldReportIkev2Crash(true,false))
  }
 
  @Test fun uiProcessNeverLoadsTheVpnServiceClass(){

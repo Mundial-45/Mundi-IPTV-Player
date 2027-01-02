@@ -39,6 +39,9 @@ fun sticky(lastSeen:Long,now:Long)=lastSeen>0 && now-lastSeen<STICKY_MS
 
 private const val WARN_EVERY=3
 fun onVpnFailure(state:FailoverState)=state.copy(failures=state.failures+1)
+/** Another server of the list, drawn at random; null when there is only one. */
+fun otherServer(size:Int,current:Int)=(0 until size).filter{it!=current}.randomOrNull()
+
 /** True on the third failure in a row, and on every third one after it. */
 fun shouldWarn(state:FailoverState)=state.failures>0 && state.failures%WARN_EVERY==0
 
