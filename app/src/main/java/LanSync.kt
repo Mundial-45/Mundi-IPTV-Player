@@ -55,7 +55,7 @@ internal fun Main.lanSend(back:()->Unit){
   val file=File.createTempFile("mundi-",".send",cacheDir)
   try{
    // The copy is made before the VPN is left, so that an update under way can finish.
-   dialog.setMessage(w[40])
+   dialog.setMessage(tr("Preparando la copia…|Preparing the copy…|Préparation de la copie…|جارٍ تحضير النسخة…"))
    withContext(Dispatchers.IO){whenDatabaseFree({withContext(Dispatchers.Main){dialog.setMessage(busy)}}){applicationContext.writeEverything(file)}}
    leaveVpn()
    val here=address()
