@@ -31,6 +31,7 @@ private fun backToVpn(){
  OpenVpn.plan();Ikev2Vpn.plan()
 }
 
+private val busy get()=tr("Esperando a que termine la actualización de la lista o la guía…|Waiting for the list or guide update to finish…|En attente de la fin de la mise à jour…|في انتظار انتهاء تحديث القائمة أو الدليل…")
 private val sendTitle get()=tr("Enviar a otro dispositivo|Send to another device|Envoyer vers un autre appareil|إرسال إلى جهاز آخر")
 private val receiveTitle get()=tr("Recibir de otro dispositivo|Receive from another device|Recevoir d’un autre appareil|استقبال من جهاز آخر")
 
@@ -53,9 +54,11 @@ internal fun Main.lanSend(back:()->Unit){
  job=scope.launch{
   val file=File.createTempFile("mundi-",".send",cacheDir)
   try{
+   // The copy is made before the VPN is left, so that an update under way can finish.
+   dialog.setMessage(w[40])
+   withContext(Dispatchers.IO){whenDatabaseFree({withContext(Dispatchers.Main){dialog.setMessage(busy)}}){applicationContext.writeEverything(file)}}
    leaveVpn()
    val here=address()
-   withContext(Dispatchers.IO){applicationContext.writeEverything(file)}
    dialog.setMessage(
     tr("En el otro dispositivo: Copia de seguridad › Recibir|On the other device: Backup › Receive|Sur l’autre appareil : Sauvegarde › Recevoir|على الجهاز الآخر: النسخ › استقبال")+
     "\n\nIP  "+(here?:"?")+"\n"+tr("Código|Code|Code|الرمز")+"  "+code)
@@ -108,7 +111,7 @@ private fun Main.receive(host:String,code:String){
      peer.soTimeout=120_000
      receiveSealed(peer.getInputStream(),peer.getOutputStream(),code,file)
     }
-    applicationContext.readEverything(file)
+    whenDatabaseFree({withContext(Dispatchers.Main){dialog.setMessage(busy)}}){applicationContext.readEverything(file)}
    }
    dialog.dismiss()
    message("✓ $receiveTitle")
