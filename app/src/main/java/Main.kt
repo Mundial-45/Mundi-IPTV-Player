@@ -574,7 +574,7 @@ class Main:Activity() {
  var lastVlcAbi=""
  var tiviTunnelAllowed=true
  var tiviTunnelingActive=false
-  private val streamClient by lazy{
+ internal val streamClient by lazy{
   okhttp3.OkHttpClient.Builder()
    .followRedirects(true)
    .followSslRedirects(true)
