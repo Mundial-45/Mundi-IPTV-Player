@@ -2,19 +2,20 @@ package com.mundi.iptvplayer
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.media.MediaDataSource
-import android.media.MediaMetadataRetriever
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
 
-/** Small covers kept on the device: an image from the folder, or else a frame of the video. */
+/** Small covers kept on the device, made from the images put next to the videos. */
 internal class FreeboxArt(private val dir:File,private val profile:String){
  fun file(path:String):File{
   val hash=java.security.MessageDigest.getInstance("SHA-1").digest("$profile|$path".toByteArray())
   return File(dir,hash.joinToString(""){"%02x".format(it)}+".jpg")
  }
+ // The size of the image a cover came from, so that a replaced image is fetched again.
+ private fun stamp(path:String)=File(file(path).path+".size")
+ fun current(path:String,size:Long)=file(path).length()>0 && runCatching{stamp(path).readText()}.getOrNull()==size.toString()
+ fun note(path:String,size:Long){if(file(path).length()>0)stamp(path).writeText(size.toString())}
  fun load(path:String):Bitmap?=file(path).takeIf{it.length()>0}?.let{BitmapFactory.decodeFile(it.path)}
 
  private fun save(path:String,picture:Bitmap){
@@ -43,47 +44,5 @@ internal class FreeboxArt(private val dir:File,private val profile:String){
   BitmapFactory.decodeByteArray(data,0,data.size,bounds)
   val options=BitmapFactory.Options().apply{inSampleSize=(bounds.outWidth/320).coerceAtLeast(1)}
   BitmapFactory.decodeByteArray(data,0,data.size,options)?.let{save(path,it)}
- }
-
- /** Reads only the parts of the video needed for one frame, and gives up past [limit] bytes. */
- fun fromVideo(pool:FtpPool,video:String,cancelled:()->Boolean,limit:Long=24L shl 20){
-  val size=pool.size(video) ?: return
-  val source=object:MediaDataSource(){
-   private var input:InputStream?=null
-   private var at=0L
-   private var total=0L
-   override fun getSize()=size
-   override fun readAt(position:Long,buffer:ByteArray,offset:Int,length:Int):Int{
-    if(cancelled() || total>limit)throw IOException("thumbnail stopped")
-    if(position>=size)return -1
-    var stream=input
-    if(stream==null || position<at || position-at>512*1024){
-     stream?.close()
-     stream=pool.stream(video,position)
-     input=stream
-     at=position
-    }
-    while(at<position){
-     val skipped=stream.read(ByteArray(minOf(position-at,65536L).toInt()))
-     if(skipped<0)return -1
-     at+=skipped
-     total+=skipped
-    }
-    val count=stream.read(buffer,offset,length)
-    if(count>0){at+=count;total+=count}
-    return count
-   }
-   override fun close(){input?.close();input=null}
-  }
-  val reader=MediaMetadataRetriever()
-  try{
-   reader.setDataSource(source)
-   val length=reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0
-   val moment=if(length>200000)180000000L else length*300
-   reader.getFrameAtTime(moment,MediaMetadataRetriever.OPTION_PREVIOUS_SYNC)?.let{save(video,it)}
-  }finally{
-   runCatching{reader.release()}
-   source.close()
-  }
  }
 }

@@ -73,6 +73,11 @@ class FreeboxActivity:Activity(){
   ErrorLog.init(this)
   title="Mi Freebox"
   saved.edit().remove("tmdb").apply()
+  // Covers used to be frames of the videos: thrown away once.
+  if(!saved.getBoolean("ownArt",false)){
+   java.io.File(filesDir,"freebox_art").deleteRecursively()
+   saved.edit().putBoolean("ownArt",true).apply()
+  }
   screens++
   if(screens==1)java.io.File(cacheDir,"freebox_ahead").deleteRecursively()
   if(read("host").isBlank())setup() else connect()
@@ -420,24 +425,24 @@ class FreeboxActivity:Activity(){
   stopCovers()
   val ready=account ?: return
   val images=entries.filter{!it.folder && isImageName(it.name)}.associateBy{it.name.substringBeforeLast('.').lowercase()}
-  val poster=listOf("poster","folder","cover").firstNotNullOfOrNull{images[it]}
+  // An image named like the folder serves as its cover too.
+  val poster=listOf("poster","folder","cover",here.trimEnd('/').substringAfterLast('/').lowercase()).firstNotNullOfOrNull{images[it]}
   val pool=FtpPool(ready).also{coverPool=it}
   covers=scope.launch(Dispatchers.IO){
    var failures=0
-   if(poster!=null)runCatching{art.fromImage(pool,childPath(here,poster.name),here)}
+   fun fetch(image:FtpEntry,path:String){
+    if(art.current(path,image.size))return
+    art.fromImage(pool,childPath(here,image.name),path)
+    art.note(path,image.size)
+   }
+   if(poster!=null)runCatching{fetch(poster,here)}
    for(entry in shown.filter{!it.folder}){
     if(!isActive || failures>=3)break
     val path=childPath(here,entry.name)
-    if(!art.file(path).exists()){
-     try{
-      val image=images[entry.name.substringBeforeLast('.').lowercase()]
-      if(image!=null)art.fromImage(pool,childPath(here,image.name),path)
-      else art.fromVideo(pool,path,{!isActive})
-     }catch(e:Exception){
-      failures++
-     }
-     withContext(Dispatchers.Main){adapter.notifyDataSetChanged()}
-    }
+    val image=images[entry.name.substringBeforeLast('.').lowercase()] ?: continue
+    try{fetch(image,path)}
+    catch(e:Exception){failures++}
+    withContext(Dispatchers.Main){adapter.notifyDataSetChanged()}
     // The first episode stands for the season when there is no poster.
     art.copy(path,here)
    }
