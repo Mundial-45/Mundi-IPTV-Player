@@ -35,11 +35,16 @@ fun pinAddress(state:FailoverState,ip:String):FailoverState{
 
 fun onVpnUp(state:FailoverState)=state.copy(failures=0,switchedTo=null)
 
-fun onVpnFailure(state:FailoverState,threshold:Int=3):FailoverState{
+// The provider blocks for some minutes an account that shows up from another address.
+const val STICKY_MS=30*60_000L
+/** True while the last connection is recent enough that the server must not change by itself. */
+fun sticky(lastSeen:Long,now:Long)=lastSeen>0 && now-lastSeen<STICKY_MS
+
+fun onVpnFailure(state:FailoverState,threshold:Int=3,stay:Boolean=false):FailoverState{
  if(state.servers.isEmpty())return state
  val fails=state.failures+1
  val limit=threshold.coerceIn(2,8)
- if(fails<limit || state.index>=state.servers.lastIndex)return state.copy(failures=fails,switchedTo=null)
+ if(stay || fails<limit || state.index>=state.servers.lastIndex)return state.copy(failures=fails,switchedTo=null)
  val next=state.index+1
  return state.copy(index=next,failures=0,pinnedIp=null,switchedTo=state.servers[next])
 }

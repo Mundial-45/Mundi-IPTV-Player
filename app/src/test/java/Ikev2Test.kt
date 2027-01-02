@@ -102,4 +102,13 @@ remote 203.0.113.9 1194
   state=onVpnUp(state)
   assertEquals(0,state.failures)
  }
+ @Test fun recentConnectionKeepsItsServer(){
+  var state=startFailover(listOf("mad-a05.vpn.wlvpn.com","par-b10.vpn.wlvpn.com"),0,false,"203.0.113.8")
+  repeat(20){state=onVpnFailure(state,3,stay=true)}
+  assertEquals(0,state.index)
+  assertEquals("203.0.113.8",state.pinnedIp)
+  assertTrue(sticky(1_000L,1_000L+STICKY_MS-1))
+  assertFalse(sticky(1_000L,1_000L+STICKY_MS))
+  assertFalse(sticky(0L,5L))
+ }
 }

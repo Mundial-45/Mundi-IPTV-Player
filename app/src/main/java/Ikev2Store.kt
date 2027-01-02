@@ -48,6 +48,12 @@ internal object Ikev2Store{
   prefs(context).edit().apply{if(host.isNullOrBlank())remove("pinHost") else putString("pinHost",host)}.apply()
  }
 
+ fun lastSeen(context:Context)=prefs(context).getLong("seen",0L)
+ fun saveSeen(context:Context,time:Long){prefs(context).edit().putLong("seen",time).apply()}
+ fun sticky(context:Context)=sticky(lastSeen(context),System.currentTimeMillis())
+ /** Forgets the server in use, so the next connection starts from the first of the list. */
+ fun startOver(context:Context){saveIndex(context,0);savePin(context,null);savePinHost(context,null)}
+
  fun threshold(context:Context)=prefs(context).getInt("fails",3).coerceIn(2,8)
  fun setThreshold(context:Context,value:Int){prefs(context).edit().putInt("fails",value.coerceIn(2,8)).apply()}
  fun returnToFirst(context:Context)=prefs(context).getBoolean("returnFirst",true)

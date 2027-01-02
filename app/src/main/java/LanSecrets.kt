@@ -35,7 +35,7 @@ private fun Context.stores():List<Store>{
  val users=getSharedPreferences("users",0).all.keys.filter{it.startsWith("id-")}
  val boxes=(listOf("")+users).map{collect("freebox$it",it,sealedFreebox,emptySet())}
  // The pinned address and the server in use are found again by each device.
- val temporary=setOf("index","pin","pinHost","recover")+
+ val temporary=setOf("index","pin","pinHost","recover","seen")+
   if(Ikev2Store.mode(this)==Ikev2Store.MODE_OPENVPN)setOf("mode") else emptySet()
  return (boxes+collect("ikev2","",sealedVpn,temporary)+collect("athan","",emptySet(),emptySet())).filter{it.values.isNotEmpty()}
 }

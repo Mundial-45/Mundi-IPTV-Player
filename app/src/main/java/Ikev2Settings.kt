@@ -68,7 +68,7 @@ private fun Main.ikev2Settings(back:()->Unit){
   tr("Usuario y contraseña|Username and password|Identifiant et mot de passe|اسم المستخدم وكلمة المرور")+"\n"+(user.ifBlank{"—"}),
   tr("Añadir servidor|Add server|Ajouter un serveur|إضافة خادم"),
   tr("Reintentos antes de cambiar|Retries before switching|Essais avant de changer|المحاولات قبل التغيير")+"\n"+Ikev2Store.threshold(this),
-  (if(Ikev2Store.returnToFirst(this))"✓" else "○")+"   "+tr("Volver al servidor 1 al abrir|Return to server 1 on start|Revenir au serveur 1 au démarrage|العودة إلى الخادم 1 عند الفتح")
+  (if(Ikev2Store.returnToFirst(this))"✓" else "○")+"   "+tr("Volver al servidor 1 tras 30 min cerrada|Return to server 1 after 30 min closed|Revenir au serveur 1 après 30 min fermée|العودة إلى الخادم 1 بعد 30 دقيقة من الإغلاق")
  )
  servers.forEachIndexed{i,host->rows+=("${i+1}.  $host")}
  menu(tr("IKEv2 integrada|Built-in IKEv2|IKEv2 intégrée|IKEv2 مدمجة"),rows,0,back){i->
@@ -146,14 +146,16 @@ private fun Main.editVpnServer(index:Int,back:()->Unit){
  val servers=Ikev2Store.servers(this).toMutableList()
  if(index !in servers.indices){back();return}
  val rows=listOf(
+  tr("Conectar ahora a este|Connect to this one now|Se connecter à celui-ci|الاتصال بهذا الآن"),
   tr("Subir|Move up|Monter|أعلى"),
   tr("Bajar|Move down|Descendre|أسفل"),
   tr("Quitar|Remove|Retirer|إزالة")
  )
  menu(servers[index],rows,0,back){i->
   when(i){
-   0->if(index>0){val item=servers.removeAt(index);servers.add(index-1,item)}
-   1->if(index<servers.lastIndex){val item=servers.removeAt(index);servers.add(index+1,item)}
+   0->if(Ikev2Store.mode(this)==Ikev2Store.MODE_IKEV2)Ikev2Vpn.connectTo(this,index)
+   1->if(index>0){val item=servers.removeAt(index);servers.add(index-1,item)}
+   2->if(index<servers.lastIndex){val item=servers.removeAt(index);servers.add(index+1,item)}
    else->servers.removeAt(index)
   }
   Ikev2Store.saveServers(this,servers)
