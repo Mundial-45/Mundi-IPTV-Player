@@ -425,7 +425,8 @@ class FreeboxActivity:Activity(){
   stopCovers()
   val ready=account ?: return
   val images=entries.filter{!it.folder && isImageName(it.name)}.associateBy{it.name.substringBeforeLast('.').lowercase()}
-  val poster=listOf("poster","folder","cover").firstNotNullOfOrNull{images[it]}
+  // An image named like the folder serves as its cover too.
+  val poster=listOf("poster","folder","cover",here.trimEnd('/').substringAfterLast('/').lowercase()).firstNotNullOfOrNull{images[it]}
   val pool=FtpPool(ready).also{coverPool=it}
   covers=scope.launch(Dispatchers.IO){
    var failures=0
