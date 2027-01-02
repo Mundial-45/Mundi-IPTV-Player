@@ -97,6 +97,10 @@ internal fun Main.lanReceive(back:()->Unit){
  }
 }
 
+/** The error and the line of Mundi where it happened, to find the cause from a photo of the screen. */
+private fun where(e:Throwable)=e.javaClass.simpleName+
+ e.stackTrace.firstOrNull{it.className.startsWith("com.mundi")}?.let{" ("+it.fileName+":"+it.lineNumber+")"}.orEmpty()
+
 private fun Main.receive(host:String,code:String){
  release();current="";previous="";timer?.cancel();updating?.cancel()
  val dialog=AlertDialog.Builder(this).setTitle(receiveTitle).setMessage(w[40]).setCancelable(false).show()
@@ -123,9 +127,11 @@ private fun Main.receive(host:String,code:String){
    if(consent==null || runCatching{startActivityForResult(consent,LAN_CONSENT)}.isFailure)recreate()
   }catch(e:CancellationException){throw e}
   catch(e:Exception){
-   ErrorLog.add("Sync","receive",ErrorLog.cause(e))
+   ErrorLog.add("Sync","receive",where(e))
    schedule()
-   message(w[22]+" · "+if(e is WrongCode)tr("código incorrecto|wrong code|code incorrect|رمز خاطئ") else e.javaClass.simpleName)
+   val reason=if(e is WrongCode)tr("código incorrecto|wrong code|code incorrect|رمز خاطئ") else where(e)
+   // A window stays on screen; a toast is gone before it can be read.
+   AlertDialog.Builder(this@receive).setTitle(receiveTitle).setMessage(w[22]+" · "+reason).setPositiveButton("OK",null).show()
   }finally{file.delete();if(dialog.isShowing)dialog.dismiss();backToVpn()}
  }
 }
