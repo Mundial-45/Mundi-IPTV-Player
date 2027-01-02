@@ -47,37 +47,31 @@ remote 203.0.113.9 1194
  }
 
  @Test fun stickyRetryKeepsHostAndPinnedIp(){
-  var state=startFailover(listOf("mad-a05.vpn.wlvpn.com","par-b10.vpn.wlvpn.com"),0,true,null)
+  var state=startFailover(listOf("mad-a05.vpn.wlvpn.com","par-b10.vpn.wlvpn.com"),0,null)
   state=pinAddress(state,"198.51.100.10")
   assertEquals("198.51.100.10",dialTarget(state))
   state=pinAddress(state,"198.51.100.99")
   assertEquals("198.51.100.10",state.pinnedIp)
-  state=onVpnFailure(state,3)
-  state=onVpnFailure(state,3)
+  state=onVpnFailure(state)
+  state=onVpnFailure(state)
   assertEquals(0,state.index)
   assertEquals("mad-a05.vpn.wlvpn.com",state.current)
   assertEquals("198.51.100.10",state.pinnedIp)
-  assertNull(state.switchedTo)
   assertTrue(pinStillUsable(state.pinnedIp,true))
   assertFalse(pinStillUsable(state.pinnedIp,false))
  }
 
- @Test fun thirdFailureMovesToNextServerOnly(){
-  var state=startFailover(listOf("mad-a05.vpn.wlvpn.com","par-b10.vpn.wlvpn.com"),0,true,null)
-  state=pinAddress(state,"198.51.100.10")
-  repeat(3){state=onVpnFailure(state,3)}
-  assertEquals(1,state.index)
-  assertEquals("par-b10.vpn.wlvpn.com",state.current)
-  assertEquals("par-b10.vpn.wlvpn.com",state.switchedTo)
-  assertNull(state.pinnedIp)
+ @Test fun failuresNeverChangeServerAndWarnEveryThird(){
+  var state=startFailover(listOf("mad-a05.vpn.wlvpn.com","par-b10.vpn.wlvpn.com"),0,"198.51.100.10")
+  val warned=(1..20).filter{state=onVpnFailure(state);shouldWarn(state)}
+  assertEquals(listOf(3,6,9,12,15,18),warned)
+  assertEquals(0,state.index)
+  assertEquals("198.51.100.10",state.pinnedIp)
  }
 
- @Test fun startPolicyReturnsToFirstOrStays(){
+ @Test fun savedServerAndPinAreKept(){
   val servers=listOf("mad-a05.vpn.wlvpn.com","par-b10.vpn.wlvpn.com")
-  val first=startFailover(servers,1,true,"203.0.113.8")
-  assertEquals(0,first.index)
-  assertNull(first.pinnedIp)
-  val stay=startFailover(servers,1,false,"203.0.113.8")
+  val stay=startFailover(servers,1,"203.0.113.8")
   assertEquals(1,stay.index)
   assertEquals("203.0.113.8",stay.pinnedIp)
  }
@@ -97,9 +91,14 @@ remote 203.0.113.9 1194
  }
 
  @Test fun successClearsFailureCount(){
-  var state=startFailover(listOf("mad-a05.vpn.wlvpn.com"),0,true,null)
-  state=onVpnFailure(state,3)
+  var state=startFailover(listOf("mad-a05.vpn.wlvpn.com"),0,null)
+  state=onVpnFailure(state)
   state=onVpnUp(state)
   assertEquals(0,state.failures)
+ }
+ @Test fun recentConnectionKeepsItsServer(){
+  assertTrue(sticky(1_000L,1_000L+STICKY_MS-1))
+  assertFalse(sticky(1_000L,1_000L+STICKY_MS))
+  assertFalse(sticky(0L,5L))
  }
 }

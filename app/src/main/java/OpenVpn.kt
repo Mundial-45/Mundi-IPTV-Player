@@ -78,7 +78,7 @@ internal object OpenVpn{
    if(!enabled(context))return
    when{
     // Mi Freebox goes without this VPN.
-    shown.any{it is FreeboxActivity}->disconnect(context)
+    LanOnly.active || shown.any{it is FreeboxActivity}->disconnect(context)
     shown.isNotEmpty()->ensure(context)
     // Mundi was left: off, unless it is still playing in the background.
     !ListeningService.running && level!="LEVEL_WAITING_FOR_USER_INPUT"->disconnect(context)
@@ -94,6 +94,7 @@ internal object OpenVpn{
 
  /** Starts the chosen profile unless it is already up or on its way. */
  fun ensure(context:Context){
+  if(LanOnly.active)return
   val profile=settings(context).getString("profile",null)?:return
   with(context){service->
    // Checked here: several requests can pile up while the service is being bound.

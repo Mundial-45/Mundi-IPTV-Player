@@ -29,7 +29,7 @@ private val pagesCache=LangCache{buildMap<String,Page>{
  page("guide","Guía EPG|TV guide (EPG)|Guide TV (EPG)|دليل البرامج EPG","!epgSources syncGuide !reload missing retention days pastGuide nextGuide timeSlots guidePreview guideOpacity shift window !clear")
  page("logos","Logotipos|Logos|Logos|الشعارات","logos onlineLogos !folder !exportList")
  page("provider","Ajustes de proveedor|Provider settings|Réglages du fournisseur|إعدادات المزود","!renameAffix fileLimit #50 syncChannels !refresh")
- page("backup","Copia de seguridad|Backup and restore|Sauvegarde et restauration|النسخ والاستعادة","#46 #47")
+ page("backup","Copia de seguridad|Backup and restore|Sauvegarde et restauration|النسخ والاستعادة","#46 #47 !lanSend !lanReceive")
  page("system","Sistema|System|Système|النظام","@backup @remote !freebox !language navBar confirm !update #52 !info !resetAll")
  page("home","Pantalla de inicio|Home screen|Écran d’accueil|الشاشة الرئيسية","navPosition columnsHome hints @modules start #33 showIp portrait")
  page("modules","Módulos habilitados|Enabled modules|Modules actifs|الوحدات النشطة","moduleLive moduleGuide moduleVod moduleFav moduleRecent moduleResume")
@@ -53,6 +53,8 @@ private val actionsCache=LangCache{mapOf(
  "athan" to athanTitle,
  "vpn" to "VPN",
  "speed" to speedTitle,
+ "lanSend" to tr("Enviar a otro dispositivo|Send to another device|Envoyer vers un autre appareil|إرسال إلى جهاز آخر"),
+ "lanReceive" to tr("Recibir de otro dispositivo|Receive from another device|Recevoir d’un autre appareil|استقبال من جهاز آخر"),
  "exportList" to tr("Descargar lista M3U|Download M3U list|Télécharger la liste M3U|تنزيل قائمة M3U"),
  "update" to updateActionLabel())}
 val actions get()=actionsCache.get()
@@ -126,6 +128,8 @@ private fun Main.action(key:String,back:()->Unit){
   "resetAll"->resetPreferences(back)
   "folder"->pickLogoTree()
   "exportList"->exportList(back)
+  "lanSend"->lanSend(back)
+  "lanReceive"->lanReceive(back)
   "language"->chooseLanguage(back)
   "wallpaper"->chooseBackground(back)
   "renameAffix","agent"->editValue(key,back)

@@ -107,7 +107,7 @@ class FreeboxActivity:Activity(){
   configField=config
   val home=CheckBox(this).apply{
    text=tr("Conexión directa: estoy en la red de la Freebox (no hace falta .conf)|Direct connection: I am on the Freebox network (no .conf needed)|Connexion directe : je suis sur le réseau Freebox (sans .conf)|اتصال مباشر: أنا على شبكة Freebox (بدون .conf)")
-   isChecked=direct()
+   isChecked=mode()=="direct"
   }
   box.addView(home)
   box.addView(action(tr("Elegir archivo .conf|Choose .conf file|Choisir le fichier .conf|اختيار ملف")){
@@ -128,18 +128,38 @@ class FreeboxActivity:Activity(){
    if(!valid)tell(tr("Revisa el archivo, la IP, el puerto y el usuario|Check file, IP, port and user|Vérifiez fichier, IP, port et utilisateur|تحقق من البيانات"))
    else{
     saved.edit().putString("config",db.seal(text)).putString("host",db.seal(host)).putString("port",db.seal(number.toString()))
-     .putString("user",db.seal(user.text.toString().trim())).putString("password",db.seal(password.text.toString())).putBoolean("direct",home.isChecked).apply()
+     .putString("user",db.seal(user.text.toString().trim())).putString("password",db.seal(password.text.toString())).putString("link",if(home.isChecked)"direct" else if(mode()=="tunnel")"tunnel" else "auto").remove("direct").remove("uid").apply()
     connect()
    }
   })
   setContentView(ScrollView(this).apply{addView(box)})
  }
 
- /** At home: FTP over the local network, without any VPN. */
- private fun direct()=saved.getBoolean("direct",false)
- private fun directLabel()=(if(direct())"✓" else "○")+"   "+tr("Conexión directa (estoy en la red de la Freebox)|Direct connection (I am on the Freebox network)|Connexion directe (je suis sur le réseau Freebox)|اتصال مباشر (أنا على شبكة Freebox)")
- private fun toggleDirect(){saved.edit().putBoolean("direct",!direct()).apply();connect()}
- private fun link()=if(direct())"LAN" else FreeboxTunnel.traffic()
+ /** "auto" asks whether the Freebox is on this network; "direct" and "tunnel" are chosen by hand. */
+ private fun mode()=saved.getString("link",null) ?: if(saved.getBoolean("direct",false))"direct" else "auto"
+ // True while the current connection goes over the local network, without any VPN.
+ private var local=false
+ private fun modeLabel()=tr("Conexión|Connection|Connexion|الاتصال")+": "+when(mode()){
+  "direct"->tr("directa (en casa)|direct (at home)|directe (à la maison)|مباشر (في المنزل)")
+  "tunnel"->tr("siempre por VPN|always through VPN|toujours par VPN|دائما عبر VPN")
+  else->tr("automática|automatic|automatique|تلقائي")+if(account==null)"" else if(local)" (LAN)" else " (VPN)"
+ }
+ private fun nextMode(){
+  val order=listOf("auto","direct","tunnel")
+  saved.edit().putString("link",order[(order.indexOf(mode())+1)%3]).remove("direct").apply()
+  connect()
+ }
+ private fun link()=if(local)"LAN" else FreeboxTunnel.traffic()
+
+ /** Keeps the box's identifier once the connection to it has worked. */
+ private fun learn(){
+  if(read("uid").isNotBlank())return
+  val host=read("host")
+  scope.launch{
+   val uid=withContext(Dispatchers.IO){askFreeboxUid(host,3000)} ?: return@launch
+   saved.edit().putString("uid",db.seal(uid)).apply()
+  }
+ }
 
  private fun tell(text:String)=Toast.makeText(this,text,Toast.LENGTH_LONG).show()
 
@@ -154,7 +174,7 @@ class FreeboxActivity:Activity(){
   val box=column()
   box.addView(label(text))
   box.addView(action(tr("Reintentar|Retry|Réessayer|إعادة المحاولة")){connect()}.also{it.post{it.requestFocus()}})
-  box.addView(action(directLabel()){toggleDirect()})
+  box.addView(action(modeLabel()){nextMode()})
   box.addView(action(tr("Cambiar datos|Edit settings|Modifier|تعديل")){setup()})
   box.addView(action(tr("Borrar mis datos|Delete my data|Effacer mes données|حذف بياناتي")){
    stopCovers();java.io.File(filesDir,"freebox_art").deleteRecursively()
@@ -164,9 +184,11 @@ class FreeboxActivity:Activity(){
  }
 
  private fun connect(){
-  val local=direct()
-  if(!local && read("config").isBlank()){setup();return}
-  val permission=if(local)null else VpnService.prepare(this)
+  val chosen=mode()
+  val known=read("uid")
+  // Without a .conf the automatic mode can still work at home, once the box is known.
+  if(chosen!="direct" && read("config").isBlank() && (chosen=="tunnel" || known.isBlank())){setup();return}
+  val permission=if(chosen=="direct" || read("config").isBlank())null else VpnService.prepare(this)
   if(permission!=null){
    runCatching{startActivityForResult(permission,ALLOW_VPN)}
     .onFailure{failed(tr("Este televisor no permite crear la VPN|This TV cannot create the VPN|Ce téléviseur ne permet pas le VPN|لا يمكن إنشاء VPN"))}
@@ -182,8 +204,9 @@ class FreeboxActivity:Activity(){
      runCatching{Ikev2Vpn.stop(this@FreeboxActivity)}
      OpenVpn.disconnect(this@FreeboxActivity)
      delay(800)
-     if(local)FreeboxTunnel.down()
-     else FreeboxTunnel.up(this@FreeboxActivity,FreeboxTunnel.limited(read("config"),host,packageName))
+     FreeboxTunnel.down()
+     local=chosen=="direct" || chosen=="auto" && known.isNotBlank() && askFreeboxUid(host)==known
+     if(!local)FreeboxTunnel.up(this@FreeboxActivity,FreeboxTunnel.limited(read("config"),host,packageName))
      FtpAccount(host,read("port").toInt(),read("user"),read("password"))
     }
     release()
@@ -215,6 +238,7 @@ class FreeboxActivity:Activity(){
      result
     }
     folder=path
+    learn()
     show(entries)
    }catch(e:CancellationException){throw e}
    catch(e:Exception){
@@ -322,7 +346,7 @@ class FreeboxActivity:Activity(){
   }
   val meter=saved.getBoolean("meter",false)
   items+=tr("Medidor en pantalla|On-screen meter|Indicateur à l’écran|مقياس على الشاشة")+": "+flag(meter) to {saved.edit().putBoolean("meter",!meter).apply();done()}
-  items+=directLabel() to {toggleDirect()}
+  items+=modeLabel() to {nextMode()}
   items+=tr("Cambiar datos de conexión|Edit connection|Modifier la connexion|تعديل الاتصال") to {setup()}
   choose(tr("Opciones|Options|Options|خيارات"),items)
  }

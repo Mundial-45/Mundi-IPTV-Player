@@ -48,10 +48,12 @@ internal object Ikev2Store{
   prefs(context).edit().apply{if(host.isNullOrBlank())remove("pinHost") else putString("pinHost",host)}.apply()
  }
 
- fun threshold(context:Context)=prefs(context).getInt("fails",3).coerceIn(2,8)
- fun setThreshold(context:Context,value:Int){prefs(context).edit().putInt("fails",value.coerceIn(2,8)).apply()}
- fun returnToFirst(context:Context)=prefs(context).getBoolean("returnFirst",true)
- fun setReturnToFirst(context:Context,value:Boolean){prefs(context).edit().putBoolean("returnFirst",value).apply()}
+ fun lastSeen(context:Context)=prefs(context).getLong("seen",0L)
+ fun saveSeen(context:Context,time:Long){prefs(context).edit().putLong("seen",time).apply()}
+ fun sticky(context:Context)=sticky(lastSeen(context),System.currentTimeMillis())
+ /** Draws a server of the list for the next connection. */
+ fun startOver(context:Context){saveIndex(context,servers(context).indices.randomOrNull()?:0);savePin(context,null);savePinHost(context,null)}
+
  fun saveRecoverNotice(context:Context,value:Boolean){prefs(context).edit().putBoolean("recover",value).commit()}
  fun takeRecoverNotice(context:Context):Boolean{
   val pending=prefs(context).getBoolean("recover",false)

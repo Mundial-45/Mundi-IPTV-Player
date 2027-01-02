@@ -99,16 +99,41 @@ internal object Ikev2Vpn{
   val context=app?:return@Runnable
   runCatching{
    if(!active(context))return@Runnable
-   if(shown.any{it is FreeboxActivity}){idle=true;stop(context);return@Runnable}
+   if(LanOnly.active || shown.any{it is FreeboxActivity}){idle=true;stop(context);return@Runnable}
    if(shown.isNotEmpty())ensure(context)
    // Mundi was left: off, unless it is still playing in the background.
    else if(!ListeningService.running){idle=true;stop(context)}
   }.onFailure{fail(context,"plan",it)}
  }
 
+ // While connected, the time is written down every minute: the app can be killed without notice.
+ private val heartbeat=object:Runnable{
+  override fun run(){
+   val context=app?:return
+   if(!connected)return
+   Ikev2Store.saveSeen(context,System.currentTimeMillis())
+   handler.postDelayed(this,60_000L)
+  }
+ }
+
+ /** The user's own choice of server, which may change it at any time. */
+ fun connectTo(context:Context,index:Int){
+  stop(context)
+  Ikev2Store.startOver(context)
+  Ikev2Store.saveIndex(context,index)
+  Ikev2Store.saveSeen(context,0L)
+  state=FailoverState(emptyList())
+  plan()
+ }
+
  fun ensure(context:Context){
   runCatching{
-   if(!active(context))return
+   if(!active(context) || LanOnly.active)return
+   // Back after a long while: free to draw another server.
+   if(idle && !Ikev2Store.sticky(context)){
+    Ikev2Store.startOver(context)
+    state=FailoverState(emptyList())
+   }
    idle=false
    if(connected && overVpn(context))return
    if(connecting && SystemClock.elapsedRealtime()-lastStart<20_000L)return
@@ -123,9 +148,11 @@ internal object Ikev2Vpn{
   val servers=Ikev2Store.servers(context)
   if(servers.isEmpty())return
   if(state.servers!=servers){
-   val saved=Ikev2Store.index(context)
+   // A reordered list must not move a recent connection to another server.
+   val kept=if(Ikev2Store.sticky(context))servers.indexOf(Ikev2Store.pinHost(context)) else -1
+   val saved=if(kept>=0)kept else Ikev2Store.index(context)
    val pin=if(Ikev2Store.pinHost(context)==servers.getOrNull(saved))Ikev2Store.pinned(context) else null
-   state=startFailover(servers,saved,false,pin)
+   state=startFailover(servers,saved,pin)
   }
   val host=state.current ?: return
   connecting=true
@@ -204,6 +231,7 @@ internal object Ikev2Vpn{
  }.getOrDefault(false)
 
  fun stop(context:Context){
+  if(connected)Ikev2Store.saveSeen(context,System.currentTimeMillis())
   connecting=false
   connected=false
   Ikev2Guard.clearStarting(context)
@@ -229,6 +257,8 @@ internal object Ikev2Vpn{
       state=onVpnUp(state)
       Ikev2Store.saveIndex(context,state.index)
       status=state.current.orEmpty()
+      handler.removeCallbacks(heartbeat)
+      heartbeat.run()
      }
      STATE_CHILD_SA_DOWN->{
       if(connected){connected=false;scheduleRetry(context)}
@@ -247,14 +277,10 @@ internal object Ikev2Vpn{
       connected=false
       Ikev2Guard.clearStarting(context)
       status=vpnFailureReason(code,Ikev2Diag.charonLogTail(context,Ikev2Store.password(context),Ikev2Store.user(context)))
-      state=onVpnFailure(state,Ikev2Store.threshold(context))
-      Ikev2Store.saveIndex(context,state.index)
-      if(state.switchedTo!=null){
-       notice=state.switchedTo!!
-       Ikev2Store.savePin(context,null)
-       Ikev2Store.savePinHost(context,null)
-       android.widget.Toast.makeText(context,tr("VPN: servidor|VPN: server|VPN : serveur|VPN: الخادم")+" "+notice,android.widget.Toast.LENGTH_LONG).show()
-      }
+      state=onVpnFailure(state)
+      if(shouldWarn(state))android.widget.Toast.makeText(context,"VPN: "+state.current.orEmpty()+" "+
+       tr("no responde. Cambia de servidor en Ajustes › VPN.|is not answering. Change server in Settings › VPN.|ne répond pas. Changez de serveur dans Réglages › VPN.|لا يستجيب. غيّر الخادم من الإعدادات › VPN")+
+       "\n"+status,android.widget.Toast.LENGTH_LONG).show()
       scheduleRetry(context)
      }
     }
@@ -315,11 +341,7 @@ internal object Ikev2Vpn{
  /** Called once when the process starts so the next launch can return to server 1. */
  fun onProcessStart(context:Context){
   runCatching{
-   if(Ikev2Store.returnToFirst(context)){
-    Ikev2Store.saveIndex(context,0)
-    Ikev2Store.savePin(context,null)
-    Ikev2Store.savePinHost(context,null)
-   }
+   if(!Ikev2Store.sticky(context))Ikev2Store.startOver(context)
    state=FailoverState(emptyList())
    lastStart=0L
    if(Ikev2Guard.takeRecoverNotice(context))notice=recoverText()

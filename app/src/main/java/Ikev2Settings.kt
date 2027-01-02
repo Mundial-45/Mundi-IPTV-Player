@@ -66,20 +66,14 @@ private fun Main.ikev2Settings(back:()->Unit){
  val user=Ikev2Store.user(this)
  val rows=mutableListOf(
   tr("Usuario y contraseña|Username and password|Identifiant et mot de passe|اسم المستخدم وكلمة المرور")+"\n"+(user.ifBlank{"—"}),
-  tr("Añadir servidor|Add server|Ajouter un serveur|إضافة خادم"),
-  tr("Reintentos antes de cambiar|Retries before switching|Essais avant de changer|المحاولات قبل التغيير")+"\n"+Ikev2Store.threshold(this),
-  (if(Ikev2Store.returnToFirst(this))"✓" else "○")+"   "+tr("Volver al servidor 1 al abrir|Return to server 1 on start|Revenir au serveur 1 au démarrage|العودة إلى الخادم 1 عند الفتح")
+  tr("Elegir servidores|Choose servers|Choisir les serveurs|اختيار الخوادم"),
  )
  servers.forEachIndexed{i,host->rows+=("${i+1}.  $host")}
  menu(tr("IKEv2 integrada|Built-in IKEv2|IKEv2 intégrée|IKEv2 مدمجة"),rows,0,back){i->
   when(i){
    0->editIkev2Account{ikev2Settings(back)}
    1->pickVpnCountry{ikev2Settings(back)}
-   2->menu(tr("Reintentos|Retries|Essais|المحاولات"),(2..6).map{it.toString()},Ikev2Store.threshold(this)-2,{ikev2Settings(back)}){
-    Ikev2Store.setThreshold(this,it+2);ikev2Settings(back)
-   }
-   3->{Ikev2Store.setReturnToFirst(this,!Ikev2Store.returnToFirst(this));ikev2Settings(back)}
-   else->editVpnServer(i-4){ikev2Settings(back)}
+   else->editVpnServer(i-2){ikev2Settings(back)}
   }
  }
 }
@@ -113,17 +107,28 @@ private fun Main.pickVpnCountry(back:()->Unit){
  val countries=catalogCountries(locations)
  val labels=countries.map{cc->cc+"  ·  "+catalogCities(locations,cc).joinToString(", "){it.city}}
  menu(tr("País|Country|Pays|البلد"),labels+tr("Escribir un nombre de servidor|Type a server hostname|Saisir un nom de serveur|اكتب اسم الخادم"),0,back){i->
-  if(i==countries.size)typeVpnHost(back) else pickVpnCity(countries[i],back)
+  if(i==countries.size)typeVpnHost(back) else pickVpnHosts(countries[i],back)
  }
 }
 
-private fun Main.pickVpnCity(cc:String,back:()->Unit){
- val cities=catalogCities(catalog(this),cc)
- menu(cc,cities.map{it.city},0,back){i->pickVpnHost(cities[i],back)}
-}
-
-private fun Main.pickVpnHost(location:VpnLocation,back:()->Unit){
- menu(location.city,location.hosts,0,back){i->addVpnServer(location.hosts[i],back)}
+/** Every server of one country, ticked or not, so that many are chosen at once. */
+private fun Main.pickVpnHosts(cc:String,back:()->Unit){
+ val found=catalogCities(catalog(this),cc).flatMap{place->place.hosts.map{place.city to it}}.distinctBy{it.second}
+ val servers=Ikev2Store.servers(this)
+ val checked=BooleanArray(found.size){found[it].second in servers}
+ val labels=found.map{(city,host)->city+"  ·  "+host.substringBefore('.')}.toTypedArray()
+ AlertDialog.Builder(this).setTitle(cc)
+  .setMultiChoiceItems(labels,checked){_,i,on->checked[i]=on}
+  .setPositiveButton(w[21]){_,_->
+   val here=found.map{it.second}.toSet()
+   val ticked=found.filterIndexed{i,_->checked[i]}.map{it.second}
+   // Those already chosen keep their place in the list.
+   val kept=servers.filter{it !in here || it in ticked}
+   Ikev2Store.saveServers(this,kept+ticked.filter{it !in kept})
+   back()
+  }
+  .setNegativeButton(android.R.string.cancel){_,_->back()}
+  .setOnCancelListener{back()}.show()
 }
 
 private fun Main.typeVpnHost(back:()->Unit){
@@ -146,14 +151,16 @@ private fun Main.editVpnServer(index:Int,back:()->Unit){
  val servers=Ikev2Store.servers(this).toMutableList()
  if(index !in servers.indices){back();return}
  val rows=listOf(
+  tr("Conectar ahora a este|Connect to this one now|Se connecter à celui-ci|الاتصال بهذا الآن"),
   tr("Subir|Move up|Monter|أعلى"),
   tr("Bajar|Move down|Descendre|أسفل"),
   tr("Quitar|Remove|Retirer|إزالة")
  )
  menu(servers[index],rows,0,back){i->
   when(i){
-   0->if(index>0){val item=servers.removeAt(index);servers.add(index-1,item)}
-   1->if(index<servers.lastIndex){val item=servers.removeAt(index);servers.add(index+1,item)}
+   0->if(Ikev2Store.mode(this)==Ikev2Store.MODE_IKEV2)Ikev2Vpn.connectTo(this,index)
+   1->if(index>0){val item=servers.removeAt(index);servers.add(index-1,item)}
+   2->if(index<servers.lastIndex){val item=servers.removeAt(index);servers.add(index+1,item)}
    else->servers.removeAt(index)
   }
   Ikev2Store.saveServers(this,servers)
