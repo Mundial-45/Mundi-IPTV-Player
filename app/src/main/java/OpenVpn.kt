@@ -94,6 +94,7 @@ internal object OpenVpn{
 
  /** Starts the chosen profile unless it is already up or on its way. */
  fun ensure(context:Context){
+  if(LanOnly.active)return
   val profile=settings(context).getString("profile",null)?:return
   with(context){service->
    // Checked here: several requests can pile up while the service is being bound.
