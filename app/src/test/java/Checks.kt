@@ -192,7 +192,7 @@ class PreferenceChecks{
   assertTrue("@system" in root)
   for((parent,child) in listOf("style" to "home","lists" to "logos","player" to "audio","player" to "subtitles","system" to "remote"))assertTrue("@$child" in pages.getValue(parent).rows)
   assertTrue("@backup" in pages.getValue("system").rows)
-  assertEquals(listOf("#46","#47"),pages.getValue("backup").rows)
+  assertEquals(listOf("#46","#47","!lanSend","!lanReceive"),pages.getValue("backup").rows)
  }
  @Test fun allSettingsReachable(){
   val rows=mutableSetOf<String>()

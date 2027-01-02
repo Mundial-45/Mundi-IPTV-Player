@@ -9,8 +9,8 @@ import org.junit.Test
 
 class LanTransferTest{
  private fun run(sendCode:String,getCode:String,bytes:ByteArray):Pair<Boolean,ByteArray?>{
-  val source=File.createTempFile("a",".bin").apply{writeBytes(bytes)}
-  val target=File.createTempFile("b",".bin")
+  val source=File.createTempFile("send",".bin").apply{writeBytes(bytes)}
+  val target=File.createTempFile("recv",".bin")
   ServerSocket(0).use{server->
    var sent=false
    val sender=thread{server.accept().use{sent=sendSealed(it.getInputStream(),it.getOutputStream(),sendCode,source)}}
