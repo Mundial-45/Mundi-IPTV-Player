@@ -129,8 +129,8 @@ internal object Ikev2Vpn{
  fun ensure(context:Context){
   runCatching{
    if(!active(context) || LanOnly.active)return
-   // Back after a long while: free to start from the first server again.
-   if(idle && !Ikev2Store.sticky(context) && Ikev2Store.returnToFirst(context)){
+   // Back after a long while: free to draw another server.
+   if(idle && !Ikev2Store.sticky(context)){
     Ikev2Store.startOver(context)
     state=FailoverState(emptyList())
    }
@@ -152,7 +152,7 @@ internal object Ikev2Vpn{
    val kept=if(Ikev2Store.sticky(context))servers.indexOf(Ikev2Store.pinHost(context)) else -1
    val saved=if(kept>=0)kept else Ikev2Store.index(context)
    val pin=if(Ikev2Store.pinHost(context)==servers.getOrNull(saved))Ikev2Store.pinned(context) else null
-   state=startFailover(servers,saved,false,pin)
+   state=startFailover(servers,saved,pin)
   }
   val host=state.current ?: return
   connecting=true
@@ -277,14 +277,10 @@ internal object Ikev2Vpn{
       connected=false
       Ikev2Guard.clearStarting(context)
       status=vpnFailureReason(code,Ikev2Diag.charonLogTail(context,Ikev2Store.password(context),Ikev2Store.user(context)))
-      state=onVpnFailure(state,Ikev2Store.threshold(context),Ikev2Store.sticky(context))
-      Ikev2Store.saveIndex(context,state.index)
-      if(state.switchedTo!=null){
-       notice=state.switchedTo!!
-       Ikev2Store.savePin(context,null)
-       Ikev2Store.savePinHost(context,null)
-       android.widget.Toast.makeText(context,tr("VPN: servidor|VPN: server|VPN : serveur|VPN: الخادم")+" "+notice,android.widget.Toast.LENGTH_LONG).show()
-      }
+      state=onVpnFailure(state)
+      if(shouldWarn(state))android.widget.Toast.makeText(context,"VPN: "+state.current.orEmpty()+" "+
+       tr("no responde. Cambia de servidor en Ajustes › VPN.|is not answering. Change server in Settings › VPN.|ne répond pas. Changez de serveur dans Réglages › VPN.|لا يستجيب. غيّر الخادم من الإعدادات › VPN")+
+       "\n"+status,android.widget.Toast.LENGTH_LONG).show()
       scheduleRetry(context)
      }
     }
@@ -345,7 +341,7 @@ internal object Ikev2Vpn{
  /** Called once when the process starts so the next launch can return to server 1. */
  fun onProcessStart(context:Context){
   runCatching{
-   if(!Ikev2Store.sticky(context) && Ikev2Store.returnToFirst(context))Ikev2Store.startOver(context)
+   if(!Ikev2Store.sticky(context))Ikev2Store.startOver(context)
    state=FailoverState(emptyList())
    lastStart=0L
    if(Ikev2Guard.takeRecoverNotice(context))notice=recoverText()
