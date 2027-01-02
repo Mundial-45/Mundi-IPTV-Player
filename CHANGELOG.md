@@ -1,4 +1,5 @@
 # Mundi IPTV Player 0.1 · preliminar
+- 0.1.137 · IKEv2 is never turned off by itself: a window asks what to do after a crash or a failing server. Send to another device waits for updates and leaves the TV guide out. Gentler volume leveler.
 - 0.1.136 · Mi Freebox connects directly at home by itself. Backup: send everything to another device on the same network. IKEv2: choose many servers at once, one is drawn at random and it only changes by hand. Mecca logo fixed.
 - 0.1.135 · Speed test: a refusal of the four-connection part keeps the one-connection result and shows why.
 - 0.1.134 · En el móvil se ve la barra de estado en menús y listas; Mi Freebox tiene conexión directa para cuando estás en su red; se quita la prueba de cifrado ligero. El test de velocidad usa un segundo servidor si el primero lo rechaza.

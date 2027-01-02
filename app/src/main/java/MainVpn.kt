@@ -41,8 +41,8 @@ internal fun Main.holdForVpn(retry:()->Unit){
  }
 }
 internal fun Main.checkVpn(){
- val switched=runCatching{Ikev2Vpn.takeNotice()}.getOrDefault("")
- if(switched.isNotBlank())message(if(switched==Ikev2Vpn.recoverText())switched else tr("VPN: servidor|VPN: server|VPN : serveur|VPN: الخادم")+" "+switched)
+ // The crash notice is left for its own window; only start errors are shown here.
+ if(runCatching{Ikev2Vpn.notice.isNotBlank() && Ikev2Vpn.notice!=Ikev2Vpn.recoverText()}.getOrDefault(false))message("VPN: "+Ikev2Vpn.takeNotice())
  if(isDestroyed || !VpnGate.required(this) || VpnGate.overVpn(this))return
  if(current.isBlank() || (player==null && alternative==null))return
  val id=current

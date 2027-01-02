@@ -43,7 +43,7 @@ internal fun Main.transferFile(code:Int,uri:Uri,legacy:String?=null){
      try{
       fun source()=requireNotNull(contentResolver.openInputStream(uri))
       if(save){
-       ctx.writeMundi(tmp)
+       whenDatabaseFree{ctx.writeMundi(tmp)}
        val output=try{contentResolver.openOutputStream(uri,"wt")}catch(_:FileNotFoundException){contentResolver.openOutputStream(uri,"w")}
        requireNotNull(output).use{out->tmp.inputStream().use{check(it.copyTo(out)==tmp.length())}}
        check(tmp.inputStream().digest().contentEquals(source().digest()))
@@ -52,7 +52,7 @@ internal fun Main.transferFile(code:Int,uri:Uri,legacy:String?=null){
       }else{
        source().use{input->tmp.outputStream().use{input.copyTo(it)}}
        if(tmp.inputStream().use{DataInputStream(it).readInt()}==0x4d554e31)return@withContext -1L
-       ctx.readMundi(tmp)
+       whenDatabaseFree{ctx.readMundi(tmp)}
       }
       tmp.length()
      }finally{tmp.delete()}

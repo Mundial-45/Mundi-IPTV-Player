@@ -9,6 +9,9 @@ internal class VolumeLeveler(rate:Int){
  @Volatile var reportedGain=0.0
   private set
  private var energy=0.0
+ private var loudness=0.0
+ private var blocks=0
+ private var quiet=0
  private var count=0
  private var current=1.0
  private var step=0.0
@@ -23,15 +26,29 @@ internal class VolumeLeveler(rate:Int){
   energy+=(l*l+r*r)*.5
   current+=step
   if(++count==block){
-   val rms=sqrt(energy/block)
-   reportedGain=if(automatic && rms>=165)current else 0.0
-   // Below -46 dBFS, decay toward unity rather than raising background noise.
-   val desired=if(!automatic || rms<165)1.0 else (4100.0/rms).coerceIn(.20,3.98)
+   val mean=energy/block
+   val rms=sqrt(mean)
+   val heard=rms>=165
+   reportedGain=if(automatic && heard)current else 0.0
+   if(heard){
+    quiet=0
+    blocks++
+    // The loudness of the channel, over the last three seconds or so.
+    loudness+=(mean-loudness)/min(blocks,150)
+   }else quiet++
+   val desired=when{
+    !automatic -> 1.0
+    // Pauses keep the gain; only a long silence returns it to unity, so noise is not raised.
+    !heard -> if(quiet>50)1.0 else current
+    else -> (4100.0/sqrt(loudness)).coerceIn(.20,3.98)
+   }
+   // Quick while a channel is new, then slow, so that the sound keeps its own dynamics.
    val speed=when{
     !automatic -> 1.0
-    rms<165 -> .1
-    desired<current -> .32
-    else -> .035
+    !heard -> .04
+    blocks<=100 -> .08
+    desired<current -> .02
+    else -> .007
    }
    step=(desired-current)*speed/block
    energy=0.0

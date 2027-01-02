@@ -31,6 +31,7 @@ private fun backToVpn(){
  OpenVpn.plan();Ikev2Vpn.plan()
 }
 
+private val busy get()=tr("Esperando a que termine la actualización de la lista o la guía…|Waiting for the list or guide update to finish…|En attente de la fin de la mise à jour…|في انتظار انتهاء تحديث القائمة أو الدليل…")
 private val sendTitle get()=tr("Enviar a otro dispositivo|Send to another device|Envoyer vers un autre appareil|إرسال إلى جهاز آخر")
 private val receiveTitle get()=tr("Recibir de otro dispositivo|Receive from another device|Recevoir d’un autre appareil|استقبال من جهاز آخر")
 
@@ -53,9 +54,11 @@ internal fun Main.lanSend(back:()->Unit){
  job=scope.launch{
   val file=File.createTempFile("mundi-",".send",cacheDir)
   try{
+   // The copy is made before the VPN is left, so that an update under way can finish.
+   dialog.setMessage(tr("Preparando la copia…|Preparing the copy…|Préparation de la copie…|جارٍ تحضير النسخة…"))
+   withContext(Dispatchers.IO){whenDatabaseFree({withContext(Dispatchers.Main){dialog.setMessage(busy)}}){applicationContext.writeEverything(file)}}
    leaveVpn()
    val here=address()
-   withContext(Dispatchers.IO){applicationContext.writeEverything(file)}
    dialog.setMessage(
     tr("En el otro dispositivo: Copia de seguridad › Recibir|On the other device: Backup › Receive|Sur l’autre appareil : Sauvegarde › Recevoir|على الجهاز الآخر: النسخ › استقبال")+
     "\n\nIP  "+(here?:"?")+"\n"+tr("Código|Code|Code|الرمز")+"  "+code)
@@ -94,6 +97,10 @@ internal fun Main.lanReceive(back:()->Unit){
  }
 }
 
+/** The error and the line of Mundi where it happened, to find the cause from a photo of the screen. */
+private fun where(e:Throwable)=e.javaClass.simpleName+
+ e.stackTrace.firstOrNull{it.className.startsWith("com.mundi")}?.let{" ("+it.fileName+":"+it.lineNumber+")"}.orEmpty()
+
 private fun Main.receive(host:String,code:String){
  release();current="";previous="";timer?.cancel();updating?.cancel()
  val dialog=AlertDialog.Builder(this).setTitle(receiveTitle).setMessage(w[40]).setCancelable(false).show()
@@ -108,7 +115,7 @@ private fun Main.receive(host:String,code:String){
      peer.soTimeout=120_000
      receiveSealed(peer.getInputStream(),peer.getOutputStream(),code,file)
     }
-    applicationContext.readEverything(file)
+    whenDatabaseFree({withContext(Dispatchers.Main){dialog.setMessage(busy)}}){applicationContext.readEverything(file)}
    }
    dialog.dismiss()
    message("✓ $receiveTitle")
@@ -120,9 +127,11 @@ private fun Main.receive(host:String,code:String){
    if(consent==null || runCatching{startActivityForResult(consent,LAN_CONSENT)}.isFailure)recreate()
   }catch(e:CancellationException){throw e}
   catch(e:Exception){
-   ErrorLog.add("Sync","receive",ErrorLog.cause(e))
+   ErrorLog.add("Sync","receive",where(e))
    schedule()
-   message(w[22]+" · "+if(e is WrongCode)tr("código incorrecto|wrong code|code incorrect|رمز خاطئ") else e.javaClass.simpleName)
+   val reason=if(e is WrongCode)tr("código incorrecto|wrong code|code incorrect|رمز خاطئ") else where(e)
+   // A window stays on screen; a toast is gone before it can be read.
+   AlertDialog.Builder(this@receive).setTitle(receiveTitle).setMessage(w[22]+" · "+reason).setPositiveButton("OK",null).show()
   }finally{file.delete();if(dialog.isShowing)dialog.dismiss();backToVpn()}
  }
 }

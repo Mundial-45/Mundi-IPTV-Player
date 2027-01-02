@@ -66,7 +66,7 @@ private fun profiles(users:Map<String,*>):List<String>{
 }
 private fun Context.wall(id:String)=File(filesDir,"wall-${id.hashCode()}.jpg")
 private val local=setOf("pin","blocked","attempts")
-private fun Library.dump(out:DataOutputStream){
+private fun Library.dump(out:DataOutputStream,guide:Boolean){
  val db=writableDatabase
  db.beginTransactionNonExclusive()
  try{
@@ -75,7 +75,8 @@ private fun Library.dump(out:DataOutputStream){
     val cols=c.columnNames
     out.text(table);out.writeInt(cols.size)
     cols.forEach{out.text(it)}
-    while(c.moveToNext()){
+    // The guide is by far the biggest table and every device can download its own.
+    while((guide || table!="guide") && c.moveToNext()){
      out.writeBoolean(true)
      for(i in cols.indices){
       val value=c.getString(i)
@@ -89,7 +90,7 @@ private fun Library.dump(out:DataOutputStream){
   db.setTransactionSuccessful()
  }finally{db.endTransaction()}
 }
-internal fun Context.writeMundi(file:File){
+internal fun Context.writeMundi(file:File,guide:Boolean=true){
  val global=getSharedPreferences("users",0).all-local
  DataOutputStream(BufferedOutputStream(GZIPOutputStream(file.outputStream().buffered()))).use{out->
   out.writeInt(END)
@@ -102,7 +103,7 @@ internal fun Context.writeMundi(file:File){
    require(size<=32L*1024*1024)
    out.writeInt(size.toInt())
    if(size>0)image.inputStream().use{check(it.copyTo(out)==size)}
-   Library(this,id).apply{setWriteAheadLoggingEnabled(true)}.use{it.dump(out)}
+   Library(this,id).apply{setWriteAheadLoggingEnabled(true)}.use{it.dump(out,guide)}
   }
   out.writeInt(END)
  }

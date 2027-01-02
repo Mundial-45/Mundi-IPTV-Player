@@ -101,4 +101,8 @@ remote 203.0.113.9 1194
   assertFalse(sticky(1_000L,1_000L+STICKY_MS))
   assertFalse(sticky(0L,5L))
  }
+ @Test fun changingGoesToAnotherServer(){
+  repeat(50){assertNotEquals(2,otherServer(4,2))}
+  assertNull(otherServer(1,0))
+ }
 }

@@ -44,7 +44,7 @@ private fun Context.stores():List<Store>{
 internal fun Context.writeEverything(file:File){
  val backup=File.createTempFile("mundi-",".copy",cacheDir)
  try{
-  writeMundi(backup)
+  writeMundi(backup,guide=false)
   val stores=stores()
   DataOutputStream(BufferedOutputStream(file.outputStream())).use{out->
    out.writeInt(MARK);out.writeInt(stores.size)

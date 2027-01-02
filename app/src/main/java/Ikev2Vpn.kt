@@ -43,6 +43,9 @@ internal object Ikev2Vpn{
  private var lastStart=0L
  private var watching=false
  private var lastCode=0
+ // Raised when the user picks a server, so that a retry of the previous one is dropped.
+ private var generation=0
+ private var question:android.app.AlertDialog?=null
  var status=""; private set
  var notice=""; private set
  var openDiagnostics=false
@@ -118,6 +121,7 @@ internal object Ikev2Vpn{
 
  /** The user's own choice of server, which may change it at any time. */
  fun connectTo(context:Context,index:Int){
+  generation++
   stop(context)
   Ikev2Store.startOver(context)
   Ikev2Store.saveIndex(context,index)
@@ -211,9 +215,10 @@ internal object Ikev2Vpn{
    // Auth or lookup failures leave the start flag cleared. Only a dead :vpn
    // process after a start attempt is treated as a crash.
    if(Ikev2Guard.startPending(context) && !Ikev2Guard.vpnProcessAlive(context)){
-    Ikev2Guard.disable(context,"crash")
+    Ikev2Guard.crashed(context)
+    connecting=false
     notice=recoverText()
-    showRecoverNotice(shown.firstOrNull())
+    showRecoverNotice(shown.filterIsInstance<Main>().lastOrNull())
    }
   }.onFailure{fail(context,"check",it)}
  }
@@ -254,6 +259,7 @@ internal object Ikev2Vpn{
       connected=true
       Ikev2Diag.markSuccessfulStart(context)
       Ikev2Guard.clearStarting(context)
+      question?.let{runCatching{it.dismiss()}}
       state=onVpnUp(state)
       Ikev2Store.saveIndex(context,state.index)
       status=state.current.orEmpty()
@@ -277,10 +283,11 @@ internal object Ikev2Vpn{
       connected=false
       Ikev2Guard.clearStarting(context)
       status=vpnFailureReason(code,Ikev2Diag.charonLogTail(context,Ikev2Store.password(context),Ikev2Store.user(context)))
-      state=onVpnFailure(state)
-      if(shouldWarn(state))android.widget.Toast.makeText(context,"VPN: "+state.current.orEmpty()+" "+
-       tr("no responde. Cambia de servidor en Ajustes › VPN.|is not answering. Change server in Settings › VPN.|ne répond pas. Changez de serveur dans Réglages › VPN.|لا يستجيب. غيّر الخادم من الإعدادات › VPN")+
-       "\n"+status,android.widget.Toast.LENGTH_LONG).show()
+      // Without internet no server answers: nothing to ask, only to keep trying.
+      if(online(context)){
+       state=onVpnFailure(state)
+       if(shouldWarn(state))askServer(context)
+      }
       scheduleRetry(context)
      }
     }
@@ -310,9 +317,10 @@ internal object Ikev2Vpn{
  }
 
  private fun scheduleRetry(context:Context){
+  val mine=generation
   handler.postDelayed({
    runCatching{
-    if(!idle && active(context) && !shown.any{it is FreeboxActivity}){
+    if(mine==generation && !idle && active(context) && !shown.any{it is FreeboxActivity}){
      stop(context)
      handler.postDelayed({startCurrent(context,resolve=state.pinnedIp.isNullOrBlank())},1500)
     }
@@ -348,22 +356,49 @@ internal object Ikev2Vpn{
   }.onFailure{fail(context,"boot",it)}
  }
 
- fun recoverText()=tr("La VPN IKEv2 se apagó porque el proceso VPN se cerró. Abre Diagnóstico VPN para copiar el informe.|IKEv2 VPN was turned off because the VPN process closed. Open VPN diagnostics to copy the report.|Le VPN IKEv2 a été coupé car le processus VPN s'est fermé. Ouvrez Diagnostic VPN pour copier le rapport.|تم إيقاف VPN IKEv2 لأن عملية VPN أُغلقت. افتح تشخيص VPN لنسخ التقرير.")
+ fun recoverText()=tr("La VPN IKEv2 se ha cerrado sola.|The IKEv2 VPN closed by itself.|Le VPN IKEv2 s’est fermé tout seul.|أُغلقت VPN IKEv2 من تلقاء نفسها.")
+
+ private fun online(context:Context)=runCatching{
+  val network=context.getSystemService(ConnectivityManager::class.java)
+  @Suppress("DEPRECATION")
+  network.allNetworks.any{
+   val can=network.getNetworkCapabilities(it)
+   can!=null && !can.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && can.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+  }
+ }.getOrDefault(true)
+
+ /** After several failures the user decides: nothing changes while the window is open. */
+ private fun askServer(context:Context){
+  val main=shown.filterIsInstance<Main>().lastOrNull() ?: return
+  if(question?.isShowing==true || main.isFinishing)return
+  val servers=state.servers
+  val other=otherServer(servers.size,state.index)
+  runCatching{
+   val builder=android.app.AlertDialog.Builder(main)
+    .setTitle(tr("El servidor no responde|The server is not answering|Le serveur ne répond pas|الخادم لا يستجيب"))
+    .setMessage(state.current.orEmpty()+"\n"+status)
+    .setNegativeButton(tr("Seguir intentando|Keep trying|Continuer d’essayer|مواصلة المحاولة"),null)
+   if(other!=null)builder.setPositiveButton(tr("Cambiar|Change|Changer|تغيير")){_,_->connectTo(context,other)}
+    .setNeutralButton(tr("Elegir|Choose|Choisir|اختيار")){_,_->
+     main.menu(tr("Servidor|Server|Serveur|الخادم"),servers,state.index){connectTo(context,it)}
+    }
+   question=builder.show().apply{setOnDismissListener{question=null}}
+  }.onFailure{ErrorLog.add("VPN","ask",ErrorLog.cause(it))}
+ }
 
  fun showRecoverNotice(activity:Activity?){
-  val context=activity ?: app ?: return
-  val text=if(notice==recoverText())takeNotice() else ""
-  if(text.isBlank() || activity==null)return
-  val main=activity as? Main
-  if(main==null){
-   runCatching{android.widget.Toast.makeText(activity,text,android.widget.Toast.LENGTH_LONG).show()}
-   return
-  }
+  val main=activity as? Main ?: return
+  if(notice!=recoverText() || main.isFinishing)return
+  takeNotice()
   runCatching{
    android.app.AlertDialog.Builder(main)
-    .setMessage(text)
-    .setPositiveButton(tr("Diagnóstico VPN|VPN diagnostics|Diagnostic VPN|تشخيص VPN")){_,_->main.vpnDiagnostics{}}
-    .setNegativeButton("OK",null)
+    .setMessage(recoverText())
+    .setPositiveButton(tr("Reintentar|Retry|Réessayer|إعادة المحاولة")){_,_->ensure(main)}
+    .setNegativeButton(tr("Desactivar VPN|Turn VPN off|Désactiver le VPN|إيقاف VPN")){_,_->
+     Ikev2Store.setMode(main,Ikev2Store.MODE_OFF)
+     stop(main)
+    }
+    .setNeutralButton(tr("Diagnóstico|Diagnostics|Diagnostic|التشخيص")){_,_->main.vpnDiagnostics{}}
     .show()
   }
  }
