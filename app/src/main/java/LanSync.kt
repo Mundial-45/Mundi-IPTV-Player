@@ -11,6 +11,7 @@ import java.net.Socket
 import kotlinx.coroutines.*
 
 private const val PORT=48765
+internal const val LAN_CONSENT=943
 
 /** While true both VPNs stay off, because the other device is reached over the local network. */
 internal object LanOnly{@Volatile var active=false}
@@ -54,7 +55,7 @@ internal fun Main.lanSend(back:()->Unit){
   try{
    leaveVpn()
    val here=address()
-   withContext(Dispatchers.IO){applicationContext.writeMundi(file)}
+   withContext(Dispatchers.IO){applicationContext.writeEverything(file)}
    dialog.setMessage(
     tr("En el otro dispositivo: Copia de seguridad › Recibir|On the other device: Backup › Receive|Sur l’autre appareil : Sauvegarde › Recevoir|على الجهاز الآخر: النسخ › استقبال")+
     "\n\nIP  "+(here?:"?")+"\n"+tr("Código|Code|Code|الرمز")+"  "+code)
@@ -87,7 +88,7 @@ internal fun Main.lanReceive(back:()->Unit){
   val code=cleanCode(values[1])
   if(!Regex("""(\d{1,3}\.){3}\d{1,3}""").matches(host) || code.length!=8){message(w[22]);return@form}
   AlertDialog.Builder(this).setTitle(receiveTitle)
-   .setMessage(tr("Se reemplazarán los perfiles, las listas, los favoritos y los ajustes de este dispositivo.|Profiles, playlists, favourites and settings on this device will be replaced.|Les profils, listes, favoris et réglages de cet appareil seront remplacés.|ستستبدل الملفات والقوائم والمفضلة والإعدادات على هذا الجهاز."))
+   .setMessage(tr("Se reemplazarán los perfiles, las listas, los favoritos y los ajustes de este dispositivo, y se copiarán las claves de Freebox y VPN.|Profiles, playlists, favourites and settings on this device will be replaced, and the Freebox and VPN keys copied.|Les profils, listes, favoris et réglages seront remplacés, et les clés Freebox et VPN copiées.|ستستبدل الملفات والقوائم والمفضلة والإعدادات، وتنسخ مفاتيح Freebox و VPN."))
    .setNegativeButton(android.R.string.cancel,null)
    .setPositiveButton("OK"){_,_->receive(host,code)}.show()
  }
@@ -107,14 +108,16 @@ private fun Main.receive(host:String,code:String){
      peer.soTimeout=120_000
      receiveSealed(peer.getInputStream(),peer.getOutputStream(),code,file)
     }
-    applicationContext.readMundi(file)
+    applicationContext.readEverything(file)
    }
    dialog.dismiss()
    message("✓ $receiveTitle")
    AppLocale.rememberSaved(users.getString(AppLocale.KEY,""))
    AppLocale.apply()
    UiCache.invalidate()
-   recreate()
+   // A copied IKEv2 account still needs this device's own permission for the VPN.
+   val consent=if(Ikev2Vpn.active(this@receive))Ikev2Vpn.prepareIntent(this@receive) else null
+   if(consent==null || runCatching{startActivityForResult(consent,LAN_CONSENT)}.isFailure)recreate()
   }catch(e:CancellationException){throw e}
   catch(e:Exception){
    ErrorLog.add("Sync","receive",ErrorLog.cause(e))
