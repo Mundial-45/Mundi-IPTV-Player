@@ -1,0 +1,125 @@
+package com.mundi.iptvplayer
+
+import android.app.AlertDialog
+import android.view.WindowManager
+import java.io.File
+import java.net.Inet4Address
+import java.net.InetSocketAddress
+import java.net.NetworkInterface
+import java.net.ServerSocket
+import java.net.Socket
+import kotlinx.coroutines.*
+
+private const val PORT=48765
+
+/** While true both VPNs stay off, because the other device is reached over the local network. */
+internal object LanOnly{@Volatile var active=false}
+
+private fun address()=runCatching{
+ NetworkInterface.getNetworkInterfaces().toList().filter{it.isUp && (it.name.startsWith("wlan") || it.name.startsWith("eth"))}
+  .flatMap{it.inetAddresses.toList()}.filterIsInstance<Inet4Address>().firstOrNull{it.isSiteLocalAddress}?.hostAddress
+}.getOrNull()
+
+private suspend fun Main.leaveVpn(){
+ LanOnly.active=true
+ OpenVpn.plan();Ikev2Vpn.plan()
+ delay(1500)
+}
+private fun backToVpn(){
+ LanOnly.active=false
+ OpenVpn.plan();Ikev2Vpn.plan()
+}
+
+private val sendTitle get()=tr("Enviar a otro dispositivo|Send to another device|Envoyer vers un autre appareil|إرسال إلى جهاز آخر")
+private val receiveTitle get()=tr("Recibir de otro dispositivo|Receive from another device|Recevoir d’un autre appareil|استقبال من جهاز آخر")
+
+internal fun Main.lanSend(back:()->Unit){
+ val code=transferCode()
+ val server=runCatching{ServerSocket().apply{reuseAddress=true;bind(InetSocketAddress(PORT))}}.getOrNull()
+ if(server==null){message(w[22]);back();return}
+ var job:Job?=null
+ val dialog=AlertDialog.Builder(this).setTitle(sendTitle).setMessage("…")
+  .setNegativeButton(android.R.string.cancel,null).create()
+ dialog.setOnDismissListener{
+  job?.cancel()
+  Thread{runCatching{server.close()}}.start()
+  window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+  backToVpn()
+  back()
+ }
+ window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+ dialog.show()
+ job=scope.launch{
+  val file=File.createTempFile("mundi-",".send",cacheDir)
+  try{
+   leaveVpn()
+   val here=address()
+   withContext(Dispatchers.IO){applicationContext.writeMundi(file)}
+   dialog.setMessage(
+    tr("En el otro dispositivo: Copia de seguridad › Recibir|On the other device: Backup › Receive|Sur l’autre appareil : Sauvegarde › Recevoir|على الجهاز الآخر: النسخ › استقبال")+
+    "\n\nIP  "+(here?:"?")+"\n"+tr("Código|Code|Code|الرمز")+"  "+code)
+   val sent=withContext(Dispatchers.IO){
+    var tries=0
+    var done=false
+    while(!done && tries<5 && isActive){
+     server.accept().use{peer->
+      peer.soTimeout=30_000
+      done=runCatching{sendSealed(peer.getInputStream(),peer.getOutputStream(),code,file)}
+       .onFailure{ErrorLog.add("Sync","send",ErrorLog.cause(it))}.getOrDefault(false)
+     }
+     tries++
+    }
+    done
+   }
+   message(if(sent)"✓ $sendTitle" else w[22]+" · $sendTitle")
+   dialog.dismiss()
+  }catch(e:CancellationException){throw e}
+  catch(e:Exception){
+   ErrorLog.add("Sync","send",ErrorLog.cause(e))
+   dialog.setMessage(w[22]+" · "+e.javaClass.simpleName)
+  }finally{file.delete()}
+ }
+}
+
+internal fun Main.lanReceive(back:()->Unit){
+ form(receiveTitle,listOf("IP (192.168.…)",tr("Código|Code|Code|الرمز"))){values->
+  val host=values[0].trim()
+  val code=cleanCode(values[1])
+  if(!Regex("""(\d{1,3}\.){3}\d{1,3}""").matches(host) || code.length!=8){message(w[22]);return@form}
+  AlertDialog.Builder(this).setTitle(receiveTitle)
+   .setMessage(tr("Se reemplazarán los perfiles, las listas, los favoritos y los ajustes de este dispositivo.|Profiles, playlists, favourites and settings on this device will be replaced.|Les profils, listes, favoris et réglages de cet appareil seront remplacés.|ستستبدل الملفات والقوائم والمفضلة والإعدادات على هذا الجهاز."))
+   .setNegativeButton(android.R.string.cancel,null)
+   .setPositiveButton("OK"){_,_->receive(host,code)}.show()
+ }
+}
+
+private fun Main.receive(host:String,code:String){
+ release();current="";previous="";timer?.cancel();updating?.cancel()
+ val dialog=AlertDialog.Builder(this).setTitle(receiveTitle).setMessage(w[40]).setCancelable(false).show()
+ scope.launch{
+  val file=File.createTempFile("mundi-",".get",cacheDir)
+  try{
+   leaveVpn()
+   withContext(Dispatchers.IO){
+    Socket().use{peer->
+     peer.connect(InetSocketAddress(host,PORT),8000)
+     // The sender may still be writing its copy.
+     peer.soTimeout=120_000
+     receiveSealed(peer.getInputStream(),peer.getOutputStream(),code,file)
+    }
+    applicationContext.readMundi(file)
+   }
+   dialog.dismiss()
+   message("✓ $receiveTitle")
+   AppLocale.rememberSaved(users.getString(AppLocale.KEY,""))
+   AppLocale.apply()
+   UiCache.invalidate()
+   recreate()
+  }catch(e:CancellationException){throw e}
+  catch(e:Exception){
+   ErrorLog.add("Sync","receive",ErrorLog.cause(e))
+   schedule()
+   message(w[22]+" · "+if(e is WrongCode)tr("código incorrecto|wrong code|code incorrect|رمز خاطئ") else e.javaClass.simpleName)
+  }finally{file.delete();if(dialog.isShowing)dialog.dismiss();backToVpn()}
+ }
+}

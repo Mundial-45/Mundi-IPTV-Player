@@ -78,7 +78,7 @@ internal object OpenVpn{
    if(!enabled(context))return
    when{
     // Mi Freebox goes without this VPN.
-    shown.any{it is FreeboxActivity}->disconnect(context)
+    LanOnly.active || shown.any{it is FreeboxActivity}->disconnect(context)
     shown.isNotEmpty()->ensure(context)
     // Mundi was left: off, unless it is still playing in the background.
     !ListeningService.running && level!="LEVEL_WAITING_FOR_USER_INPUT"->disconnect(context)

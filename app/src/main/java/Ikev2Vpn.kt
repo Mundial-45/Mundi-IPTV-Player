@@ -99,7 +99,7 @@ internal object Ikev2Vpn{
   val context=app?:return@Runnable
   runCatching{
    if(!active(context))return@Runnable
-   if(shown.any{it is FreeboxActivity}){idle=true;stop(context);return@Runnable}
+   if(LanOnly.active || shown.any{it is FreeboxActivity}){idle=true;stop(context);return@Runnable}
    if(shown.isNotEmpty())ensure(context)
    // Mundi was left: off, unless it is still playing in the background.
    else if(!ListeningService.running){idle=true;stop(context)}
@@ -108,7 +108,7 @@ internal object Ikev2Vpn{
 
  fun ensure(context:Context){
   runCatching{
-   if(!active(context))return
+   if(!active(context) || LanOnly.active)return
    idle=false
    if(connected && overVpn(context))return
    if(connecting && SystemClock.elapsedRealtime()-lastStart<20_000L)return
